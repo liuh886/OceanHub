@@ -2,16 +2,16 @@
 
 Owner: chief architect (this session).
 Source of truth: `docs/prd/opportunity-map-prd-v0.1.md`.
-Scope of this execution: **M0 + M1 + M2** (frontend v0.1) plus **M3 schema draft** (SQL file only, not deployed).
+Scope of this execution: **M0 + M1 + M2** (frontend v0.1) plus **M3 deployed schema + public live repository**.
 
-## Status — 2026-12-04
+## Status — 2026-12-05
 
 | Milestone | Status | Notes |
 |---|---|---|
 | M0 data contract + skeleton | Done | `types.ts`, `repository.ts`, seed dataset, `/opportunity-map/` route |
 | M1 map shell | Done | MapLibre flat map, CARTO basemaps, country fill, clusters, bubbles, theme swap |
 | M2 sandbox UX | Done | filters/search/feed/list, country dossier, opportunity detail, URL state, mobile, a11y |
-| M3 Supabase schema draft | Done (not deployed) | `supabase/migrations/20261204_opportunity_map.sql` + data contract; use the existing OceanHub Supabase project, deploy later |
+| M3 Supabase schema + public repository | Deployed; adapter committed | 11 tables / 16 enums / RLS / invoker view; live mode via `?data=supabase`, source remains empty until real ingestion |
 | M4 auth | Deferred | Login is intentionally deferred; a dedicated agent will own the user system |
 | M5 ingest/review | Not started | Needs source formats + owners |
 
@@ -33,12 +33,12 @@ Known limitations:
 
 - Natural Earth antimeridian rings can show faint seam lines in the outline layer (cosmetic).
 - Mobile at zoom 0 shows most, not all, of the Pacific; full-world mobile needs a negative-zoom/basemap check.
-- Supabase schema is a draft; no project has been migrated.
-- The client still composes the static dataset directly; a Supabase repository will need the composition root and panel reads switched to the repository methods. The interface exists, but four of its six methods are currently unused.
+- Supabase M3 applied as migration `20261204170552_opportunity_map`; the filename matches remote history. All existing shared application objects left unchanged. Anonymous and ordinary authenticated (non-member) review/visibility checks passed in a rolled-back test transaction. The live database has zero country/opportunity/member records.
+- Public live mode reads a bounded paginated snapshot; lazy panel reads and authenticated repository mode remain future work. The new browser tests require the latest GitHub CI to complete.
 - Clustered sources need `setData` rather than `setFilter` to keep cluster counts correct; the PRD's setFilter wording applies to unclustered layers. 3000 features measured at 499 ms.
 - Offline fallback has no local glyph atlas, so cluster/bubble count labels disappear when the CARTO glyph endpoint is unreachable.
 
-Next: deploy the draft schema to the existing OceanHub Supabase project when real data is ready; hand the user system to the dedicated auth agent; then M5 import + review queue and the repository composition-root refactor.
+Next: obtain real source-backed data and implement M5 import + review queue; hand the user system to the dedicated auth agent. Keep the bundled prototype explicitly separate. No seed data was copied into the live database.
 
 ## Shared contracts (already written, do not edit)
 
@@ -144,12 +144,12 @@ Optional test hook: `window.__opportunityMap = { getStats(), selectCountry(code)
 
 Owner: data-platform sub-agent.
 Files (only these):
-- `supabase/migrations/20261204_opportunity_map.sql`
+- `supabase/migrations/20261204170552_opportunity_map.sql`
 - `docs/prd/opportunity-map-data-contract.md`
 
 Rules:
 - Match PRD §7 exactly: enums, `om_countries`, `om_organizations`, `om_organization_presence`, `om_sources`, `om_opportunities`, `om_opportunity_organizations`, `om_market_intel`, `om_opportunity_events`, `om_saved_views`, `om_memberships`, `om_map_features`.
-- Add `om_display_status(lifecycle, timestamptz)` function, `set_updated_at()` trigger, indexes, `om_map_index` view with `security_invoker = true`.
+- Add `om_display_status(lifecycle, timestamptz)` function, `om_set_updated_at()` trigger, indexes, `om_map_index` view with `security_invoker = true`.
 - Enable RLS; public-read policy for `visibility='public'`; internal-read policy for active memberships; no direct insert/update/delete policies (writes via Edge Function/service role).
 - Add table/column comments for the `om_market_intel` extensibility rule.
 - Data contract doc: JSON examples for `MapIndexRecord`, `CountryDossier`, `MapDataset`; mapping table from TS fields to SQL columns; rules for location confidence, currency, dedupe, visibility.
