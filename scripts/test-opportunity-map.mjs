@@ -429,6 +429,90 @@ async function main(page) {
   return observed;
 }
 
+
+/** Public live-mode contract with deterministic mocked REST payloads.
+ * The real database RLS is verified separately in the migration runbook.
+ */
+async function testLiveMode(context) {
+  const live = await context.newPage();
+  const errors = [];
+  live.on('pageerror', error => errors.push(error.message));
+  let scenario = 'empty';
+  const index = {
+    opportunity_id: '00000000-0000-4000-8000-000000000001',
+    public_ref: 'OH-OPP-2026-9998', record_type: 'tender',
+    title: 'Mock live contract opportunity', country_code: 'GB',
+    lat: 56, lon: 1, location_confidence: 'approx',
+    business_category: 'seismic', size_tier: 'M', lifecycle: 'tender',
+    display_status: 'tender', deadline_at: null, value_usd_est: null,
+    visibility: 'public', updated_at: '2026-12-04T12:00:00Z'
+  };
+  const detail = {
+    ...index, summary: 'Test-only payload', size_source: 'unknown',
+    service_types: [], value_amount: null, value_currency: null,
+    client_org_id: null, source_id: null, source_url: null,
+    is_sample: false, review_status: 'reviewed'
+  };
+  const sampleIndex = {
+    ...index, opportunity_id: '00000000-0000-4000-8000-000000000002',
+    public_ref: 'OH-OPP-2026-9997', title: 'Must not appear in live mode'
+  };
+  const sampleDetail = { ...detail, ...sampleIndex, is_sample: true };
+  const country = {
+    country_code: 'GB', iso_numeric: '826', name_zh: '英国', name_en: 'United Kingdom',
+    region: 'Europe', market_stage: 'active', summary_zh: '',
+    centroid_lat: 54, centroid_lon: -2, map_enabled: true, visibility: 'public'
+  };
+  const headers = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'apikey,accept',
+    'access-control-allow-methods': 'GET,OPTIONS'
+  };
+  try {
+    await live.route(url => url.pathname.startsWith('/rest/v1/om_'), async route => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers });
+        return;
+      }
+      if (scenario === 'failure') {
+        await route.fulfill({ status: 503, headers, contentType: 'application/json', body: '{}' });
+        return;
+      }
+      const table = new URL(route.request().url()).pathname.split('/').at(-1);
+      const rows = scenario === 'populated'
+        ? ({ om_countries: [country], om_map_index: [index, sampleIndex],
+             om_opportunities: [detail, sampleDetail] }[table] ?? [])
+        : [];
+      await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(rows) });
+    });
+    const liveUrl = new URL(mapUrl);
+    liveUrl.searchParams.set('data', 'supabase');
+    await live.goto(liveUrl.href, { waitUntil: 'domcontentloaded' });
+    await waitForReady(live);
+    assert(await live.locator('#opportunity-map').getAttribute('data-source') === 'supabase', 'Live source not selected.');
+    assert(await filteredCount(live) === 0, 'Empty live DB must not show sample data.');
+    assert((await statText(live, '#om-data-badge')).includes('暂无公开商机'), 'Empty source is not labeled.');
+    scenario = 'populated';
+    await live.goto(liveUrl.href, { waitUntil: 'domcontentloaded' });
+    await waitForReady(live);
+    assert(await filteredCount(live) === 1, 'Live snapshot must exclude sample rows.');
+    assert(await live.locator('#om-list button[data-public-ref="OH-OPP-2026-9998"]').count() === 1, 'Live detail missing.');
+    assert(await live.locator('#om-list button[data-public-ref="OH-OPP-2026-9997"]').count() === 0, 'Sample leaked into live list.');
+    await live.locator('#om-list button[data-public-ref="OH-OPP-2026-9998"]').click();
+    await panelOpen(live, '#om-opportunity-panel');
+    await live.waitForFunction(() => new URLSearchParams(location.search).get('data') === 'supabase' && new URLSearchParams(location.search).get('opp') === 'OH-OPP-2026-9998');
+    scenario = 'failure';
+    await live.goto(liveUrl.href, { waitUntil: 'domcontentloaded' });
+    await live.waitForSelector('#opportunity-map[data-source="error"]', { state: 'attached' });
+    assert((await statText(live, '#om-data-badge')).includes('读取失败'), 'Live failure is not labeled.');
+    assert(await live.locator('#om-list button[data-public-ref]').count() === 0, 'Live failure silently fell back to seed.');
+    assert(errors.length === 0, 'Live-mode page errors: ' + errors.join(' | '));
+    console.log('[live] empty, populated, sample exclusion, deep link and failure contracts passed');
+  } finally {
+    await live.close();
+  }
+}
+
 const browser = await chromium.launch();
 const pageContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const page = await pageContext.newPage();
@@ -447,6 +531,7 @@ let observed = null;
 
 try {
   observed = await main(page);
+  await testLiveMode(pageContext);
 
   assert(pageErrors.length === 0, `Page errors: ${pageErrors.join(' | ')}`);
   const fatalConsoleErrors = consoleErrors.filter((text) => !isIgnorableConsoleError(text));
