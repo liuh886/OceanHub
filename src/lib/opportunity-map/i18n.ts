@@ -7,7 +7,7 @@ export const ui = {
   titleEn: 'Opportunity Map',
   subtitle: '全球海上能源与调查机会沙盘',
   prototypeBadge: '原型 · 样例数据',
-  sampleNotice: '当前为样例数据，非真实招标。接入 Supabase 后自动切换为真实数据。',
+  sampleNotice: '当前为样例数据，非真实招标。可切换至实时数据。',
   searchLabel: '搜索机会',
   searchPlaceholder: '标题、甲方、国家或类别…',
   filtersLabel: '筛选',
