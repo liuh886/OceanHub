@@ -32,6 +32,8 @@ import {
 } from './aggregate';
 import { countActiveFilters, defaultFilters, filterRecords, type FilterLookup } from './filters';
 import { createStaticRepository } from './staticRepository';
+import { createSupabaseRepository } from './supabaseRepository';
+import { opportunityMapSupabase } from './supabaseConfig';
 import { DEFAULT_VIEW, readViewState, writeViewState } from './urlState';
 import {
   CATEGORY_LABELS_ZH,
@@ -130,7 +132,28 @@ const DEFAULT_LAYERS: LayerState = {
   countryBubbles: true
 };
 
-const repository = createStaticRepository(seedDataset);
+let liveMode = false;
+function dataModeLabel(): string {
+  return liveMode ? ui.dataModeSupabase : ui.dataModeSeed;
+}
+function isLiveMode(): boolean {
+  const value = new URLSearchParams(window.location.search).get('data');
+  if (value === 'supabase') return true;
+  if (value === 'static') return false;
+  return import.meta.env.PUBLIC_OM_DATA_SOURCE === 'supabase';
+}
+function renderDataMode(shell: HTMLElement): void {
+  shell.dataset.source = liveMode ? 'supabase' : 'static';
+  const notice = el<HTMLElement>('om-data-notice');
+  const badge = el<HTMLElement>('om-data-badge');
+  const header = el<HTMLElement>('om-source-header');
+  const link = el<HTMLAnchorElement>('om-source-switch');
+  notice.textContent = liveMode ? '仅展示公开且通过审核的非样例数据。无记录不代表没有市场机会。' : ui.sampleNotice;
+  header.textContent = liveMode ? '实时数据' : ui.prototypeBadge;
+  badge.textContent = liveMode ? 'Supabase · 加载中' : '样例数据，非真实招标';
+  link.href = liveMode ? '?data=static' : '?data=supabase';
+  link.textContent = liveMode ? '样例地图' : '实时数据';
+}
 
 let dataset: MapDataset | null = null;
 let allRecords: MapIndexRecord[] = [];
@@ -320,8 +343,12 @@ function currentViewState(): MapViewState {
 function writeUrlNow(push = false): void {
   if (restoring || initializing) return;
   try {
-    const query = writeViewState(currentViewState());
-    const search = query.startsWith('?') ? query : query ? `?${query}` : '';
+    const params = new URLSearchParams(writeViewState(currentViewState()));
+    // Preserve explicit data-mode deep links as filters and camera change.
+    const mode = new URLSearchParams(window.location.search).get('data');
+    if (mode === 'static' || mode === 'supabase') params.set('data', mode);
+    const query = params.toString();
+    const search = query ? `?${query}` : '';
     const url = `${window.location.pathname}${search}${window.location.hash}`;
     if (push) {
       history.pushState(null, '', url);
@@ -515,7 +542,7 @@ function renderCountryList(): void {
         </span>
         <span class="om-card-meta">${escapeHtml(profile?.nameEn ?? '')}${profile?.region ? ` · ${escapeHtml(profile.region)}` : ''}</span>
         <span class="om-card-meta"><span style="color:${stageColor}">${escapeHtml(stageLabel)}</span> · ${formatUsd(aggregate.knownValueUsd)}</span>
-        <span class="om-card-provenance">${ui.source}：${ui.dataModeSeed} · ${ui.confidence}：聚合 · <span class="om-sample">${ui.sample}</span></span>
+        <span class="om-card-provenance">${ui.source}：${dataModeLabel()} · ${ui.confidence}：聚合${liveMode ? '' : ` · <span class="om-sample">${ui.sample}</span>`}</span>
       </button>`;
     })
     .join('');
@@ -590,7 +617,7 @@ function renderIntelCard(card: CountryDossier['intel'][number]): string {
     <p class="om-section-label">${escapeHtml(typeLabel)}</p>
     <h4>${escapeHtml(card.title)}</h4>
     <p>${body}</p>
-    <p class="om-provenance">${ui.source}：${sourceMarkup(card.sourceName, card.sourceUrl)} · ${ui.confidence}：${escapeHtml(confidence)} · <span class="om-sample">${ui.sample}</span></p>
+    <p class="om-provenance">${ui.source}：${sourceMarkup(card.sourceName, card.sourceUrl)} · ${ui.confidence}：${escapeHtml(confidence)}${liveMode ? '' : ` · <span class="om-sample">${ui.sample}</span>`}</p>
   </article>`;
 }
 
@@ -627,8 +654,8 @@ function renderCountryDossier(dossier: CountryDossier): string {
       <p class="om-dossier-summary">${escapeHtml(country.summaryZh)}</p>
       <p class="om-dossier-badges">
         <span class="om-chip-inline" style="color:${stageColor}">${escapeHtml(stageLabel)}</span>
-        <span class="om-chip-inline">${ui.dataModeSeed}</span>
-        <span class="om-sample">${ui.sample}</span>
+        <span class="om-chip-inline">${dataModeLabel()}</span>
+        ${liveMode ? '' : `<span class="om-sample">${ui.sample}</span>`}
       </p>
     </section>
 
@@ -1025,7 +1052,7 @@ function onStyleLoad(): void {
 
   const shell = document.getElementById('opportunity-map');
   if (shell && shell.dataset.ready !== 'true') shell.dataset.ready = 'true';
-  setMapStatus(fallbackApplied ? DEGRADED_STATUS : `${ui.dataModeSeed} · ${ui.globeDisabled}`);
+  setMapStatus(fallbackApplied ? DEGRADED_STATUS : `${dataModeLabel()} · ${ui.globeDisabled}`);
 }
 
 function applyFallback(): void {
@@ -1564,8 +1591,18 @@ async function boot(shell: HTMLElement): Promise<void> {
   filters = normalizeFilters(view.filters);
   layers = normalizeLayers(view.layers);
 
+  liveMode = isLiveMode();
+  renderDataMode(shell);
+  const repository = liveMode
+    ? createSupabaseRepository(opportunityMapSupabase)
+    : createStaticRepository(seedDataset);
   dataset = await repository.loadDataset();
   allRecords = await repository.listMapIndex();
+  if (liveMode) {
+    el<HTMLElement>('om-data-badge').textContent = allRecords.length
+      ? 'Supabase · 公开数据'
+      : 'Supabase · 暂无公开商机';
+  }
   countryByCode = new Map(dataset.countries.map((country) => [country.countryCode, country] as const));
   detailByRef = new Map(
     dataset.opportunities.map((opportunity) => [opportunity.publicRef, opportunity] as const)
@@ -1626,6 +1663,11 @@ export async function initOpportunityMap(): Promise<void> {
     console.error('[opportunity-map] initialization failed', error);
     shell.dataset.ready = 'true';
     setMapStatus(ui.loadError);
+    if (liveMode) {
+      shell.dataset.source = 'error';
+      el<HTMLElement>('om-data-badge').textContent = 'Supabase · 读取失败';
+      el<HTMLElement>('om-data-notice').textContent = '实时数据读取失败，请刷新重试，或切换到样例地图。';
+    }
     disconnectTheme?.();
     disconnectTheme = null;
   }
