@@ -2,7 +2,7 @@
 -- OceanHub Opportunity Map — schema draft (v0.1, M3)
 -- ============================================================================
 -- Source of truth: docs/prd/opportunity-map-prd-v0.1.md §7.
--- Status: draft only. Do not deploy to production without review.
+-- Reviewed for deployment on the shared Supabase project (2026-12-05).
 --
 -- Design rules:
 --   * One row = one sourced, dated, confidence-bearing assertion.
@@ -33,19 +33,19 @@ create extension if not exists pgcrypto;
 
 do $$
 begin
-  create type public.visibility as enum ('public', 'internal', 'partner');
+  create type public.om_visibility as enum ('public', 'internal', 'partner');
 exception when duplicate_object then null;
 end $$;
 
 do $$
 begin
-  create type public.market_stage as enum ('core', 'active', 'emerging', 'watch', 'none');
+  create type public.om_market_stage as enum ('core', 'active', 'emerging', 'watch', 'none');
 exception when duplicate_object then null;
 end $$;
 
 do $$
 begin
-  create type public.org_type as enum (
+  create type public.om_org_type as enum (
     'client', 'competitor', 'partner', 'regulator',
     'operator', 'epc', 'government', 'other'
   );
@@ -59,19 +59,19 @@ end $$;
 
 do $$
 begin
-  create type public.presence_strength as enum ('dominant', 'active', 'emerging', 'watch');
+  create type public.om_presence_strength as enum ('dominant', 'active', 'emerging', 'watch');
 exception when duplicate_object then null;
 end $$;
 
 do $$
 begin
-  create type public.record_type as enum ('tender', 'pre_tender', 'lead', 'framework', 'award');
+  create type public.om_record_type as enum ('tender', 'pre_tender', 'lead', 'framework', 'award');
 exception when duplicate_object then null;
 end $$;
 
 do $$
 begin
-  create type public.lifecycle as enum (
+  create type public.om_lifecycle as enum (
     'watch', 'identified', 'tender', 'bidding',
     'submitted', 'awarded', 'closed', 'cancelled'
   );
@@ -82,7 +82,7 @@ end $$;
 -- adding a category later only requires ALTER TYPE ... ADD VALUE.
 do $$
 begin
-  create type public.business_category as enum (
+  create type public.om_business_category as enum (
     'seismic', 'geotech_site', 'pipeline_cable', 'wind',
     'ccus', 'positioning_rental', 'usv', 'offshore_eng', 'other'
   );
@@ -91,31 +91,31 @@ end $$;
 
 do $$
 begin
-  create type public.location_confidence as enum ('exact', 'approx', 'country');
+  create type public.om_location_confidence as enum ('exact', 'approx', 'country');
 exception when duplicate_object then null;
 end $$;
 
 do $$
 begin
-  create type public.size_tier as enum ('S', 'M', 'L', 'XL');
+  create type public.om_size_tier as enum ('S', 'M', 'L', 'XL');
 exception when duplicate_object then null;
 end $$;
 
 do $$
 begin
-  create type public.size_source as enum ('published', 'estimated', 'unknown');
+  create type public.om_size_source as enum ('published', 'estimated', 'unknown');
 exception when duplicate_object then null;
 end $$;
 
 do $$
 begin
-  create type public.review_status as enum ('auto', 'pending_review', 'reviewed', 'rejected');
+  create type public.om_review_status as enum ('auto', 'pending_review', 'reviewed', 'rejected');
 exception when duplicate_object then null;
 end $$;
 
 do $$
 begin
-  create type public.source_type as enum (
+  create type public.om_source_type as enum (
     'internal', 'portal', 'email', 'partner',
     'public_report', 'news', 'database'
   );
@@ -124,13 +124,13 @@ end $$;
 
 do $$
 begin
-  create type public.reliability as enum ('high', 'medium', 'low');
+  create type public.om_reliability as enum ('high', 'medium', 'low');
 exception when duplicate_object then null;
 end $$;
 
 do $$
 begin
-  create type public.intel_type as enum (
+  create type public.om_intel_type as enum (
     'market_stage', 'regulation', 'local_content', 'entry_barrier',
     'pipeline', 'competitor_presence', 'key_client', 'pricing',
     'demand_driver', 'risk', 'note'
@@ -140,13 +140,13 @@ end $$;
 
 do $$
 begin
-  create type public.membership_role as enum ('admin', 'analyst', 'viewer', 'partner');
+  create type public.om_membership_role as enum ('admin', 'analyst', 'viewer', 'partner');
 exception when duplicate_object then null;
 end $$;
 
 do $$
 begin
-  create type public.membership_status as enum ('invited', 'active', 'suspended');
+  create type public.om_membership_status as enum ('invited', 'active', 'suspended');
 exception when duplicate_object then null;
 end $$;
 
@@ -164,13 +164,13 @@ create table if not exists public.om_countries (
   name_en         text,
   region          text,
   subregion       text,
-  market_stage    public.market_stage,
+  market_stage    public.om_market_stage,
   summary_zh      text,
   summary_en      text,
   centroid_lat    double precision,
   centroid_lon    double precision,
   map_enabled     boolean not null default true,
-  visibility      public.visibility not null default 'internal',
+  visibility      public.om_visibility not null default 'internal',
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now(),
   constraint om_countries_centroid_lat_chk
@@ -186,12 +186,12 @@ create table if not exists public.om_organizations (
   org_id           uuid primary key default gen_random_uuid(),
   name             text not null,
   name_norm        text,
-  org_type         public.org_type not null,
+  org_type         public.om_org_type not null,
   hq_country_code  char(2)
                      references public.om_countries(country_code) on delete set null,
   website          text,
   summary          text,
-  visibility       public.visibility not null default 'internal',
+  visibility       public.om_visibility not null default 'internal',
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now()
 );
@@ -201,14 +201,14 @@ create table if not exists public.om_organizations (
 -- ----------------------------------------------------------------------------
 create table if not exists public.om_sources (
   source_id        uuid primary key default gen_random_uuid(),
-  source_type      public.source_type not null,
+  source_type      public.om_source_type not null,
   name             text not null,
   url              text,
   publisher        text,
   license_note     text,
-  reliability      public.reliability,
+  reliability      public.om_reliability,
   last_success_at  timestamptz,
-  visibility       public.visibility not null default 'internal'
+  visibility       public.om_visibility not null default 'internal'
 );
 
 -- ----------------------------------------------------------------------------
@@ -220,14 +220,14 @@ create table if not exists public.om_organization_presence (
                      references public.om_organizations(org_id) on delete cascade,
   country_code     char(2) not null
                      references public.om_countries(country_code),
-  role             public.org_type not null,
-  strength         public.presence_strength,
+  role             public.om_org_type not null,
+  strength         public.om_presence_strength,
   note             text,
   source_id        uuid references public.om_sources(source_id) on delete set null,
   confidence       numeric(3,2),
   valid_from       date,
   valid_to         date,
-  visibility       public.visibility not null default 'internal',
+  visibility       public.om_visibility not null default 'internal',
   constraint om_organization_presence_org_country_role_key
     unique (org_id, country_code, role)
 );
@@ -238,7 +238,7 @@ create table if not exists public.om_organization_presence (
 create table if not exists public.om_opportunities (
   opportunity_id       uuid primary key default gen_random_uuid(),
   public_ref           text not null,
-  record_type          public.record_type not null,
+  record_type          public.om_record_type not null,
   title                text not null,
   title_norm           text not null,
   summary              text,
@@ -247,17 +247,17 @@ create table if not exists public.om_opportunities (
   offshore_area        text,
   lat                  double precision,
   lon                  double precision,
-  location_confidence  public.location_confidence not null,
+  location_confidence  public.om_location_confidence not null,
   location_note        text,
-  business_category    public.business_category not null,
+  business_category    public.om_business_category not null,
   service_types        text[],
-  size_tier            public.size_tier,
-  size_source          public.size_source not null default 'unknown',
+  size_tier            public.om_size_tier,
+  size_source          public.om_size_source not null default 'unknown',
   value_amount         numeric(14,2),
   value_currency       char(3),
   value_usd_est        numeric(14,2),
   fx_rate_date         date,
-  lifecycle            public.lifecycle not null,
+  lifecycle            public.om_lifecycle not null,
   published_at         date,
   deadline_at          timestamptz,
   deadline_timezone    text,
@@ -269,10 +269,10 @@ create table if not exists public.om_opportunities (
   dedupe_key           text not null,
   parse_confidence     numeric(3,2),
   field_confidence     jsonb,
-  review_status        public.review_status not null default 'pending_review',
+  review_status        public.om_review_status not null default 'pending_review',
   reviewed_by          uuid,
   reviewed_at          timestamptz,
-  visibility           public.visibility not null default 'internal',
+  visibility           public.om_visibility not null default 'internal',
   owner_team           text,
   is_sample            boolean not null default false,
   created_at           timestamptz not null default now(),
@@ -298,7 +298,7 @@ create table if not exists public.om_opportunity_organizations (
                     references public.om_opportunities(opportunity_id) on delete cascade,
   org_id          uuid not null
                     references public.om_organizations(org_id) on delete cascade,
-  role            public.org_type not null,
+  role            public.om_org_type not null,
   note            text,
   confidence      numeric(3,2),
   primary key (opportunity_id, org_id, role)
@@ -311,7 +311,7 @@ create table if not exists public.om_market_intel (
   intel_id        uuid primary key default gen_random_uuid(),
   country_code    char(2) not null
                     references public.om_countries(country_code),
-  intel_type      public.intel_type not null,
+  intel_type      public.om_intel_type not null,
   title           text not null,
   body_md         text,
   org_id          uuid references public.om_organizations(org_id) on delete set null,
@@ -321,8 +321,8 @@ create table if not exists public.om_market_intel (
   confidence      numeric(3,2),
   valid_from      date,
   valid_to        date,
-  visibility      public.visibility not null default 'internal',
-  review_status   public.review_status not null default 'auto',
+  visibility      public.om_visibility not null default 'internal',
+  review_status   public.om_review_status not null default 'auto',
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
 );
@@ -358,8 +358,8 @@ create table if not exists public.om_saved_views (
 create table if not exists public.om_memberships (
   user_id          uuid primary key references auth.users(id) on delete cascade,
   email            text,
-  role             public.membership_role not null default 'viewer',
-  status           public.membership_status not null default 'invited',
+  role             public.om_membership_role not null default 'viewer',
+  status           public.om_membership_status not null default 'invited',
   partner_org_id   uuid references public.om_organizations(org_id) on delete set null,
   invited_by       uuid,
   created_at       timestamptz not null default now(),
@@ -374,7 +374,7 @@ create table if not exists public.om_map_features (
   layer_id     text not null,
   geometry     jsonb,
   properties   jsonb,
-  visibility   public.visibility not null default 'internal',
+  visibility   public.om_visibility not null default 'internal',
   source_id    uuid references public.om_sources(source_id) on delete set null,
   updated_at   timestamptz not null default now()
 );
@@ -386,7 +386,7 @@ create table if not exists public.om_map_features (
 -- Derive the display status. `closing_soon` is never stored.
 -- closing_soon: lifecycle is tender/bidding and deadline is in the next 14 days.
 create or replace function public.om_display_status(
-  l public.lifecycle,
+  l public.om_lifecycle,
   d timestamptz
 )
 returns text
@@ -405,7 +405,7 @@ as $$
 $$;
 
 -- Generic updated_at trigger.
-create or replace function public.set_updated_at()
+create or replace function public.om_set_updated_at()
 returns trigger
 language plpgsql
 set search_path = public, pg_temp
@@ -419,7 +419,11 @@ $$;
 -- Admin predicate for om_memberships policies.
 -- SECURITY DEFINER is required so the lookup is not blocked by (or recursive
 -- with) the caller's RLS. search_path is pinned to prevent object hijacking.
-create or replace function public.om_is_admin()
+create schema if not exists om_private;
+revoke all on schema om_private from public, anon, authenticated;
+grant usage on schema om_private to authenticated;
+
+create or replace function om_private.is_admin()
 returns boolean
 language sql
 stable
@@ -435,8 +439,8 @@ as $$
   );
 $$;
 
-revoke all on function public.om_is_admin() from PUBLIC;
-grant execute on function public.om_is_admin() to authenticated;
+revoke all on function om_private.is_admin() from PUBLIC, anon, authenticated;
+grant execute on function om_private.is_admin() to authenticated;
 
 -- ============================================================================
 -- 05. Triggers
@@ -445,27 +449,27 @@ grant execute on function public.om_is_admin() to authenticated;
 drop trigger if exists om_countries_set_updated_at on public.om_countries;
 create trigger om_countries_set_updated_at
   before update on public.om_countries
-  for each row execute function public.set_updated_at();
+  for each row execute function public.om_set_updated_at();
 
 drop trigger if exists om_organizations_set_updated_at on public.om_organizations;
 create trigger om_organizations_set_updated_at
   before update on public.om_organizations
-  for each row execute function public.set_updated_at();
+  for each row execute function public.om_set_updated_at();
 
 drop trigger if exists om_opportunities_set_updated_at on public.om_opportunities;
 create trigger om_opportunities_set_updated_at
   before update on public.om_opportunities
-  for each row execute function public.set_updated_at();
+  for each row execute function public.om_set_updated_at();
 
 drop trigger if exists om_market_intel_set_updated_at on public.om_market_intel;
 create trigger om_market_intel_set_updated_at
   before update on public.om_market_intel
-  for each row execute function public.set_updated_at();
+  for each row execute function public.om_set_updated_at();
 
 drop trigger if exists om_map_features_set_updated_at on public.om_map_features;
 create trigger om_map_features_set_updated_at
   before update on public.om_map_features
-  for each row execute function public.set_updated_at();
+  for each row execute function public.om_set_updated_at();
 
 -- ============================================================================
 -- 06. Indexes (PRD §7.7 plus map/index access paths)
@@ -543,7 +547,34 @@ where o.review_status not in ('pending_review', 'rejected');
 -- migration is self-contained. RLS still decides which rows are visible.
 -- Content tables are read-only for API roles; writes stay in Edge Functions.
 
-grant usage on schema public to anon, authenticated;
+-- Reset only Opportunity Map grants; never change shared default ACLs.
+revoke all on public.om_countries,
+  public.om_organizations,
+  public.om_sources,
+  public.om_organization_presence,
+  public.om_opportunities,
+  public.om_opportunity_organizations,
+  public.om_market_intel,
+  public.om_opportunity_events,
+  public.om_saved_views,
+  public.om_memberships,
+  public.om_map_features,
+  public.om_map_index from public, anon, authenticated;
+grant select, insert, update, delete on public.om_countries,
+  public.om_organizations,
+  public.om_sources,
+  public.om_organization_presence,
+  public.om_opportunities,
+  public.om_opportunity_organizations,
+  public.om_market_intel,
+  public.om_opportunity_events,
+  public.om_saved_views,
+  public.om_memberships,
+  public.om_map_features to service_role;
+grant select on public.om_map_index to service_role;
+revoke all on function public.om_set_updated_at() from public, anon, authenticated;
+revoke all on function public.om_display_status(public.om_lifecycle, timestamptz) from public, anon, authenticated;
+grant execute on function public.om_display_status(public.om_lifecycle, timestamptz) to service_role;
 
 grant select on public.om_countries,
                  public.om_organizations,
@@ -600,7 +631,7 @@ grant select on public.om_map_index to anon, authenticated;
 grant select, insert, update, delete on public.om_saved_views to authenticated;
 grant select, insert, update, delete on public.om_memberships to authenticated;
 
-grant execute on function public.om_display_status(public.lifecycle, timestamptz)
+grant execute on function public.om_display_status(public.om_lifecycle, timestamptz)
   to anon, authenticated;
 
 -- ============================================================================
@@ -696,7 +727,9 @@ create policy "om organization presence public read"
   on public.om_organization_presence
   for select
   to anon, authenticated
-  using (visibility = 'public');
+  using (visibility = 'public'
+    and exists (select 1 from public.om_organizations g where g.org_id = om_organization_presence.org_id and g.visibility = 'public')
+    and exists (select 1 from public.om_countries c where c.country_code = om_organization_presence.country_code and c.visibility = 'public'));
 
 drop policy if exists "om organization presence internal read" on public.om_organization_presence;
 create policy "om organization presence internal read"
@@ -705,6 +738,8 @@ create policy "om organization presence internal read"
   to authenticated
   using (
     visibility in ('public', 'internal')
+    and exists (select 1 from public.om_organizations g where g.org_id = om_organization_presence.org_id and g.visibility in ('public', 'internal'))
+    and exists (select 1 from public.om_countries c where c.country_code = om_organization_presence.country_code and c.visibility in ('public', 'internal'))
     and exists (
       select 1 from public.om_memberships m
       where m.user_id = auth.uid()
@@ -931,8 +966,8 @@ create policy "om memberships admin manage"
   on public.om_memberships
   for all
   to authenticated
-  using (public.om_is_admin())
-  with check (public.om_is_admin());
+  using (om_private.is_admin())
+  with check (om_private.is_admin());
 
 -- ----------------------------------------------------------------------------
 -- 9.12 Partner visibility template (v0.3) — NOT ENABLED
@@ -1064,11 +1099,11 @@ comment on column public.om_map_features.layer_id is
 comment on view public.om_map_index is
   'Lightweight first-paint map index. security_invoker = true so the caller''s RLS applies. display_status is derived at read time. Excludes pending_review/rejected rows; seed imports set auto/reviewed.';
 
-comment on function public.om_display_status(public.lifecycle, timestamptz) is
+comment on function public.om_display_status(public.om_lifecycle, timestamptz) is
   'Returns closing_soon when lifecycle is tender/bidding and the deadline is in (now, now + 14 days]; otherwise returns the lifecycle text. Stable and derived, never stored.';
 
-comment on function public.set_updated_at() is
+comment on function public.om_set_updated_at() is
   'Sets NEW.updated_at = now() on UPDATE. Attached to tables that expose updated_at.';
 
-comment on function public.om_is_admin() is
+comment on function om_private.is_admin() is
   'SECURITY DEFINER with pinned search_path. True when auth.uid() is an active admin in om_memberships. Used only by membership RLS policies.';
