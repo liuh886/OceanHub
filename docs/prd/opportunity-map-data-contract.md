@@ -1,8 +1,8 @@
 # Opportunity Map — Data Contract
 
-Status: draft for v0.1 (M0–M3). Not deployed.
+Status: M3 deployed to the existing shared Supabase project; public live repository implemented in PR #53. No real data has been imported.
 Source of truth: [`opportunity-map-prd-v0.1.md`](./opportunity-map-prd-v0.1.md) §7, §9, §13.
-Schema draft: [`../../supabase/migrations/20261204_opportunity_map.sql`](../../supabase/migrations/20261204_opportunity_map.sql).
+Schema migration: [`../../supabase/migrations/20261204170552_opportunity_map.sql`](../../supabase/migrations/20261204170552_opportunity_map.sql).
 
 ---
 
@@ -17,7 +17,7 @@ UI (Astro + vanilla TS)
   │
   ├── OpportunityMapRepository        ← contract
   │     ├── StaticRepository          ← v0.1: bundled seed
-  │     └── SupabaseRepository        ← v0.2+: PostgREST + RLS
+  │     └── SupabaseRepository        ← public live mode: PostgREST + RLS
   │
   └── MapDataset / MapIndexRecord / CountryDossier / ...
         │
@@ -31,17 +31,11 @@ Rules:
   and `SourceRecord` are the only shapes the UI knows.
 - Supabase column names are snake_case; the TypeScript contract is camelCase.
   The Supabase adapter owns the mapping. Components must not learn SQL names.
-- `loadDataset()` is a static-mode convenience. A Supabase implementation
-  should compose `listMapIndex`, `getCountryDossier`, and `getOpportunity`
-  rather than downloading the whole database.
+- Both v0.1 repositories expose a bounded read-only snapshot through `loadDataset()` to preserve synchronous filter/search/dossier behavior. Method-level lazy reads remain the scale-up target.
 - `visibility` and RLS are the security boundary. Hiding UI is not
   authorization.
 
-The map first paint reads only `om_map_index` (16 lightweight columns).
-Full detail is fetched by `public_ref` when a card opens. Country dossiers are
-composed from `om_countries`, `om_market_intel`,
-`om_organization_presence` + `om_organizations`, and the country slice of
-`om_map_index`.
+In the current MVP, the map reads the index and public detail projection plus country, organization, source, presence, link and intel rows with explicit selects and pagination. `listMapIndex()` returns the same snapshot. A later scale-up should fetch detail/dossiers on demand; do not claim that this version fetches only the index.
 
 ---
 
@@ -505,51 +499,12 @@ before hashing. Store the lowercase hex digest.
 
 ## 5. Switching the frontend from static to Supabase
 
-No application code needs to change inside components. The switch happens at
-the composition root that constructs the repository.
-
-1. Add configuration (server/build and client-safe public values):
-   - `PUBLIC_OM_DATA_SOURCE` = `static` | `supabase`
-   - `PUBLIC_SUPABASE_URL`
-   - `PUBLIC_SUPABASE_ANON_KEY` (the publishable key; never the service role)
-   - Optional `PUBLIC_OM_SUPABASE_SCHEMA` if the `om_*` objects are not in
-     `public`.
-2. Implement `SupabaseRepository implements OpportunityMapRepository` in
-   `src/lib/opportunity-map/supabaseRepository.ts`.
-3. In the page/composition module, choose the implementation:
-   `createStaticRepository(seedDataset)` or
-   `createSupabaseRepository(client)`.
-4. Map PostgREST snake_case rows to camelCase domain objects inside the
-   adapter. Keep a single mapping module; do not spread column names through
-   the UI.
-5. Method-level queries:
-   - `listMapIndex()` → `om_map_index`, explicit column list, ordered by
-     `updated_at desc`. RLS already filters `visibility`; the view additionally
-     excludes `pending_review` and `rejected` rows.
-   - `getCountryDossier(code)` → `om_countries` single row, plus
-     `om_market_intel`, `om_organization_presence` with embedded
-     `om_organizations`, and `om_map_index` filtered by `country_code`; then
-     run the existing client aggregation (`aggregate.ts`) so stats match
-     static mode.
-   - `getOpportunity(ref)` → `om_opportunities` by `public_ref` plus
-     `om_opportunity_organizations` joined to `om_organizations` and
-     `source_id` joined to `om_sources`; compute `displayStatus` with the same
-     rule as `om_display_status` (or read it from `om_map_index`).
-   - `listMarketIntel(code)` → `om_market_intel` filtered by `country_code`,
-     ordered by `intel_type` / `updated_at`.
-   - `listOrganizations(code?)` → `om_organizations`, or the presence join
-     when a country is supplied.
-   - `loadDataset()` → throw or return a minimal composed dataset. There is no
-     need to download all tables in Supabase mode.
-6. Error behavior:
-   - `401` / `403` / RLS-filtered empty results are normal for anonymous
-     users. Render the public state; do not silently fall back to bundled
-     seed data in Supabase mode.
-   - Network failure shows the map shell degradation state and keeps the data
-     panel usable.
-7. Until v0.2 Auth exists, only `visibility = 'public'` rows are reachable.
-   `SupabaseRepository` can ship before login because RLS already restricts
-   anonymous reads.
+- Default: bundled sample data; use the rail's **实时数据** link or `?data=supabase` for the public database. `?data=static` returns to the sample map. The mode parameter survives filters and deep links.
+- Build default: `PUBLIC_OM_DATA_SOURCE=static|supabase`. Override the existing browser-safe project configuration with `PUBLIC_OM_SUPABASE_URL` and `PUBLIC_OM_SUPABASE_PUBLISHABLE_KEY`. Never supply a service-role/secret key.
+- `createSupabaseRepository()` uses the publishable key in the `apikey` header and explicit REST selects. Only public rows are requested. The live opportunity snapshot intersects `om_map_index` with reviewed/auto non-sample detail records; source and organization names are resolved from visible metadata.
+- Each table is paginated by stable order (250 rows/page, 10,000 rows/table limit); requests are cached as a single page-lifetime snapshot. Missing map-enabled country centroids/ISO identifiers are errors, not invented coordinates. Scale-up requires index-first and lazy detail reads.
+- A successful empty result shows “暂无公开商机”; failed requests show “读取失败”. No automatic seed fallback. The static dataset is never written into Supabase.
+- Auth and service-side ingestion/review remain separate workstreams. For real ingestion, prepare source-backed country profiles, organizations/sources and opportunities, set unreviewed items to `pending_review`, and only publish rows explicitly reviewed for public visibility.
 
 ---
 
@@ -613,7 +568,7 @@ browser. It should be idempotent.
 - `om_saved_views` is owner-only for select/insert/update/delete. No shared
   views yet, even if `is_shared` is true.
 - `om_memberships` allows a user to read their own row. Active admins can
-  read and manage all rows through `om_is_admin()`, a `security definer`
+  read and manage all rows through `om_private.is_admin()`, a `security definer`
   function with `search_path = public, pg_temp`.
 - No INSERT/UPDATE/DELETE policies exist on content tables. Writes go through
   Edge Functions using the service role, including parser imports and review
@@ -648,7 +603,7 @@ browser. It should be idempotent.
 7. **Missing audit columns**: `om_sources`, `om_organization_presence`,
    `om_opportunity_organizations`, `om_opportunity_events`,
    `om_saved_views`, and `om_memberships` have no `updated_at` in the PRD, so
-   they do not get the `set_updated_at` trigger.
+   they do not get the `om_set_updated_at` trigger.
 8. **`dedupe_key` nullability**: the PRD only says unique. The draft makes it
    `not null` to preserve uniqueness (SQL unique constraints allow multiple
    NULLs).
