@@ -25,3 +25,8 @@ pnpm-debug.log*
 
 # local settings
 .vscode/
+
+# Vault migrated large assets
+docs/third_party/
+docs/vault_specs/decks/*.pptx
+
