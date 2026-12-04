@@ -592,7 +592,7 @@ src/lib/opportunity-map/client.ts               地图与 UI 装配
 src/data/opportunity-map/seed.ts                种子数据
 src/types/vendor.d.ts                           第三方 JSON/模块声明
 scripts/test-opportunity-map.mjs                Playwright 契约测试
-supabase/migrations/20261204_opportunity_map.sql 表/索引/RLS 草案
+supabase/migrations/20261204170552_opportunity_map.sql 表/索引/RLS 草案
 docs/prd/opportunity-map-data-contract.md       数据契约（可后补）
 ```
 
