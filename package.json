@@ -20,6 +20,7 @@
     "test:review": "node scripts/test-review-queue.mjs",
     "test:eoi": "node scripts/test-eoi-studio.mjs",
     "test:opportunity-map": "node scripts/test-opportunity-map.mjs",
+    "test:opportunity-map-import": "node scripts/test-import-opportunity-map.mjs",
     "preview": "astro preview",
     "astro": "astro"
   },

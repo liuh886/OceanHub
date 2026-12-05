@@ -3,6 +3,7 @@ import { getCountryDossier, getOpportunityDetail } from './aggregate';
 import { toMapIndex } from './derive';
 import type {
   CountryDossier,
+  CountryProfile,
   MapDataset,
   MapIndexRecord,
   MarketIntelCard,
@@ -32,15 +33,23 @@ export function createStaticRepository(
       return dataset;
     },
 
+    async listCountries(): Promise<CountryProfile[]> {
+      return [...dataset.countries];
+    },
+
     async listMapIndex(): Promise<MapIndexRecord[]> {
       const now = clock();
       return visibleOpportunities().map((opportunity) => toMapIndex(opportunity, now));
     },
 
-    async getCountryDossier(countryCode: string): Promise<CountryDossier | null> {
+    async getCountryDossier(
+      countryCode: string,
+      records?: MapIndexRecord[]
+    ): Promise<CountryDossier | null> {
       const now = clock();
-      const records = visibleOpportunities().map((opportunity) => toMapIndex(opportunity, now));
-      return getCountryDossier(dataset, countryCode, records);
+      const index =
+        records ?? visibleOpportunities().map((opportunity) => toMapIndex(opportunity, now));
+      return getCountryDossier(dataset, countryCode, index);
     },
 
     async getOpportunity(publicRef: string): Promise<OpportunityDetail | null> {

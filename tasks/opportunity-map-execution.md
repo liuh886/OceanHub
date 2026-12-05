@@ -12,6 +12,7 @@ Scope of this execution: **M0 + M1 + M2** (frontend v0.1) plus **M3 deployed sch
 | M1 map shell | Done | MapLibre flat map, CARTO basemaps, country fill, clusters, bubbles, theme swap |
 | M2 sandbox UX | Done | filters/search/feed/list, country dossier, opportunity detail, URL state, mobile, a11y |
 | M3 Supabase schema + public repository | Deployed; adapter committed | 11 tables / 16 enums / RLS / invoker view; live mode via `?data=supabase`, source remains empty until real ingestion |
+| S2-A live read path | Done | Live boot reads `om_countries` + `om_map_index` only; country dossier and opportunity detail are on-demand |
 | M4 auth | Deferred | Login is intentionally deferred; a dedicated agent will own the user system |
 | M5 ingest/review | Not started | Needs source formats + owners |
 
@@ -19,6 +20,10 @@ Verification completed:
 
 - `npm run ci`: 0 errors, 0 warnings, 15 pre-existing hints; 23 routes build.
 - `npm run test:opportunity-map`: pass (28 opportunities / 25 countries / 3 closing soon; CN + AU dossiers; filter-driven dossier refresh; category and client search; canonical and legacy deep links; Back/forward filter restore; layer toggles; 390 px rail/legend; 3000-point source render; 0 page errors).
+- S2-A live contract (same script): pass. The mock records request tables **and query parameters**, asserts live boot requests only `om_countries` + `om_map_index` with `visibility=public`/`is_sample=false`; opening an opportunity requests `om_opportunities`, `om_opportunity_organizations`, `om_organizations`, `om_sources` with public/reviewed/non-sample filters; opening a country requests `om_market_intel` + `om_organization_presence` and excludes internal/pending rows; filter changes reuse the cached dossier base.
+- S2-A boot benchmark: a 3000-row mocked index completes boot in **426 ms** (4 bounded 1000-row index pages + one country page), measured to the QA hook so it does not depend on CARTO tiles. The 3000-point source `setData` + two-frame render measured **138 ms**.
+- `npm run test:opportunity-map-import`: 32/32 pass, including strict ISO dates, sourceName-only resolution, ambiguous sourceName rejection, sample-in-index exclusion and SQL safety.
+- Reviewer blocker fixed: `om_map_index` now exposes `is_sample` and filters samples server-side (`20261205120000_opportunity_map_sample_gate`); the browser also sends `is_sample = eq.false`.
 - Existing browser contracts: `test:deployed`, `test:theme`, `test:scoper`, `test:eoi`, `test:jips`, `test:references`, `test:capabilities`, `test:conversion`, `test:review`, `test:briefcase` all pass.
 - Visual QA: 1440×900 and 390×844, dark and light themes, no console/page errors.
 
@@ -27,15 +32,18 @@ Performance observations (local preview, CDP throttling):
 - Map page assets: ~526 KB gzip (358 KB main JS + 156 KB worker + 25 KB CSS), within the 800 KB gzip budget.
 - Typical 4G (10 Mbps, 70 ms): `data-ready` ~1.9–2.0 s.
 - Slow 4G (1.6 Mbps, 150 ms): `data-ready` ~4.7 s; the <2 s target is not met on this profile.
-- 3000-point synthetic source render: **499 ms** (cluster re-tile + idle), under the 2 s budget. This validates map rendering, not a 3000-row initial document; the static build still ships 28 full-detail rows.
+- 3000-point synthetic source render: **138 ms** (`setData` + two frames; CARTO tile idle excluded), under the 2 s budget. This validates map rendering, not a 3000-row initial document; the static build still ships 28 full-detail rows.
 
 Known limitations:
 
 - Natural Earth antimeridian rings can show faint seam lines in the outline layer (cosmetic).
 - Mobile at zoom 0 shows most, not all, of the Pacific; full-world mobile needs a negative-zoom/basemap check.
 - Supabase M3 applied as migration `20261204170552_opportunity_map`; the filename matches remote history. All existing shared application objects left unchanged. Anonymous and ordinary authenticated (non-member) review/visibility checks passed in a rolled-back test transaction. The live database has zero country/opportunity/member records.
-- Public live mode reads a bounded paginated snapshot; lazy panel reads and authenticated repository mode remain future work. The new browser tests require the latest GitHub CI to complete.
-- Clustered sources need `setData` rather than `setFilter` to keep cluster counts correct; the PRD's setFilter wording applies to unclustered layers. 3000 features measured at 499 ms.
+- Live mode boots from the lightweight index + country profiles; cost scales with index rows, not with detail/link/intel/presence volume. Opening a panel pays one focused read for that country or opportunity.
+- Client-name search degrades in live mode because `om_map_index` carries no client name. Title/ref/country/category search still works; do not restore the old full snapshot to compensate. A server-side search projection is the future fix.
+- `om_map_index` now exposes `is_sample` and the new migration `20261205120000_opportunity_map_sample_gate` filters sample rows server-side; the client also sends `is_sample = eq.false`. Apply the new migration before deploying the frontend that sends this filter.
+- On-demand panel reads add a short loading state on slow networks. Static mode stays synchronous-compatible; live `openCountry`/`openOpportunity` use request tokens so a stale response cannot overwrite a newer selection. Dossier intel/presence/org reads are cached per country for the page lifetime; filter changes only recompute stats/opportunities.
+- Clustered sources need `setData` rather than `setFilter` to keep cluster counts correct; the PRD's setFilter wording applies to unclustered layers. 3000 features measured at 138 ms (`setData` + two frames).
 - Offline fallback has no local glyph atlas, so cluster/bubble count labels disappear when the CARTO glyph endpoint is unreachable.
 
 Next: obtain real source-backed data and implement M5 import + review queue; hand the user system to the dedicated auth agent. Keep the bundled prototype explicitly separate. No seed data was copied into the live database.

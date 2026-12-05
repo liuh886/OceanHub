@@ -395,13 +395,10 @@ async function main(page) {
         confidence: 'exact'
       }
     }));
-    const idle = new Promise((resolve) => map.once('idle', resolve));
     const started = performance.now();
-    source.setData({ type: 'FeatureCollection', features });
-    await Promise.race([
-      idle,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('map idle timeout')), 5000))
-    ]);
+    await source.setData({ type: 'FeatureCollection', features });
+    // Let the cluster layer paint two frames without waiting for CARTO tiles.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     return Math.round(performance.now() - started);
   });
   assert(renderMs != null, '3000-point benchmark could not access the opportunity source.');
@@ -438,6 +435,8 @@ async function testLiveMode(context) {
   const errors = [];
   live.on('pageerror', error => errors.push(error.message));
   let scenario = 'empty';
+  let requests = [];
+
   const index = {
     opportunity_id: '00000000-0000-4000-8000-000000000001',
     public_ref: 'OH-OPP-2026-9998', record_type: 'tender',
@@ -445,24 +444,144 @@ async function testLiveMode(context) {
     lat: 56, lon: 1, location_confidence: 'approx',
     business_category: 'seismic', size_tier: 'M', lifecycle: 'tender',
     display_status: 'tender', deadline_at: null, value_usd_est: null,
-    visibility: 'public', updated_at: '2026-12-04T12:00:00Z'
+    visibility: 'public', updated_at: '2026-12-04T12:00:00Z', is_sample: false
   };
   const detail = {
     ...index, summary: 'Test-only payload', size_source: 'unknown',
     service_types: [], value_amount: null, value_currency: null,
-    client_org_id: null, source_id: null, source_url: null,
-    is_sample: false, review_status: 'reviewed'
+    offshore_area: null, location_note: null, deadline_timezone: null,
+    client_org_id: '00000000-0000-4000-8000-000000000101',
+    source_id: '00000000-0000-4000-8000-000000000201',
+    source_ref: 'MOCK-1', parse_confidence: 0.5,
+    source_url: null, is_sample: false, review_status: 'reviewed'
   };
   const sampleIndex = {
     ...index, opportunity_id: '00000000-0000-4000-8000-000000000002',
-    public_ref: 'OH-OPP-2026-9997', title: 'Must not appear in live mode'
+    public_ref: 'OH-OPP-2026-9997', title: 'Must not appear in live mode',
+    is_sample: true
   };
   const sampleDetail = { ...detail, ...sampleIndex, is_sample: true };
+  const internalIndex = {
+    ...index, opportunity_id: '00000000-0000-4000-8000-000000000003',
+    public_ref: 'OH-OPP-2026-9996', title: 'Internal index row must not appear',
+    visibility: 'internal', is_sample: false
+  };
+  const internalDetail = {
+    ...detail, ...internalIndex, visibility: 'internal', review_status: 'reviewed'
+  };
+  const internalIntel = {
+    intel_id: '00000000-0000-4000-8000-000000000302', country_code: 'GB',
+    intel_type: 'note', title: 'Internal intel must not appear', body_md: 'Internal body',
+    org_id: null, opportunity_id: null, source_id: null, source_url: null,
+    confidence: 0.2, valid_from: null, valid_to: null, visibility: 'internal',
+    review_status: 'reviewed'
+  };
+  const pendingIntel = {
+    intel_id: '00000000-0000-4000-8000-000000000303', country_code: 'GB',
+    intel_type: 'note', title: 'Pending intel must not appear', body_md: 'Pending body',
+    org_id: null, opportunity_id: null, source_id: null, source_url: null,
+    confidence: 0.2, valid_from: null, valid_to: null, visibility: 'public',
+    review_status: 'pending_review'
+  };
+  const internalOrg = {
+    org_id: '00000000-0000-4000-8000-000000000103', name: 'Internal Org must not appear',
+    name_norm: 'internal org', org_type: 'partner', hq_country_code: 'GB',
+    website: null, summary: '', visibility: 'internal'
+  };
+  const internalPresence = {
+    presence_id: '00000000-0000-4000-8000-000000000402',
+    org_id: internalOrg.org_id, country_code: 'GB', role: 'partner',
+    strength: 'active', note: 'Internal presence', source_id: null,
+    confidence: 0.2, valid_from: null, valid_to: null, visibility: 'internal'
+  };
   const country = {
     country_code: 'GB', iso_numeric: '826', name_zh: '英国', name_en: 'United Kingdom',
     region: 'Europe', market_stage: 'active', summary_zh: '',
     centroid_lat: 54, centroid_lon: -2, map_enabled: true, visibility: 'public'
   };
+  const clientOrg = {
+    org_id: detail.client_org_id, name: 'Mock Client', name_norm: 'mock client',
+    org_type: 'client', hq_country_code: 'GB', website: null, summary: '',
+    visibility: 'public'
+  };
+  const partnerOrg = {
+    org_id: '00000000-0000-4000-8000-000000000102', name: 'Mock Partner',
+    name_norm: 'mock partner', org_type: 'epc', hq_country_code: 'GB',
+    website: null, summary: '', visibility: 'public'
+  };
+  const source = {
+    source_id: detail.source_id, source_type: 'portal', name: 'Mock Source',
+    url: 'https://example.com/tender', publisher: null, license_note: null,
+    reliability: 'medium', visibility: 'public'
+  };
+  const link = {
+    opportunity_id: index.opportunity_id, org_id: partnerOrg.org_id,
+    role: 'epc', note: 'Delivery partner', confidence: 0.8
+  };
+  const intel = {
+    intel_id: '00000000-0000-4000-8000-000000000301', country_code: 'GB',
+    intel_type: 'market_stage', title: 'Mock market context',
+    body_md: 'Mock intel body', org_id: null, opportunity_id: null,
+    source_id: source.source_id, source_url: null, confidence: 0.7,
+    valid_from: '2026-01-01', valid_to: null, visibility: 'public',
+    review_status: 'reviewed'
+  };
+  const presence = {
+    presence_id: '00000000-0000-4000-8000-000000000401',
+    org_id: partnerOrg.org_id, country_code: 'GB', role: 'epc',
+    strength: 'active', note: 'Active in region', source_id: source.source_id,
+    confidence: 0.8, valid_from: '2026-01-01', valid_to: null,
+    visibility: 'public'
+  };
+  const largeIndex = Array.from({ length: 3000 }, (_, position) => ({
+    opportunity_id: `00000000-0000-4000-8000-${String(position).padStart(12, '0')}`,
+    public_ref: `OH-OPP-2026-L${String(position).padStart(4, '0')}`,
+    record_type: 'tender', title: `Large mock ${position}`, country_code: 'GB',
+    lat: 50 + (position % 10), lon: -5 + (position % 20),
+    location_confidence: 'approx', business_category: 'seismic', size_tier: 'M',
+    lifecycle: 'tender', display_status: 'tender', deadline_at: null,
+    value_usd_est: null, visibility: 'public', updated_at: '2026-12-04T12:00:00Z',
+    is_sample: false
+  }));
+
+  function rowsFor(table) {
+    if (scenario === 'populated') {
+      return {
+        om_countries: [country],
+        om_map_index: [index, sampleIndex, internalIndex],
+        om_opportunities: [detail, sampleDetail, internalDetail],
+        om_opportunity_organizations: [link],
+        om_organizations: [clientOrg, partnerOrg, internalOrg],
+        om_sources: [source],
+        om_market_intel: [intel, internalIntel, pendingIntel],
+        om_organization_presence: [presence, internalPresence]
+      }[table] ?? [];
+    }
+    if (scenario === 'large') {
+      if (table === 'om_countries') return [country];
+      if (table === 'om_map_index') return largeIndex;
+      return [];
+    }
+    return [];
+  }
+
+  /** Honour the simple PostgREST filters the adapter emits so the mock
+   * exercises the same public/ref/sample gates as the real API. */
+  function applyQuery(rows, params) {
+    let result = rows;
+    for (const [column, raw] of params.entries()) {
+      if (column === 'select' || column === 'order' || column === 'limit' || column === 'offset') continue;
+      if (raw.startsWith('eq.')) {
+        const value = raw.slice(3);
+        result = result.filter(row => String(row[column]) === value);
+      } else if (raw.startsWith('in.(') && raw.endsWith(')')) {
+        const values = raw.slice(4, -1).split(',').map(value => value.replace(/^"|"$/g, ''));
+        result = result.filter(row => values.includes(String(row[column])));
+      }
+    }
+    return result;
+  }
+
   const headers = {
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'apikey,accept',
@@ -474,40 +593,205 @@ async function testLiveMode(context) {
         await route.fulfill({ status: 204, headers });
         return;
       }
+      const parsed = new URL(route.request().url());
+      const table = parsed.pathname.split('/').at(-1);
+      requests.push({ table, url: parsed.toString() });
       if (scenario === 'failure') {
         await route.fulfill({ status: 503, headers, contentType: 'application/json', body: '{}' });
         return;
       }
-      const table = new URL(route.request().url()).pathname.split('/').at(-1);
-      const rows = scenario === 'populated'
-        ? ({ om_countries: [country], om_map_index: [index, sampleIndex],
-             om_opportunities: [detail, sampleDetail] }[table] ?? [])
-        : [];
-      await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(rows) });
+      const offset = Number(parsed.searchParams.get('offset') ?? '0');
+      const limit = Number(parsed.searchParams.get('limit') ?? '250');
+      const page = applyQuery(rowsFor(table), parsed.searchParams).slice(offset, offset + limit);
+      await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(page) });
     });
+
     const liveUrl = new URL(mapUrl);
     liveUrl.searchParams.set('data', 'supabase');
+    const assertBootIsIndexOnly = (label) => {
+      const tables = [...new Set(requests.map(request => request.table))].sort();
+      assert(
+        tables.length === 2 && tables[0] === 'om_countries' && tables[1] === 'om_map_index',
+        `${label}: boot must request only om_countries + om_map_index, observed ${tables.join(', ') || 'none'}.`
+      );
+      for (const forbidden of ['om_opportunities', 'om_opportunity_organizations',
+        'om_market_intel', 'om_organization_presence', 'om_organizations', 'om_sources']) {
+        assert(!tables.includes(forbidden), `${label}: boot must not request ${forbidden}.`);
+      }
+    };
+
+    // Empty database: explicit empty state, no seed fallback, index-only boot.
+    requests = [];
     await live.goto(liveUrl.href, { waitUntil: 'domcontentloaded' });
     await waitForReady(live);
     assert(await live.locator('#opportunity-map').getAttribute('data-source') === 'supabase', 'Live source not selected.');
     assert(await filteredCount(live) === 0, 'Empty live DB must not show sample data.');
     assert((await statText(live, '#om-data-badge')).includes('暂无公开商机'), 'Empty source is not labeled.');
+    assertBootIsIndexOnly('empty');
+    assert(
+      requests.filter(request => request.table === 'om_map_index').length === 1,
+      'Empty live boot must issue one bounded index request.'
+    );
+
+    // Populated database: sample rows stay out, boot stays index-only.
     scenario = 'populated';
+    requests = [];
     await live.goto(liveUrl.href, { waitUntil: 'domcontentloaded' });
     await waitForReady(live);
-    assert(await filteredCount(live) === 1, 'Live snapshot must exclude sample rows.');
-    assert(await live.locator('#om-list button[data-public-ref="OH-OPP-2026-9998"]').count() === 1, 'Live detail missing.');
+    assert(await filteredCount(live) === 1, 'Live index must show exactly one public opportunity.');
+    assert(await live.locator('#om-list button[data-public-ref="OH-OPP-2026-9998"]').count() === 1, 'Live index row missing.');
     assert(await live.locator('#om-list button[data-public-ref="OH-OPP-2026-9997"]').count() === 0, 'Sample leaked into live list.');
+    assert(await live.locator('#om-list button[data-public-ref="OH-OPP-2026-9996"]').count() === 0, 'Internal row leaked into live list.');
+    assertBootIsIndexOnly('populated');
+    const bootIndexRequest = requests.find(request => request.table === 'om_map_index');
+    const bootIndexParams = new URL(bootIndexRequest.url).searchParams;
+    assert(bootIndexParams.get('visibility') === 'eq.public', 'Live index must filter visibility=public.');
+    assert(bootIndexParams.get('is_sample') === 'eq.false', 'Live index must filter is_sample=false.');
+
+    // Opportunity click triggers an on-demand detail read (links + org + source).
+    requests = [];
     await live.locator('#om-list button[data-public-ref="OH-OPP-2026-9998"]').click();
     await panelOpen(live, '#om-opportunity-panel');
-    await live.waitForFunction(() => new URLSearchParams(location.search).get('data') === 'supabase' && new URLSearchParams(location.search).get('opp') === 'OH-OPP-2026-9998');
+    await live.waitForFunction(
+      () => (document.querySelector('#om-opportunity-body')?.textContent ?? '').includes('来源'),
+      null,
+      { timeout: 5000 }
+    );
+    const opportunityTables = [...new Set(requests.map(request => request.table))];
+    for (const required of ['om_opportunities', 'om_opportunity_organizations', 'om_organizations', 'om_sources']) {
+      assert(opportunityTables.includes(required), `Opportunity click must request ${required}.`);
+    }
+    assert(!opportunityTables.includes('om_market_intel'), 'Opportunity click must not request country intel.');
+    const detailRequest = requests.find(request => request.table === 'om_opportunities');
+    const detailParams = new URL(detailRequest.url).searchParams;
+    assert(detailParams.get('visibility') === 'eq.public', 'Live detail must filter visibility=public.');
+    assert(detailParams.get('is_sample') === 'eq.false', 'Live detail must filter is_sample=false.');
+    assert(
+      detailParams.get('review_status') === 'in.(auto,reviewed)',
+      'Live detail must filter review_status to auto/reviewed.'
+    );
+    assert(
+      (await live.locator('#om-opportunity-title').textContent() ?? '').includes('Mock live contract opportunity'),
+      'Live detail title did not render.'
+    );
+    const liveDetailBody = await live.locator('#om-opportunity-body').textContent();
+    for (const token of ['来源', '置信度']) {
+      assert((liveDetailBody ?? '').includes(token), `Live detail body does not contain ${token}.`);
+    }
+    await live.waitForFunction(() => {
+      const params = new URLSearchParams(location.search);
+      return params.get('data') === 'supabase' && params.get('opp') === 'OH-OPP-2026-9998';
+    }, null, { timeout: 5000 });
+
+    // Country click triggers intel + presence reads and renders the dossier.
+    requests = [];
+    await clickCountry(live, 'GB');
+    await panelOpen(live, '#om-country-panel');
+    await live.waitForFunction(
+      () => (document.querySelector('#om-country-body')?.textContent ?? '').includes('市场情报'),
+      null,
+      { timeout: 5000 }
+    );
+    const countryTables = [...new Set(requests.map(request => request.table))];
+    for (const required of ['om_market_intel', 'om_organization_presence', 'om_organizations']) {
+      assert(countryTables.includes(required), `Country click must request ${required}.`);
+    }
+    const liveCountryBody = await live.locator('#om-country-body').textContent();
+    assert((liveCountryBody ?? '').includes('Mock market context'), 'Live dossier intel did not render.');
+    assert((liveCountryBody ?? '').includes('Mock Partner'), 'Live dossier presence did not render.');
+    for (const forbidden of ['Internal intel must not appear', 'Pending intel must not appear', 'Internal Org must not appear']) {
+      assert(!(liveCountryBody ?? '').includes(forbidden), `Live dossier leaked ${forbidden}.`);
+    }
+    const intelRequest = requests.find(request => request.table === 'om_market_intel');
+    const intelParams = new URL(intelRequest.url).searchParams;
+    assert(intelParams.get('visibility') === 'eq.public', 'Live intel must filter visibility=public.');
+    assert(
+      intelParams.get('review_status') === 'in.(auto,reviewed)',
+      'Live intel must filter review_status to auto/reviewed.'
+    );
+    const presenceRequest = requests.find(request => request.table === 'om_organization_presence');
+    const presenceParams = new URL(presenceRequest.url).searchParams;
+    assert(presenceParams.get('visibility') === 'eq.public', 'Live presence must filter visibility=public.');
+
+    // Filter changes reuse the cached dossier base instead of re-reading intel.
+    const intelRequestsBefore = requests.filter(request => request.table === 'om_market_intel').length;
+    await live.locator('#om-filter-categories button[data-value="seismic"]').click();
+    await live.waitForTimeout(SETTLE_MS);
+    const intelRequestsAfter = requests.filter(request => request.table === 'om_market_intel').length;
+    assert(
+      intelRequestsAfter === intelRequestsBefore,
+      `Dossier filter change re-read intel (${intelRequestsBefore} -> ${intelRequestsAfter}).`
+    );
+
+    // Deep link fetches the detail on demand and preserves the data mode.
+    requests = [];
+    const deepLink = new URL(liveUrl.href);
+    deepLink.searchParams.set('opp', 'OH-OPP-2026-9998');
+    await live.goto(deepLink.href, { waitUntil: 'domcontentloaded' });
+    await waitForReady(live);
+    assert((await panelOpen(live, '#om-opportunity-panel')) === 'true', 'Live deep link did not open the detail panel.');
+    assert(
+      (await live.locator('#om-opportunity-title').textContent() ?? '').includes('Mock live contract opportunity'),
+      'Live deep link detail did not render.'
+    );
+    assert(
+      (await live.locator('#opportunity-map').getAttribute('data-source')) === 'supabase',
+      'Live deep link lost its data mode.'
+    );
+    assert(
+      requests.some(request => request.table === 'om_opportunities'),
+      'Live deep link did not fetch the detail on demand.'
+    );
+
+    // A sample public ref resolves to no detail (defence in depth).
+    requests = [];
+    const sampleLink = new URL(liveUrl.href);
+    sampleLink.searchParams.set('opp', 'OH-OPP-2026-9997');
+    await live.goto(sampleLink.href, { waitUntil: 'domcontentloaded' });
+    await waitForReady(live);
+    const sampleTitle = (await live.locator('#om-opportunity-title').textContent()) ?? '';
+    const sampleBody = (await live.locator('#om-opportunity-body').textContent()) ?? '';
+    assert(!sampleTitle.includes('Must not appear in live mode'), 'Sample title leaked into the live panel.');
+    assert(!sampleBody.includes('Must not appear in live mode'), 'Sample body leaked into the live panel.');
+    assert(sampleBody.includes('未找到该商机'), 'Missing sample detail did not show the explicit empty state.');
+    assert(
+      requests.some(request => request.table === 'om_opportunities'),
+      'Sample deep link did not attempt the on-demand detail read.'
+    );
+
+    // Failure: explicit error badge, no seed fallback.
     scenario = 'failure';
+    requests = [];
     await live.goto(liveUrl.href, { waitUntil: 'domcontentloaded' });
     await live.waitForSelector('#opportunity-map[data-source="error"]', { state: 'attached' });
     assert((await statText(live, '#om-data-badge')).includes('读取失败'), 'Live failure is not labeled.');
     assert(await live.locator('#om-list button[data-public-ref]').count() === 0, 'Live failure silently fell back to seed.');
+
+    // 3000-row mocked index: bounded pagination, boot completes without
+    // requiring CARTO tiles (the QA hook is installed after the index read).
+    scenario = 'large';
+    requests = [];
+    const bootStarted = Date.now();
+    await live.goto(liveUrl.href, { waitUntil: 'domcontentloaded' });
+    await live.waitForFunction(
+      () => Boolean(window.__opportunityMap) && typeof window.__opportunityMap.getStats === 'function',
+      null,
+      { timeout: READY_TIMEOUT }
+    );
+    const bootMs = Date.now() - bootStarted;
+    assert(await filteredCount(live) === 3000, `Large index expected 3000 records, observed ${await filteredCount(live)}.`);
+    const indexRequests = requests.filter(request => request.table === 'om_map_index');
+    assert(indexRequests.length > 0, 'Large boot issued no index requests.');
+    assert(indexRequests.length <= 4, `Large boot made ${indexRequests.length} index requests (expected <= 4).`);
+    for (const request of indexRequests) {
+      const pageSize = Number(new URL(request.url).searchParams.get('limit'));
+      assert(pageSize === 1000, `Index page requested ${pageSize} rows (expected 1000).`);
+    }
+    assert(bootMs < 2000, `3000-row index boot took ${bootMs}ms (budget 2000ms in the mock harness).`);
+    console.log(`[live] 3000-row index boot: ${bootMs}ms, index requests=${indexRequests.length}`);
+
     assert(errors.length === 0, 'Live-mode page errors: ' + errors.join(' | '));
-    console.log('[live] empty, populated, sample exclusion, deep link and failure contracts passed');
+    console.log('[live] index-only boot, on-demand detail/dossier, sample exclusion, deep link and failure contracts passed');
   } finally {
     await live.close();
   }

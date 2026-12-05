@@ -59,6 +59,7 @@ export const ui = {
   noOrganizations: '暂无在场组织记录。',
   openSource: '打开来源',
   internalLead: '内部线索',
+  publicData: '公开数据',
   copyLink: '复制链接',
   copied: '已复制',
   sample: '样例',

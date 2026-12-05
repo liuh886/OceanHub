@@ -31,6 +31,7 @@ import {
   getOpportunityDetail
 } from './aggregate';
 import { countActiveFilters, defaultFilters, filterRecords, type FilterLookup } from './filters';
+import type { OpportunityMapRepository } from './repository';
 import { createStaticRepository } from './staticRepository';
 import { createSupabaseRepository } from './supabaseRepository';
 import { opportunityMapSupabase } from './supabaseConfig';
@@ -156,6 +157,7 @@ function renderDataMode(shell: HTMLElement): void {
 }
 
 let dataset: MapDataset | null = null;
+let repository: OpportunityMapRepository | null = null;
 let allRecords: MapIndexRecord[] = [];
 let filtered: MapIndexRecord[] = [];
 let stats: MapStats = {
@@ -193,6 +195,16 @@ let listLimit = LIST_PAGE_SIZE;
 
 let countryReturnFocus: HTMLElement | null = null;
 let opportunityReturnFocus: HTMLElement | null = null;
+
+// Async panel reads can resolve out of order. Each request takes a token and
+// only the newest one is allowed to render.
+let countryRequestToken = 0;
+let opportunityRequestToken = 0;
+
+const LIVE_LOADING = '正在读取实时数据…';
+const LIVE_READ_FAILED = '读取失败';
+const COUNTRY_NOT_FOUND = '未找到该国家的公开市场画像。';
+const OPPORTUNITY_NOT_FOUND = '未找到该商机，或该商机尚未公开。';
 
 // ---------------------------------------------------------------------------
 // Small utilities
@@ -375,23 +387,27 @@ function bindHistory(): void {
   if (historyBound) return;
   historyBound = true;
   window.addEventListener('popstate', () => {
-    const view = safeReadViewState();
-    restoring = true;
-    try {
-      filters = normalizeFilters(view.filters);
-      layers = normalizeLayers(view.layers);
-      if (map) {
-        const center: [number, number] = view.center ?? [map.getCenter().lng, map.getCenter().lat];
-        map.jumpTo({ center, zoom: view.zoom ?? map.getZoom() });
+    void (async () => {
+      const view = safeReadViewState();
+      restoring = true;
+      try {
+        filters = normalizeFilters(view.filters);
+        layers = normalizeLayers(view.layers);
+        if (map) {
+          const center: [number, number] = view.center ?? [map.getCenter().lng, map.getCenter().lat];
+          map.jumpTo({ center, zoom: view.zoom ?? map.getZoom() });
+        }
+        applyFilters(false);
+        // Await sequentially so the country open cannot close a freshly
+        // selected opportunity when both are restored.
+        if (view.selectedCountry) await openCountry(view.selectedCountry, { silent: true });
+        else closeCountry({ silent: true, restoreFocus: false });
+        if (view.selectedOpportunity) await openOpportunity(view.selectedOpportunity, { silent: true });
+        else closeOpportunity({ silent: true, restoreFocus: false });
+      } finally {
+        restoring = false;
       }
-      applyFilters(false);
-      if (view.selectedCountry) openCountry(view.selectedCountry, { silent: true });
-      else closeCountry({ silent: true, restoreFocus: false });
-      if (view.selectedOpportunity) openOpportunity(view.selectedOpportunity, { silent: true });
-      else closeOpportunity({ silent: true, restoreFocus: false });
-    } finally {
-      restoring = false;
-    }
+    })();
   });
 }
 
@@ -435,9 +451,11 @@ function statusMarkup(record: MapIndexRecord): string {
  */
 function recordCardMarkup(record: MapIndexRecord): string {
   const detail = detailByRef.get(record.publicRef);
-  const source = detail?.sourceName ?? ui.internalLead;
+  const source = detail?.sourceName ?? (liveMode ? ui.publicData : ui.internalLead);
   const size = record.sizeTier ? SIZE_TIER_LABELS[record.sizeTier] : ui.valueUndisclosed;
-  const sample = detail?.isSample ?? true;
+  // The live index never carries `is_sample`; only render the badge when a
+  // fetched detail explicitly says the row is a sample.
+  const sample = detail?.isSample ?? false;
 
   return `<button type="button" data-public-ref="${escapeHtml(record.publicRef)}" class="om-card">
     <span class="om-card-top">
@@ -603,7 +621,7 @@ function setPressed(button: HTMLButtonElement, pressed: boolean): void {
 
 function sourceMarkup(name: string | null | undefined, url: string | null | undefined): string {
   const safe = safeUrl(url);
-  const label = escapeHtml(name ?? ui.internalLead);
+  const label = escapeHtml(name ?? (liveMode ? ui.publicData : ui.internalLead));
   return safe
     ? `<a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer" class="om-link">${label} ↗</a>`
     : label;
@@ -734,7 +752,7 @@ function renderOpportunityDetail(detail: OpportunityDetail): string {
     : `<p class="om-empty">${escapeHtml(ui.noOrganizations)}</p>`;
 
   const sourceUrl = safeUrl(detail.sourceUrl);
-  const source = detail.sourceName ?? ui.internalLead;
+  const source = detail.sourceName ?? (liveMode ? ui.publicData : ui.internalLead);
 
   return `<div class="om-detail">
     <div class="om-dossier-badges">
@@ -780,40 +798,103 @@ function restoreFocusTo(element: HTMLElement | null): void {
   }
 }
 
-function refreshCountryDossier(): void {
-  if (!dataset || !selectedCountry) return;
-  const panel = document.getElementById('om-country-panel');
-  if (!panel || panel.dataset.open !== 'true') return;
-  const dossier = getCountryDossier(dataset, selectedCountry, filtered);
-  if (!dossier) return;
+function updateCountryPanel(dossier: CountryDossier): void {
   const title = document.getElementById('om-country-title');
   const body = document.getElementById('om-country-body');
   if (title) title.textContent = `${dossier.country.nameZh} · ${dossier.country.nameEn}`;
   if (body) body.innerHTML = renderCountryDossier(dossier);
 }
 
-function openCountry(countryCode: string, options: { silent?: boolean } = {}): void {
-  if (!dataset) return;
-  const dossier = getCountryDossier(dataset, countryCode, filtered);
-  if (!dossier) return;
+function showPanelMessage(panelId: string, titleId: string, bodyId: string, label: string, message: string): void {
+  const panel = document.getElementById(panelId);
+  const title = document.getElementById(titleId);
+  const body = document.getElementById(bodyId);
+  if (!panel || !body) return;
+  if (title) title.textContent = label;
+  body.innerHTML = `<p class="om-empty">${escapeHtml(message)}</p>`;
+  panel.inert = false;
+  panel.dataset.open = 'true';
+  panel.setAttribute('aria-hidden', 'false');
+  applySelectionFilters();
+}
+
+/**
+ * Static mode keeps the synchronous aggregate path. Live mode refetches the
+ * country slice (index records come from the caller so the open dossier stays
+ * consistent with the active filters).
+ */
+function refreshCountryDossier(): void {
+  const countryCode = selectedCountry;
+  if (!countryCode || !dataset || !repository) return;
+  const panel = document.getElementById('om-country-panel');
+  if (!panel || panel.dataset.open !== 'true') return;
+
+  if (!liveMode) {
+    const dossier = getCountryDossier(dataset, countryCode, filtered);
+    if (dossier) updateCountryPanel(dossier);
+    return;
+  }
+
+  const token = ++countryRequestToken;
+  void repository
+    .getCountryDossier(countryCode, filtered)
+    .then((dossier) => {
+      if (token !== countryRequestToken || selectedCountry !== countryCode) return;
+      if (dossier) updateCountryPanel(dossier);
+    })
+    .catch(() => {
+      // Keep the last successful dossier; the next filter change retries.
+    });
+}
+
+async function openCountry(countryCode: string, options: { silent?: boolean } = {}): Promise<void> {
+  if (!dataset || !repository) return;
+  const token = ++countryRequestToken;
+  const recordsAtRequest = filtered;
+  const panel = el<HTMLElement>('om-country-panel');
+  const wasOpen = panel.dataset.open === 'true';
+  const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+  // Live mode pays one focused read; show a loading state instead of leaving
+  // the click with no visible response. Silent restores skip the flash.
+  if (liveMode && !options.silent) {
+    showPanelMessage('om-country-panel', 'om-country-title', 'om-country-body', ui.countryPanelLabel, LIVE_LOADING);
+  }
+
+  let dossier: CountryDossier | null;
+  if (liveMode) {
+    try {
+      dossier = await repository.getCountryDossier(countryCode, recordsAtRequest);
+    } catch (error) {
+      if (token !== countryRequestToken) return;
+      console.warn('[opportunity-map] country dossier unavailable', error);
+      showPanelMessage('om-country-panel', 'om-country-title', 'om-country-body', ui.countryPanelLabel, LIVE_READ_FAILED);
+      return;
+    }
+    if (token !== countryRequestToken) return;
+  } else {
+    dossier = getCountryDossier(dataset, countryCode, filtered);
+  }
+  if (!dossier) {
+    if (liveMode) {
+      showPanelMessage('om-country-panel', 'om-country-title', 'om-country-body', ui.countryPanelLabel, COUNTRY_NOT_FOUND);
+    }
+    return;
+  }
 
   selectedCountry = countryCode;
   if (selectedOpportunity) closeOpportunity({ silent: true, restoreFocus: false });
   hideTooltip();
 
-  const panel = el<HTMLElement>('om-country-panel');
   const title = el<HTMLElement>('om-country-title');
-  const body = el<HTMLElement>('om-country-body');
-  const wasOpen = panel.dataset.open === 'true';
 
-  title.textContent = `${dossier.country.nameZh} · ${dossier.country.nameEn}`;
-  body.innerHTML = renderCountryDossier(dossier);
+  updateCountryPanel(dossier);
   panel.inert = false;
   panel.dataset.open = 'true';
   panel.setAttribute('aria-hidden', 'false');
 
-  if (!options.silent && !wasOpen && document.activeElement instanceof HTMLElement) {
-    countryReturnFocus = document.activeElement;
+  if (!options.silent && !wasOpen && returnFocus) {
+    countryReturnFocus = returnFocus;
   }
 
   applySelectionFilters();
@@ -825,9 +906,15 @@ function openCountry(countryCode: string, options: { silent?: boolean } = {}): v
     flyToCountry(countryCode);
     scheduleUrlWrite(true);
   }
+
+  // A filter change while the first dossier was in flight would otherwise
+  // leave the panel on a pre-filter slice.
+  if (liveMode && recordsAtRequest !== filtered) refreshCountryDossier();
 }
 
 function closeCountry(options: { silent?: boolean; restoreFocus?: boolean } = {}): void {
+  // Invalidate any in-flight dossier so it cannot reopen the panel.
+  countryRequestToken += 1;
   const panel = el<HTMLElement>('om-country-panel');
   const wasOpen = panel.dataset.open === 'true';
   selectedCountry = null;
@@ -843,22 +930,63 @@ function closeCountry(options: { silent?: boolean; restoreFocus?: boolean } = {}
   countryReturnFocus = null;
 }
 
-function openOpportunity(publicRef: string, options: { silent?: boolean } = {}): void {
-  if (!dataset) return;
-  const detail = getOpportunityDetail(dataset, publicRef);
-  if (!detail) return;
-  if (detail.reviewStatus !== 'auto' && detail.reviewStatus !== 'reviewed') return;
+/** Shared focus/camera/URL side effects after the detail has been rendered. */
+function completeOpportunityOpen(detail: OpportunityDetail, options: { silent?: boolean }): void {
+  applySelectionFilters();
+  if (!options.silent) {
+    if (isMobileViewport()) setRail(false);
+    el<HTMLElement>('om-opportunity-title').focus({ preventScroll: true });
+    flyToOpportunity(detail);
+    scheduleUrlWrite(true);
+  }
+}
 
+async function openOpportunity(publicRef: string, options: { silent?: boolean } = {}): Promise<void> {
+  if (!dataset || !repository) return;
+  const token = ++opportunityRequestToken;
+
+  if (!liveMode) {
+    const detail = getOpportunityDetail(dataset, publicRef);
+    if (!detail) return;
+    if (detail.reviewStatus !== 'auto' && detail.reviewStatus !== 'reviewed') return;
+
+    selectedOpportunity = publicRef;
+    hideTooltip();
+
+    const panel = el<HTMLElement>('om-opportunity-panel');
+    const title = el<HTMLElement>('om-opportunity-title');
+    const body = el<HTMLElement>('om-opportunity-body');
+    const wasOpen = panel.dataset.open === 'true';
+
+    title.textContent = detail.title;
+    body.innerHTML = renderOpportunityDetail(detail);
+    panel.inert = false;
+    panel.dataset.open = 'true';
+    panel.setAttribute('aria-hidden', 'false');
+
+    if (!options.silent && !wasOpen && document.activeElement instanceof HTMLElement) {
+      opportunityReturnFocus = document.activeElement;
+    }
+    completeOpportunityOpen(detail, options);
+    return;
+  }
+
+  // Live mode: the lightweight index has no detail. Show a loading state,
+  // then replace it when the on-demand row arrives.
   selectedOpportunity = publicRef;
   hideTooltip();
+  applySelectionFilters();
 
   const panel = el<HTMLElement>('om-opportunity-panel');
   const title = el<HTMLElement>('om-opportunity-title');
   const body = el<HTMLElement>('om-opportunity-body');
   const wasOpen = panel.dataset.open === 'true';
+  const indexRecord = allRecords.find(
+    (record) => record.publicRef.toUpperCase() === publicRef.toUpperCase()
+  );
 
-  title.textContent = detail.title;
-  body.innerHTML = renderOpportunityDetail(detail);
+  title.textContent = indexRecord?.title ?? ui.opportunityPanelLabel;
+  body.innerHTML = `<p class="om-empty">${escapeHtml(LIVE_LOADING)}</p>`;
   panel.inert = false;
   panel.dataset.open = 'true';
   panel.setAttribute('aria-hidden', 'false');
@@ -867,16 +995,30 @@ function openOpportunity(publicRef: string, options: { silent?: boolean } = {}):
     opportunityReturnFocus = document.activeElement;
   }
 
-  applySelectionFilters();
-  if (!options.silent) {
-    if (isMobileViewport()) setRail(false);
-    title.focus({ preventScroll: true });
-    flyToOpportunity(detail);
-    scheduleUrlWrite(true);
+  let detail: OpportunityDetail | null;
+  try {
+    detail = await repository.getOpportunity(publicRef);
+  } catch (error) {
+    if (token !== opportunityRequestToken) return;
+    console.warn('[opportunity-map] opportunity detail unavailable', error);
+    showPanelMessage('om-opportunity-panel', 'om-opportunity-title', 'om-opportunity-body', ui.opportunityPanelLabel, LIVE_READ_FAILED);
+    return;
   }
+  if (token !== opportunityRequestToken) return;
+  if (!detail) {
+    showPanelMessage('om-opportunity-panel', 'om-opportunity-title', 'om-opportunity-body', ui.opportunityPanelLabel, OPPORTUNITY_NOT_FOUND);
+    return;
+  }
+
+  detailByRef.set(detail.publicRef, detail);
+  title.textContent = detail.title;
+  body.innerHTML = renderOpportunityDetail(detail);
+  completeOpportunityOpen(detail, options);
 }
 
 function closeOpportunity(options: { silent?: boolean; restoreFocus?: boolean } = {}): void {
+  // Invalidate any in-flight detail so it cannot reopen the panel.
+  opportunityRequestToken += 1;
   const panel = el<HTMLElement>('om-opportunity-panel');
   const wasOpen = panel.dataset.open === 'true';
   selectedOpportunity = null;
@@ -1123,9 +1265,10 @@ function countryTooltip(feature: MapGeoJSONFeature): string {
 function opportunityTooltip(feature: MapGeoJSONFeature): string {
   const properties = feature.properties as QueryProperties | null;
   const publicRef = readPropString(properties, 'publicRef');
-  const detail = detailByRef.get(publicRef);
+  // Live mode has no full detail map; rely on the map feature payload only.
+  const detail = liveMode ? undefined : detailByRef.get(publicRef);
   const title = detail?.title ?? readPropString(properties, 'title');
-  const client = detail?.clientName ?? ui.internalLead;
+  const client = detail?.clientName ?? (liveMode ? ui.valueUndisclosed : ui.internalLead);
   return `<p class="om-tooltip-title">${escapeHtml(title)}</p>
     <p class="om-tooltip-meta">${escapeHtml(client)}</p>
     <p class="om-tooltip-meta">${ui.deadline}：${escapeHtml(formatDeadline(detail?.deadlineAt ?? (readPropString(properties, 'deadlineAt') || null), new Date(), detail?.deadlineTimezone))}</p>`;
@@ -1571,9 +1714,10 @@ function populateCountrySelect(): void {
 // Boot
 // ---------------------------------------------------------------------------
 
-function restoreSelection(view: Partial<MapViewState>): void {
-  if (view.selectedCountry) openCountry(view.selectedCountry, { silent: true });
-  if (view.selectedOpportunity) openOpportunity(view.selectedOpportunity, { silent: true });
+async function restoreSelection(view: Partial<MapViewState>): Promise<void> {
+  // Sequential so the country open cannot close the opportunity restored next.
+  if (view.selectedCountry) await openCountry(view.selectedCountry, { silent: true });
+  if (view.selectedOpportunity) await openOpportunity(view.selectedOpportunity, { silent: true });
 }
 
 function installQaHook(): void {
@@ -1593,11 +1737,25 @@ async function boot(shell: HTMLElement): Promise<void> {
 
   liveMode = isLiveMode();
   renderDataMode(shell);
-  const repository = liveMode
+  repository = liveMode
     ? createSupabaseRepository(opportunityMapSupabase)
     : createStaticRepository(seedDataset);
-  dataset = await repository.loadDataset();
-  allRecords = await repository.listMapIndex();
+
+  if (liveMode) {
+    // First paint reads only the lightweight index + country profiles. Every
+    // detail/dossier read is deferred until a panel opens.
+    const countries = await repository.listCountries();
+    const countryCodes = new Set(countries.map((country) => country.countryCode.toUpperCase()));
+    allRecords = (await repository.listMapIndex()).filter((record) =>
+      countryCodes.has(record.countryCode.toUpperCase())
+    );
+    // Minimal envelope so aggregation and layers can treat both modes alike.
+    dataset = { countries, opportunities: [], organizations: [], presence: [], intel: [], sources: [] };
+  } else {
+    dataset = await repository.loadDataset();
+    allRecords = await repository.listMapIndex();
+  }
+
   if (liveMode) {
     el<HTMLElement>('om-data-badge').textContent = allRecords.length
       ? 'Supabase · 公开数据'
@@ -1608,6 +1766,9 @@ async function boot(shell: HTMLElement): Promise<void> {
     dataset.opportunities.map((opportunity) => [opportunity.publicRef, opportunity] as const)
   );
   searchLookup = {
+    // The live index carries no client names, so name search degrades to the
+    // index fields only (documented in the data contract). Country names still
+    // resolve from the profile cache.
     clientNameByRef: new Map(
       dataset.opportunities.map((opportunity) => [opportunity.publicRef, opportunity.clientName ?? ''] as const)
     ),
@@ -1634,7 +1795,9 @@ async function boot(shell: HTMLElement): Promise<void> {
   ];
   createMap(shell, center, view.zoom ?? fittedWorldZoom(shell));
 
-  restoreSelection(view);
+  // Await deep-link panels before exposing the QA hook so readiness means the
+  // selected dossier/detail has actually rendered.
+  await restoreSelection(view);
   installQaHook();
   initializing = false;
 }

@@ -31,11 +31,38 @@ Rules:
   and `SourceRecord` are the only shapes the UI knows.
 - Supabase column names are snake_case; the TypeScript contract is camelCase.
   The Supabase adapter owns the mapping. Components must not learn SQL names.
-- Both v0.1 repositories expose a bounded read-only snapshot through `loadDataset()` to preserve synchronous filter/search/dossier behavior. Method-level lazy reads remain the scale-up target.
+- Static mode still exposes the bundled dataset through `loadDataset()` so
+  filtering, search and dossier rendering can stay synchronous. Live mode does
+  **not** call `loadDataset()` at boot: `listCountries()` and `listMapIndex()`
+  are the only first-paint reads. Country dossiers and opportunity details are
+  fetched on demand.
 - `visibility` and RLS are the security boundary. Hiding UI is not
   authorization.
 
-In the current MVP, the map reads the index and public detail projection plus country, organization, source, presence, link and intel rows with explicit selects and pagination. `listMapIndex()` returns the same snapshot. A later scale-up should fetch detail/dossiers on demand; do not claim that this version fetches only the index.
+The live read path is index-first:
+
+| Phase | Repository call | Tables |
+|---|---|---|
+| First paint | `listCountries()` | `om_countries` (public, `map_enabled`) |
+| First paint | `listMapIndex()` | `om_map_index` (public) |
+| Country panel open / filter change | `getCountryDossier(code, records?)` | `om_market_intel`, `om_organization_presence`, `om_organizations`, `om_sources`; stats/opportunities come from the caller's filtered index slice |
+| Opportunity panel open / deep link | `getOpportunity(publicRef)` | `om_opportunities`, `om_opportunity_organizations`, `om_organizations`, `om_sources` |
+
+Live mode never requests opportunity detail, links, intel or presence before
+the user opens a panel. `getCountryDossier()` reuses the caller-supplied
+`records` (the active filter slice) so the open dossier matches the map/list.
+
+Search degradation: `om_map_index` intentionally carries no client name. In
+live mode, search matches title, public ref, country code, category label and
+country name only. Client-name search remains available in static mode. Do not
+fix this by downloading every detail row; if client search becomes a live-mode
+requirement, add a searchable server-side projection instead.
+
+Sample rows: `om_map_index` now exposes `is_sample` and the deployed view
+filters `is_sample = false` (migration `20261205120000_opportunity_map_sample_gate`).
+The browser also sends `is_sample = eq.false` on the index and detail reads as
+defence in depth. A production import must still keep sample rows out of the
+public live project; detail reads continue to reject sample/unreviewed rows.
 
 ---
 
@@ -473,6 +500,11 @@ before hashing. Store the lowercase hex digest.
 - Real imported rows are `is_sample = false`.
 - Do not silently mix sample and real rows in the same public build without a
   visible marker; the acceptance criteria require the sample label.
+- `om_map_index` exposes `is_sample` and filters `is_sample = false` in the
+  view (migration `20261205120000_opportunity_map_sample_gate`). The client
+  additionally sends `is_sample = eq.false` on index and detail reads. A
+  live-data build must still keep public sample rows out of the database; the
+  detail endpoint filters `is_sample = eq.false` as well.
 
 ### 4.7 Other invariants
 
@@ -501,8 +533,9 @@ before hashing. Store the lowercase hex digest.
 
 - Default: bundled sample data; use the rail's **实时数据** link or `?data=supabase` for the public database. `?data=static` returns to the sample map. The mode parameter survives filters and deep links.
 - Build default: `PUBLIC_OM_DATA_SOURCE=static|supabase`. Override the existing browser-safe project configuration with `PUBLIC_OM_SUPABASE_URL` and `PUBLIC_OM_SUPABASE_PUBLISHABLE_KEY`. Never supply a service-role/secret key.
-- `createSupabaseRepository()` uses the publishable key in the `apikey` header and explicit REST selects. Only public rows are requested. The live opportunity snapshot intersects `om_map_index` with reviewed/auto non-sample detail records; source and organization names are resolved from visible metadata.
-- Each table is paginated by stable order (250 rows/page, 10,000 rows/table limit); requests are cached as a single page-lifetime snapshot. Missing map-enabled country centroids/ISO identifiers are errors, not invented coordinates. Scale-up requires index-first and lazy detail reads.
+- `createSupabaseRepository()` uses the publishable key in the `apikey` header and explicit REST selects. Only public rows are requested. First paint reads `om_countries` and `om_map_index`; a country dossier or opportunity detail is fetched only when its panel opens (or a deep link restores it). Source and organization names are resolved from visible metadata on that on-demand read.
+- Every read is paginated by stable order (250 rows/page, 10,000 rows/table limit). Country profiles and the map index are cached for the page lifetime; dossier/detail reads are not cached across panels. Missing map-enabled country centroids/ISO identifiers are errors, not invented coordinates.
+- Live boot also drops index rows whose `country_code` has no public map-enabled profile, matching the previous snapshot intersection. `loadDataset()` remains implemented for compatibility but is not part of the live boot path.
 - A successful empty result shows “暂无公开商机”; failed requests show “读取失败”. No automatic seed fallback. The static dataset is never written into Supabase.
 - Auth and service-side ingestion/review remain separate workstreams. For real ingestion, prepare source-backed country profiles, organizations/sources and opportunities, set unreviewed items to `pending_review`, and only publish rows explicitly reviewed for public visibility.
 
