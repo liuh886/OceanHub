@@ -21,3 +21,33 @@
 ### 5. Document Authority Alignment
 - **Pattern**: README or documentation asserting single-domain restrictions becomes obsolete when multi-domain features ship.
 - **Rule**: Documentation must always reflect actual shipped capabilities at merge time. Never merge a PR whose code contradicts the README claims.
+
+## Opportunity Map v0.1: Parallel Agent Delivery
+
+### 1. Freeze Shared Contracts Before Fan-Out
+- **Pattern**: Parallel agents editing a shared domain drift on type names, export signatures and DOM IDs; integration becomes a merge repair job.
+- **Rule**: The architect writes and freezes `types.ts`, repository interfaces, constants, i18n and the DOM contract first, then assigns disjoint file ownership. Agents code against the contract, not against each other.
+
+### 2. MapLibre Workers Need an Explicit URL Under Vite
+- **Pattern**: Vite's dependency pre-bundling can break MapLibre's default worker URL, producing a map that never loads.
+- **Rule**: Import `maplibre-gl/dist/maplibre-gl-worker.mjs?url` and call `setWorkerUrl(...)` before constructing the map; verify the worker asset is emitted in the production build.
+
+### 3. Separate URL Selection From URL Filtering
+- **Pattern**: Reusing one `country` parameter for both the open country dossier and the country filter makes a shared link silently narrow the map on reload.
+- **Rule**: Use distinct parameters (`sel` for selection, `country` for filters) and keep legacy-link compatibility only as an explicit fallback branch.
+
+### 4. The Static Repository Must Mirror the Production Read Gate
+- **Pattern**: Seeding all demo rows while `om_map_index` excludes `pending_review` makes static and Supabase modes disagree about what is visible.
+- **Rule**: Apply the same `review_status` visibility rule in the static repository, and label curated seed rows `auto`/`reviewed` so the demo is complete without weakening the gate.
+
+### 5. Mobile World View Needs a Fitted Zoom, Not a Constant
+- **Pattern**: A fixed initial zoom that fits a 1440 px desktop viewport shows only Europe/Africa on a 390 px phone.
+- **Rule**: Compute initial zoom from the visible container width (`log2(usableWidth / 512)`), set `minZoom: 0`, and verify at 390/768/1440.
+
+### 6. Verify Theme CSS by Computed Background Image
+- **Pattern**: A theme override can set `background: linear-gradient(...)`; `getComputedStyle().backgroundColor` then reads transparent even though the surface is correct. Playwright also defaults to `colorScheme: 'light'`, hiding dark-theme defects.
+- **Rule**: Check `backgroundImage` as well as `backgroundColor`, and force `colorScheme`/localStorage per theme in visual QA.
+
+### 7. State the Network Profile With Every Performance Claim
+- **Pattern**: "Under 2 seconds on 4G" is meaningless without throughput and latency; the same build measured 1.9 s at 10 Mbps/70 ms and 4.7 s at 1.6 Mbps/150 ms.
+- **Rule**: Record the profile (down/up Mbps, latency) next to every performance result, and keep slow-4G numbers as an explicit gap rather than averaging them away.

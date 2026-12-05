@@ -30,3 +30,8 @@ pnpm-debug.log*
 docs/third_party/
 docs/vault_specs/decks/*.pptx
 
+# Local private business data — never commit source materials or extracted bundles
+.private/
+.tmp/
+test-results/
+

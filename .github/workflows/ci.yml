@@ -42,7 +42,7 @@ jobs:
 
           git diff --name-only "$BASE_SHA" "$GITHUB_SHA" > changed-files.txt
           cat changed-files.txt
-          if grep -Eq '^(src/|public/|scripts/test-(briefcase|deployed-pwa|theme|decision-scoper|eoi-studio|jip-capabilities|engineering-references|capability-library|conversion-paths|review-queue)\.mjs$|astro\.config\.mjs$|package(-lock)?\.json$|tsconfig\.json$|\.github/workflows/(ci|deploy)\.yml$)' changed-files.txt; then
+          if grep -Eq '^(src/|public/|scripts/(import-opportunity-map|test-import-opportunity-map|test-(briefcase|deployed-pwa|theme|decision-scoper|eoi-studio|jip-capabilities|engineering-references|capability-library|conversion-paths|opportunity-map|review-queue))\.mjs$|astro\.config\.mjs$|package(-lock)?\.json$|tsconfig\.json$|\.github/workflows/(ci|deploy)\.yml$)' changed-files.txt; then
             echo "browser=true" >> "$GITHUB_OUTPUT"
           else
             echo "browser=false" >> "$GITHUB_OUTPUT"
@@ -87,6 +87,9 @@ jobs:
             exit 1
           fi
 
+      - name: Test Opportunity Map import tool
+        run: npm run test:opportunity-map-import
+
       - name: Install Chromium
         if: needs.scope.outputs.browser == 'true'
         run: npx playwright install --with-deps chromium
@@ -119,6 +122,7 @@ jobs:
           npm run test:capabilities
           npm run test:conversion
           npm run test:review
+          npm run test:opportunity-map
           npm run test:briefcase
 
       - name: Retain validated Pages build

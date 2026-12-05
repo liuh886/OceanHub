@@ -11,6 +11,7 @@ OceanHub is an offshore technical-sourcing product. It turns an engineering deci
 - **Qualification:** selected suppliers return capability-specific evidence; reviewers record `supported`, `partially-supported`, or `insufficient` per assertion. No supplier score or star rating is produced.
 - **Comparison:** the sourcing matrix starts from public-source mapping and hydrates tracked supplier-response / review states from the persisted EOI.
 - **Collaboration:** proposed JIPs connect recurring capability gaps to potential collaborators.
+- **Opportunity Map:** a flat, continuously zoomable global sandbox of tenders, leads, country market intelligence and on-the-ground organizations. Prototype seed data is explicitly labeled and no tender URL is invented.
 
 The interactive Scoper exposes only archetypes with multiple source-backed evidence combinations. Current encoded slices include offshore CO₂ geological storage, floating offshore wind, fixed-bottom offshore wind, and subsea infrastructure / corridors. New archetypes should not be exposed before the evidence-depth contract is met.
 
@@ -26,6 +27,7 @@ Green Offshore Technology Alliance is a forming collaboration concept, not a con
 - Supabase persistence for tracked EOIs, supplier responses and capability assertions
 - Public buyer/supplier writes through a validated Edge Function; review actions through an authenticated admin-only Edge Function
 - Existing Supabase Auth + `membership_admins` reused for reviewer authorization
+- Opportunity Map: MapLibre GL JS client map + Supabase-ready `om_*` schema (design draft; v0.1 reads bundled seed data)
 - OceanHub review tables deny direct `anon` and `authenticated` access
 - Playwright product-contract tests and GitHub Actions deployment gates
 
@@ -53,4 +55,6 @@ npm run dev
 npm run ci
 ```
 
-Browser contracts cover the Scoper, constraint-aware EOI Studio, supplier EOI and tracked response flow, reviewer queue, JIPs, references, capability library, conversion paths, deployed shell and retained Briefcase behavior.
+Browser contracts cover the Scoper, constraint-aware EOI Studio, supplier EOI and tracked response flow, reviewer queue, JIPs, references, capability library, conversion paths, deployed shell, retained Briefcase behavior, and the Opportunity Map.
+
+`npm run test:opportunity-map` is included in CI with the other browser contracts.

@@ -1,0 +1,1327 @@
+---
+import {
+  CATEGORY_LABELS_ZH,
+  CATEGORY_ORDER,
+  DISPLAY_STATUS_ORDER,
+  FAMILY_LABELS_ZH,
+  LIFECYCLE_COLORS,
+  LIFECYCLE_LABELS_ZH,
+  LOCATION_CONFIDENCE_LABELS_ZH,
+  MARKET_STAGE_COLORS,
+  MARKET_STAGE_LABELS_ZH,
+  SIZE_TIER_LABELS
+} from '../../lib/opportunity-map/constants';
+import { ui } from '../../lib/opportunity-map/i18n';
+
+const categoryChips = CATEGORY_ORDER.map((value) => ({ value, label: CATEGORY_LABELS_ZH[value] }));
+const lifecycleChips = DISPLAY_STATUS_ORDER.map((value) => ({ value, label: LIFECYCLE_LABELS_ZH[value] }));
+const sizeChips = (['S', 'M', 'L', 'XL'] as const).map((value) => ({ value, label: SIZE_TIER_LABELS[value] }));
+const confidenceChips = (['exact', 'approx', 'country'] as const).map((value) => ({
+  value,
+  label: LOCATION_CONFIDENCE_LABELS_ZH[value]
+}));
+
+const stageLegend = (['core', 'active', 'emerging', 'watch', 'none'] as const).map((stage) => ({
+  label: MARKET_STAGE_LABELS_ZH[stage],
+  color: MARKET_STAGE_COLORS[stage]
+}));
+const densityLegend = [
+  { label: '无机会', color: 'rgba(34, 211, 238, 0)' },
+  { label: '1–2', color: '#34d399' },
+  { label: '3–5', color: '#38bdf8' },
+  { label: '6+', color: '#22d3ee' }
+];
+const lifecycleLegend = DISPLAY_STATUS_ORDER.map((status) => ({
+  label: LIFECYCLE_LABELS_ZH[status],
+  color: LIFECYCLE_COLORS[status]
+}));
+const sizeLegend = [
+  { label: SIZE_TIER_LABELS.S, px: 8 },
+  { label: SIZE_TIER_LABELS.M, px: 11 },
+  { label: SIZE_TIER_LABELS.L, px: 14 },
+  { label: SIZE_TIER_LABELS.XL, px: 17 }
+];
+const familyLegend = [
+  {
+    label: FAMILY_LABELS_ZH.acquisition,
+    shape: '<polygon points="8,1.5 15,14.5 1,14.5" />'
+  },
+  {
+    label: FAMILY_LABELS_ZH.survey,
+    shape: '<polygon points="8,1 15,8 8,15 1,8" />'
+  },
+  {
+    label: FAMILY_LABELS_ZH.energy,
+    shape: '<polygon points="8,1 14,4.5 14,11.5 8,15 2,11.5 2,4.5" />'
+  },
+  {
+    label: FAMILY_LABELS_ZH.service,
+    shape: '<circle cx="8" cy="8" r="6.6" />'
+  },
+  {
+    label: FAMILY_LABELS_ZH.other,
+    shape: '<rect x="2" y="2" width="12" height="12" rx="1" />'
+  }
+];
+---
+
+<section id="opportunity-map" data-ready="false" class="om-shell" aria-label={ui.mapAria}>
+  <div id="om-map" class="om-map"></div>
+
+  <!-- Left rail: search, filters, layers, dynamic feed, opportunity/country lists -->
+  <aside id="om-left-rail" class="om-rail glass-panel" data-open="false" aria-label={ui.filtersLabel}>
+    <header class="om-rail-head border-b border-white/10 px-4 py-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300">{ui.titleEn}</p>
+          <h1 class="mt-1 font-display text-2xl font-black leading-none text-white">{ui.title}</h1>
+          <p class="mt-1.5 text-xs leading-relaxed text-slate-400">{ui.subtitle}</p>
+        </div>
+        <div class="flex shrink-0 flex-col items-end gap-2">
+          <span id="om-source-header" class="hud-badge whitespace-nowrap">{ui.prototypeBadge}</span>
+          <a id="om-source-switch" href="?data=supabase" class="om-link text-xs">实时数据</a>
+          <button
+            type="button"
+            data-om-rail-close
+            class="om-icon-button om-mobile-only"
+            aria-label={ui.closePanel}
+            title={ui.closePanel}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      </div>
+      <p id="om-data-notice" class="mt-3 rounded-lg border border-amber-400/20 bg-amber-500/5 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+        {ui.sampleNotice}
+      </p>
+    </header>
+
+    <div class="om-rail-scroll">
+      <div class="om-rail-section">
+        <label for="om-search" class="om-label">{ui.searchLabel}</label>
+        <input
+          id="om-search"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder={ui.searchPlaceholder}
+          class="w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+        />
+      </div>
+
+      <section class="om-rail-section" aria-labelledby="om-filter-category-label">
+        <p id="om-filter-category-label" class="om-label">{ui.filterCategory}</p>
+        <div id="om-filter-categories" class="flex flex-wrap gap-1.5" role="group" aria-label={ui.filterCategory}>
+          {categoryChips.map((chip) => (
+            <button type="button" data-filter-group="category" data-value={chip.value} aria-pressed="false" class="om-chip">{chip.label}</button>
+          ))}
+        </div>
+      </section>
+
+      <section class="om-rail-section" aria-labelledby="om-filter-lifecycle-label">
+        <p id="om-filter-lifecycle-label" class="om-label">{ui.filterLifecycle}</p>
+        <div id="om-filter-lifecycles" class="flex flex-wrap gap-1.5" role="group" aria-label={ui.filterLifecycle}>
+          {lifecycleChips.map((chip) => (
+            <button type="button" data-filter-group="lifecycle" data-value={chip.value} aria-pressed="false" class="om-chip">{chip.label}</button>
+          ))}
+        </div>
+      </section>
+
+      <div class="om-rail-section grid grid-cols-2 gap-3">
+        <div>
+          <p class="om-label">{ui.filterSize}</p>
+          <div id="om-filter-sizes" class="flex flex-wrap gap-1.5" role="group" aria-label={ui.filterSize}>
+            {sizeChips.map((chip) => (
+              <button type="button" data-filter-group="size" data-value={chip.value} aria-pressed="false" class="om-chip">{chip.value}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p class="om-label">{ui.filterConfidence}</p>
+          <div id="om-filter-confidence" class="flex flex-wrap gap-1.5" role="group" aria-label={ui.filterConfidence}>
+            {confidenceChips.map((chip) => (
+              <button type="button" data-filter-group="confidence" data-value={chip.value} aria-pressed="false" class="om-chip">{chip.label}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div class="om-rail-section">
+        <label for="om-filter-country" class="om-label">{ui.filterCountry}</label>
+        <select id="om-filter-country" class="w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none">
+          <option value="">{ui.allCountries}</option>
+        </select>
+      </div>
+
+      <section class="om-rail-section" aria-labelledby="om-layers-label">
+        <p id="om-layers-label" class="om-label">{ui.layersLabel}</p>
+        <div class="space-y-2.5">
+          <label for="om-layer-fill" class="block text-xs font-semibold text-slate-200">{ui.layerCountryFill}</label>
+          <select id="om-layer-fill" class="w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none">
+            <option value="stage">{ui.layerFillStage}</option>
+            <option value="density">{ui.layerFillDensity}</option>
+            <option value="off">{ui.layerFillOff}</option>
+          </select>
+          <label class="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.025] px-3 text-xs font-semibold text-slate-200">
+            <input id="om-layer-opportunities" type="checkbox" checked class="h-4 w-4 accent-cyan-400" />
+            {ui.layerOpportunities}
+          </label>
+          <label class="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.025] px-3 text-xs font-semibold text-slate-200">
+            <input id="om-layer-bubbles" type="checkbox" checked class="h-4 w-4 accent-cyan-400" />
+            {ui.layerCountryBubbles}
+          </label>
+        </div>
+      </section>
+
+      <button id="om-clear-filters" type="button" class="om-secondary-button w-full">{ui.clearFilters}</button>
+
+      <section class="om-rail-section" aria-labelledby="om-feed-label">
+        <h2 id="om-feed-label" class="om-label">{ui.feedLabel}</h2>
+        <div id="om-feed" class="space-y-3" aria-live="polite"></div>
+      </section>
+
+      <section class="om-rail-section" aria-labelledby="om-list-label">
+        <h2 id="om-list-label" class="sr-only">{ui.listLabel}</h2>
+        <div id="om-list" class="space-y-2"></div>
+      </section>
+
+      <section class="om-rail-section" aria-labelledby="om-country-list-label">
+        <h2 id="om-country-list-label" class="sr-only">{ui.countriesLabel}</h2>
+        <div id="om-country-list" class="space-y-2"></div>
+      </section>
+    </div>
+  </aside>
+
+  <button
+    id="om-rail-toggle"
+    type="button"
+    class="om-rail-toggle glass-panel"
+    aria-controls="om-left-rail"
+    aria-expanded="false"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+    <span>{ui.railToggle}</span>
+  </button>
+
+  <!-- Map controls: reset + fullscreen (zoom is MapLibre's NavigationControl) -->
+  <div class="om-controls">
+    <button id="om-reset-view" type="button" class="om-control-button glass-panel" title={ui.resetView} aria-label={ui.resetView}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4 4v4.5h4.5" /></svg>
+    </button>
+    <button id="om-fullscreen" type="button" class="om-control-button glass-panel" title="全屏" aria-label="全屏" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+    </button>
+  </div>
+
+  <!-- Country dossier drawer -->
+  <section
+    id="om-country-panel"
+    class="om-panel om-panel-country glass-panel"
+    data-open="false"
+    aria-hidden="true"
+    inert
+    aria-labelledby="om-country-title"
+  >
+    <header class="om-panel-header border-b border-white/10">
+      <div class="min-w-0">
+        <p class="om-label">{ui.countryPanelLabel}</p>
+        <h2 id="om-country-title" tabindex="-1" class="om-panel-title">—</h2>
+      </div>
+      <button id="om-close-country" type="button" class="om-icon-button" aria-label={ui.closePanel} title={ui.close}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </header>
+    <div id="om-country-body" class="om-panel-body"></div>
+  </section>
+
+  <!-- Opportunity detail drawer -->
+  <section
+    id="om-opportunity-panel"
+    class="om-panel om-panel-opportunity glass-panel"
+    data-open="false"
+    aria-hidden="true"
+    inert
+    aria-labelledby="om-opportunity-title"
+  >
+    <header class="om-panel-header border-b border-white/10">
+      <div class="min-w-0">
+        <p class="om-label">{ui.opportunityPanelLabel}</p>
+        <h2 id="om-opportunity-title" tabindex="-1" class="om-panel-title">—</h2>
+      </div>
+      <button id="om-close-opportunity" type="button" class="om-icon-button" aria-label={ui.closePanel} title={ui.close}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </header>
+    <div id="om-opportunity-body" class="om-panel-body"></div>
+  </section>
+
+  <!-- Legend: text redundancy for every map encoding -->
+  <details id="om-legend" class="om-legend glass-panel" open>
+    <summary class="om-legend-title">
+      <span>{ui.legend}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
+    </summary>
+    <div class="om-legend-body">
+      <div>
+        <p class="om-label">{ui.legendStatus}</p>
+        <div class="om-legend-items">
+          {lifecycleLegend.map((item) => (
+            <span class="om-legend-item"><span class="om-swatch" style={`background:${item.color}`}></span>{item.label}</span>
+          ))}
+        </div>
+        <p class="om-legend-note">{ui.legendConfidence}</p>
+      </div>
+
+      <div data-om-legend="stage">
+        <p class="om-label">{ui.layerCountryFill}</p>
+        <div class="om-legend-items">
+          {stageLegend.map((item) => (
+            <span class="om-legend-item"><span class="om-swatch" style={`background:${item.color}`}></span>{item.label}</span>
+          ))}
+        </div>
+      </div>
+
+      <div data-om-legend="density" hidden>
+        <p class="om-label">{ui.layerFillDensity}</p>
+        <div class="om-legend-items">
+          {densityLegend.map((item) => (
+            <span class="om-legend-item"><span class="om-swatch" style={`background:${item.color};border:1px solid var(--theme-border)`}></span>{item.label}</span>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <p class="om-label">{ui.legendSize}</p>
+        <div class="om-legend-items">
+          {sizeLegend.map((item) => (
+            <span class="om-legend-item">
+              <span class="om-size-dot" style={`width:${item.px}px;height:${item.px}px`}></span>
+              {item.label}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <p class="om-label">{ui.legendShape}</p>
+        <div class="om-legend-items">
+          {familyLegend.map((item) => (
+            <span class="om-legend-item">
+              <svg class="om-shape" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" set:html={item.shape} />
+              {item.label}
+            </span>
+          ))}
+        </div>
+        <p class="om-legend-note">{ui.legendCountryBubble}</p>
+      </div>
+    </div>
+  </details>
+
+  <div id="om-tooltip" class="om-tooltip glass-panel-dark" role="tooltip" hidden></div>
+
+  <!-- Bottom stats strip + data status -->
+  <footer class="om-bottom glass-panel" aria-label="Opportunity map statistics">
+    <div class="om-stat-strip" aria-live="polite">
+      <div class="om-stat">
+        <span class="om-stat-label">{ui.statsOpportunities}</span>
+        <strong id="om-stat-opportunities" class="om-stat-value">0</strong>
+      </div>
+      <div class="om-stat">
+        <span class="om-stat-label">{ui.statsCountries}</span>
+        <strong id="om-stat-countries" class="om-stat-value">0</strong>
+      </div>
+      <div class="om-stat">
+        <span class="om-stat-label">{ui.statsValue}</span>
+        <strong id="om-stat-value" class="om-stat-value">$0</strong>
+      </div>
+      <div class="om-stat">
+        <span class="om-stat-label">{ui.statsClosing}</span>
+        <strong id="om-stat-closing" class="om-stat-value">0</strong>
+      </div>
+    </div>
+    <div class="om-bottom-status">
+      <span id="om-data-badge" class="om-data-badge">样例数据，非真实招标</span>
+      <span id="om-map-status" class="om-map-status" role="status" aria-live="polite">{ui.loading}</span>
+    </div>
+  </footer>
+</section>
+
+<script>
+  import { initOpportunityMap } from '../../lib/opportunity-map/client';
+
+  void initOpportunityMap();
+</script>
+
+<style>
+  .om-shell {
+    position: relative;
+    margin-top: 4rem;
+    height: calc(100vh - 4rem);
+    height: calc(100dvh - 4rem);
+    overflow: hidden;
+    background: var(--theme-page);
+    color: var(--theme-text);
+  }
+
+  .om-map {
+    position: absolute;
+    inset: 0;
+  }
+
+  .om-map canvas {
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+
+  .om-map canvas:focus-visible {
+    outline: 2px solid var(--theme-cyan);
+    outline-offset: -2px;
+  }
+
+  /* Left rail ------------------------------------------------------------- */
+  .om-rail {
+    position: absolute;
+    top: 0;
+    bottom: 4.5rem;
+    left: 0;
+    z-index: 20;
+    display: flex;
+    width: 320px;
+    flex-direction: column;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+  }
+
+  .om-rail-head {
+    flex-shrink: 0;
+  }
+
+  .om-rail-scroll {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    scrollbar-gutter: stable;
+  }
+
+  .om-rail-section {
+    margin-bottom: 1.15rem;
+  }
+
+  .om-label {
+    margin-bottom: 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--theme-muted);
+  }
+
+  .om-chip {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--theme-border);
+    border-radius: 9999px;
+    background: var(--theme-surface-soft);
+    padding: 0.28rem 0.55rem;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--theme-text);
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+
+  .om-chip:hover {
+    border-color: rgba(34, 211, 238, 0.55);
+    color: var(--theme-heading);
+  }
+
+  .om-chip[aria-pressed='true'] {
+    border-color: rgba(34, 211, 238, 0.85);
+    background: rgba(34, 211, 238, 0.16);
+    color: #67e8f9;
+  }
+
+  html[data-theme='light'] .om-chip[aria-pressed='true'] {
+    background: #cffafe;
+    color: #0e7490;
+  }
+
+  .om-secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.25rem;
+    border: 1px solid var(--theme-border);
+    border-radius: 0.75rem;
+    background: var(--theme-surface-soft);
+    padding: 0.45rem 0.75rem;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--theme-text);
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .om-secondary-button:hover:not(:disabled) {
+    border-color: rgba(34, 211, 238, 0.55);
+    color: var(--theme-heading);
+  }
+
+  .om-secondary-button:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+
+  .om-card {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 0.22rem;
+    border: 1px solid var(--theme-border-soft);
+    border-radius: 0.75rem;
+    background: var(--theme-surface-soft);
+    padding: 0.6rem 0.7rem;
+    text-align: left;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .om-card:hover {
+    border-color: rgba(34, 211, 238, 0.45);
+    background: rgba(34, 211, 238, 0.05);
+  }
+
+  .om-card[data-selected='true'] {
+    border-color: rgba(34, 211, 238, 0.7);
+    background: rgba(34, 211, 238, 0.08);
+  }
+
+  .om-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .om-card-title {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--theme-heading);
+  }
+
+  .om-card-meta {
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: var(--theme-muted);
+  }
+
+  .om-card-provenance {
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--theme-muted);
+  }
+
+  .om-status {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .om-sample {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 9999px;
+    background: rgba(245, 158, 11, 0.1);
+    padding: 0.05rem 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 700;
+    color: #fbbf24;
+  }
+
+  html[data-theme='light'] .om-sample {
+    background: #fffbeb;
+    color: #b45309;
+  }
+
+  /* Light theme: the map swaps to Positron, so the HUD surfaces must swap too.
+     Without these overrides the dark glass panels sit on a light map and read
+     as a broken theme rather than an intentional overlay. */
+  html[data-theme='light'] .om-rail,
+  html[data-theme='light'] .om-panel,
+  html[data-theme='light'] .om-legend,
+  html[data-theme='light'] .om-bottom {
+    background: var(--theme-surface);
+    border-color: var(--theme-border);
+    box-shadow: 0 18px 50px rgba(15, 23, 42, 0.14);
+  }
+
+  html[data-theme='light'] .om-rail-toggle,
+  html[data-theme='light'] .om-control-button {
+    background: var(--theme-surface);
+    border-color: var(--theme-border);
+    color: var(--theme-heading);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  }
+
+  html[data-theme='light'] .om-rail input,
+  html[data-theme='light'] .om-rail select {
+    background: #ffffff;
+    border-color: var(--theme-border);
+    color: var(--theme-heading);
+  }
+
+  html[data-theme='light'] .om-rail input::placeholder {
+    color: var(--theme-subtle);
+  }
+
+  .om-section-label {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--theme-muted);
+  }
+
+  .om-country-count {
+    min-width: 1.4rem;
+    border-radius: 9999px;
+    background: rgba(34, 211, 238, 0.14);
+    padding: 0.05rem 0.35rem;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--theme-cyan);
+  }
+
+  .om-empty {
+    border: 1px dashed var(--theme-border);
+    border-radius: 0.75rem;
+    padding: 0.75rem;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--theme-muted);
+  }
+
+  .om-empty-inline {
+    font-size: 11px;
+    color: var(--theme-subtle);
+  }
+
+  .om-feed-section + .om-feed-section {
+    border-top: 1px solid var(--theme-border-soft);
+    padding-top: 0.7rem;
+  }
+
+  /* Panels ---------------------------------------------------------------- */
+  .om-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    width: 400px;
+    max-width: 100%;
+    flex-direction: column;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(102%);
+    transition: transform 220ms ease, visibility 220ms ease;
+  }
+
+  .om-panel-opportunity {
+    z-index: 40;
+  }
+
+  .om-panel[data-open='true'] {
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+
+  .om-panel-header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1.1rem;
+  }
+
+  .om-panel-title {
+    margin-top: 0.2rem;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 900;
+    line-height: 1.25;
+    color: var(--theme-heading);
+  }
+
+  .om-panel-title:focus {
+    outline: none;
+  }
+
+  .om-panel-body {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem 1.1rem 5rem;
+  }
+
+  .om-panel-section + .om-panel-section {
+    border-top: 1px solid var(--theme-border-soft);
+    padding-top: 0.85rem;
+  }
+
+  .om-panel-heading {
+    margin-bottom: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--theme-cyan);
+  }
+
+  .om-icon-button {
+    display: grid;
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border: 1px solid var(--theme-border);
+    border-radius: 0.5rem;
+    background: var(--theme-surface-soft);
+    color: var(--theme-text);
+  }
+
+  .om-icon-button:hover {
+    border-color: rgba(34, 211, 238, 0.55);
+    color: var(--theme-heading);
+  }
+
+  .om-icon-button svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .om-dossier {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .om-dossier-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .om-dossier-en {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--theme-muted);
+  }
+
+  .om-dossier-summary {
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--theme-text);
+  }
+
+  .om-dossier-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .om-chip-inline {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--theme-border);
+    border-radius: 9999px;
+    background: var(--theme-surface-soft);
+    padding: 0.12rem 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--theme-text);
+  }
+
+  .om-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    border: 1px solid var(--theme-border-soft);
+    border-radius: 0.75rem;
+    background: var(--theme-surface-soft);
+    padding: 0.6rem;
+  }
+
+  .om-stat-grid span {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--theme-muted);
+  }
+
+  .om-stat-grid strong {
+    display: block;
+    margin-top: 0.15rem;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 900;
+    color: var(--theme-heading);
+  }
+
+  .om-intel {
+    border: 1px solid var(--theme-border-soft);
+    border-radius: 0.75rem;
+    background: var(--theme-surface-soft);
+    padding: 0.65rem 0.75rem;
+  }
+
+  .om-intel h4 {
+    margin: 0.2rem 0 0.35rem;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--theme-heading);
+  }
+
+  .om-intel p {
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--theme-text);
+  }
+
+  .om-provenance {
+    margin-top: 0.3rem;
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--theme-muted);
+  }
+
+  .om-link {
+    color: var(--theme-cyan);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .om-org-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .om-org {
+    border: 1px solid var(--theme-border-soft);
+    border-radius: 0.65rem;
+    background: var(--theme-surface-soft);
+    padding: 0.5rem 0.6rem;
+  }
+
+  .om-org p {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--theme-text);
+  }
+
+  .om-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .om-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .om-detail-row {
+    border: 1px solid var(--theme-border-soft);
+    border-radius: 0.6rem;
+    background: var(--theme-surface-soft);
+    padding: 0.45rem 0.55rem;
+  }
+
+  .om-detail-row dt {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--theme-muted);
+  }
+
+  .om-detail-row dd {
+    margin-top: 0.15rem;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--theme-heading);
+  }
+
+  /* Controls -------------------------------------------------------------- */
+  .om-controls {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .om-control-button {
+    display: grid;
+    width: 2.35rem;
+    height: 2.35rem;
+    place-items: center;
+    border-radius: 0.6rem;
+    color: var(--theme-text);
+  }
+
+  .om-control-button:hover {
+    color: var(--theme-heading);
+    border-color: rgba(34, 211, 238, 0.55);
+  }
+
+  .om-control-button svg {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+
+  .om-rail-toggle {
+    position: absolute;
+    bottom: 4.75rem;
+    left: 0.75rem;
+    z-index: 25;
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 0.7rem;
+    padding: 0.55rem 0.7rem;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--theme-text);
+  }
+
+  .om-rail-toggle svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* Tooltip --------------------------------------------------------------- */
+  .om-tooltip {
+    position: absolute;
+    z-index: 50;
+    max-width: 280px;
+    border-radius: 0.65rem;
+    padding: 0.55rem 0.65rem;
+    pointer-events: none;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--theme-text);
+  }
+
+  .om-tooltip[hidden] {
+    display: none;
+  }
+
+  .om-tooltip-title {
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.35;
+    color: var(--theme-heading);
+  }
+
+  .om-tooltip-title span {
+    margin-left: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    color: var(--theme-muted);
+  }
+
+  .om-tooltip-meta {
+    margin-top: 0.2rem;
+    font-size: 10px;
+    color: var(--theme-muted);
+  }
+
+  /* Bottom strip ----------------------------------------------------------- */
+  .om-bottom {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    padding: 0.55rem 0.85rem;
+  }
+
+  .om-stat-strip {
+    display: flex;
+    min-width: 0;
+    align-items: stretch;
+    overflow-x: auto;
+  }
+
+  .om-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    border-right: 1px solid var(--theme-border-soft);
+    padding: 0 0.85rem;
+    white-space: nowrap;
+  }
+
+  .om-stat:first-child {
+    padding-left: 0;
+  }
+
+  .om-stat:last-child {
+    border-right: 0;
+  }
+
+  .om-stat-label {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--theme-muted);
+  }
+
+  .om-stat-value {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--theme-heading);
+  }
+
+  .om-bottom-status {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+  }
+
+  .om-data-badge {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    border-radius: 9999px;
+    background: rgba(245, 158, 11, 0.12);
+    padding: 0.15rem 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #fbbf24;
+    white-space: nowrap;
+  }
+
+  html[data-theme='light'] .om-data-badge {
+    background: #fffbeb;
+    color: #b45309;
+  }
+
+  .om-map-status {
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--theme-subtle);
+  }
+
+  /* Legend ---------------------------------------------------------------- */
+  .om-legend {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 8.5rem;
+    z-index: 20;
+    width: min(340px, calc(100vw - 1.5rem));
+    max-height: 42vh;
+    overflow: auto;
+    border-radius: 0.85rem;
+    padding: 0.65rem 0.75rem;
+  }
+
+  .om-legend-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--theme-muted);
+  }
+
+  .om-legend-title::-webkit-details-marker {
+    display: none;
+  }
+
+  .om-legend-title svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    transition: transform 160ms ease;
+  }
+
+  .om-legend[open] .om-legend-title svg {
+    transform: rotate(180deg);
+  }
+
+  .om-legend-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin-top: 0.6rem;
+  }
+
+  .om-legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.65rem;
+  }
+
+  .om-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 9.5px;
+    color: var(--theme-text);
+  }
+
+  .om-swatch {
+    width: 0.55rem;
+    height: 0.55rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+  }
+
+  .om-size-dot {
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: var(--theme-text);
+  }
+
+  .om-shape {
+    width: 0.7rem;
+    height: 0.7rem;
+    flex-shrink: 0;
+    color: var(--theme-text);
+  }
+
+  .om-legend-note {
+    margin-top: 0.35rem;
+    font-size: 9px;
+    line-height: 1.4;
+    color: var(--theme-subtle);
+  }
+
+  .om-mobile-only {
+    display: none;
+  }
+
+  /* MapLibre control positioning + theme. `:global` is required because the
+     controls are created by MapLibre after Astro scopes this stylesheet. */
+  :global(.om-shell .maplibregl-ctrl-top-right) {
+    top: 6.1rem;
+  }
+
+  :global(.om-shell .maplibregl-ctrl-bottom-left),
+  :global(.om-shell .maplibregl-ctrl-bottom-right) {
+    bottom: 4.75rem;
+  }
+
+  :global(.om-shell .maplibregl-ctrl-group) {
+    border: 1px solid var(--theme-border) !important;
+    background: color-mix(in srgb, var(--theme-surface) 92%, transparent) !important;
+    box-shadow: 0 6px 18px var(--theme-shadow) !important;
+  }
+
+  :global(.om-shell .maplibregl-ctrl-group button + button) {
+    border-top-color: var(--theme-border) !important;
+  }
+
+  :global(.om-shell .maplibregl-ctrl-group button span) {
+    filter: none;
+  }
+
+  :global(html[data-theme='light'] .om-shell .maplibregl-ctrl-group button .maplibregl-ctrl-icon) {
+    filter: invert(1) brightness(0.3);
+  }
+
+  :global(.om-shell .maplibregl-ctrl-scale) {
+    border-color: var(--theme-border) !important;
+    background: color-mix(in srgb, var(--theme-surface) 82%, transparent) !important;
+    color: var(--theme-muted) !important;
+    font-family: var(--font-mono);
+    font-size: 9px;
+  }
+
+  :global(.om-shell .maplibregl-ctrl-attrib) {
+    background: color-mix(in srgb, var(--theme-surface) 82%, transparent) !important;
+    color: var(--theme-muted) !important;
+    font-family: var(--font-mono);
+    font-size: 9px;
+  }
+
+  :global(.om-shell .maplibregl-ctrl-attrib a) {
+    color: var(--theme-muted) !important;
+  }
+
+  :global(.om-shell .maplibregl-ctrl-attrib-button) {
+    filter: none;
+  }
+
+  /* Mobile ---------------------------------------------------------------- */
+  @media (max-width: 768px) {
+    .om-rail {
+      top: auto;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 35;
+      width: auto;
+      max-height: 76dvh;
+      border-width: 1px 0 0;
+      border-radius: 1rem 1rem 0 0;
+      transform: translateY(calc(100% + 1rem));
+      transition: transform 240ms ease;
+    }
+
+    .om-rail[data-open='true'] {
+      transform: translateY(0);
+    }
+
+    .om-rail-toggle {
+      display: inline-flex;
+    }
+
+    .om-mobile-only {
+      display: grid;
+    }
+
+    .om-panel {
+      width: 100%;
+      border-left-width: 0;
+    }
+
+    .om-panel-body {
+      padding-bottom: 6rem;
+    }
+
+    .om-legend {
+      display: block;
+      left: 0.75rem;
+      right: 0.75rem;
+      bottom: 12rem;
+      max-height: 50dvh;
+      overflow-y: auto;
+    }
+
+    .om-legend:not([open]) {
+      max-height: none;
+      overflow: visible;
+    }
+
+    .om-controls {
+      top: 0.5rem;
+      right: 0.5rem;
+    }
+
+    :global(.om-shell .maplibregl-ctrl-top-right) {
+      top: 6.25rem;
+    }
+
+    :global(.om-shell .maplibregl-ctrl-bottom-left),
+    :global(.om-shell .maplibregl-ctrl-bottom-right) {
+      bottom: 5.5rem;
+    }
+
+    /* The scale would collide with the expanded attribution on a 390px sheet. */
+    :global(.om-shell .maplibregl-ctrl-scale) {
+      display: none;
+    }
+
+    .om-bottom {
+      padding: 0.45rem 0.6rem;
+    }
+
+    .om-stat {
+      padding: 0 0.6rem;
+    }
+
+    .om-stat-label {
+      font-size: 7.5px;
+    }
+
+    .om-stat-value {
+      font-size: 0.9rem;
+    }
+
+    .om-map-status {
+      max-width: 11rem;
+    }
+
+    .om-rail-toggle {
+      bottom: 8.25rem;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .om-rail-scroll {
+      padding: 0.75rem;
+    }
+
+    .om-rail-head {
+      padding: 0.85rem 0.75rem;
+    }
+
+    .om-bottom-status {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .om-rail,
+    .om-panel,
+    .om-legend-title svg {
+      transition: none;
+    }
+  }
+</style>
