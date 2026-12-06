@@ -7,6 +7,7 @@ import CollaborationModal from '../components/CollaborationModal.astro';
 import CollaborationEmailAction from '../components/CollaborationEmailAction.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import { DARK_THEME_COLOR, LIGHT_THEME_COLOR, THEME_STORAGE_KEY } from '../lib/theme';
+import { oceanhubBackend } from '../lib/oceanhubBackend';
 
 interface Props {
   title: string;
@@ -27,6 +28,22 @@ const {
 const base = import.meta.env.BASE_URL;
 const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const accountConfig = {
+  enabled: true,
+  billingEnabled: false,
+  feedbackEnabled: false,
+  appName: 'OceanHub',
+  productCode: 'oceanhub',
+  entitlementCode: '',
+  supabaseUrl: oceanhubBackend.supabaseUrl,
+  supabasePublishableKey: oceanhubBackend.publishableKey,
+  redirectUrl: new URL(base, Astro.site).href,
+  mountSelectors: ['[data-oceanhub-account-slot]'],
+  title: { zh: 'OceanHub 账户', en: 'OceanHub account' },
+  description: { zh: '使用统一 Hao Apps 账户登录。内部 ITT 和图层由成员权限控制。', en: 'Sign in with your shared Hao Apps account. Member access controls internal ITTs and layers.' },
+  privacyNote: { zh: '公开样例无需登录。项目资料与原文附件仅按授权范围提供。', en: 'Public samples are open. Project records and source files are available within your authorized scope.' },
+  features: []
+};
 ---
 
 <!doctype html>
@@ -42,6 +59,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="stylesheet" href="https://liuh886.github.io/admin/shared/account-shell.css?v=6" />
+    <script is:inline define:vars={{ accountConfig, base }}>
+      if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+        accountConfig.redirectUrl = new URL(base, window.location.origin).href;
+      }
+      window.HaoAccountConfig = Object.freeze(accountConfig);
+    </script>
+    <script is:inline defer src="https://liuh886.github.io/admin/shared/account-shell.js?v=7"></script>
     <meta name="theme-color" content="#040812" />
     <script is:inline>
       (() => {
@@ -112,6 +137,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           </a>
         </div>
 
+        <div data-oceanhub-account-slot class="shrink-0"></div>
         <button
           id="mobile-menu-toggle"
           type="button"
@@ -186,6 +212,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     </footer>
 
     <script>
+      import { installOceanHubAccountReturn } from '../lib/account';
+      installOceanHubAccountReturn();
       const root = document.documentElement;
       const themeStorageKey = root.dataset.themeStorageKey || '';
       const lightThemeColor = root.dataset.lightThemeColor || '';

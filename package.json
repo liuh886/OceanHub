@@ -21,6 +21,8 @@
     "test:eoi": "node scripts/test-eoi-studio.mjs",
     "test:opportunity-map": "node scripts/test-opportunity-map.mjs",
     "test:opportunity-map-import": "node scripts/test-import-opportunity-map.mjs",
+    "test:oceanhub-backend": "node --test scripts/test-oceanhub-backend.mjs",
+    "test:oceanhub-data-ui": "node scripts/test-oceanhub-data-ui.mjs",
     "preview:bundle": "node scripts/serve-private-opportunity-bundle.mjs",
     "preview": "astro preview",
     "astro": "astro"

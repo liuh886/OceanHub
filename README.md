@@ -27,11 +27,13 @@ Green Offshore Technology Alliance is a forming collaboration concept, not a con
 - Supabase persistence for tracked EOIs, supplier responses and capability assertions
 - Public buyer/supplier writes through a validated Edge Function; review actions through an authenticated admin-only Edge Function
 - Existing Supabase Auth + `membership_admins` reused for reviewer authorization
-- Opportunity Map: MapLibre GL JS client map + Supabase-ready `om_*` schema (design draft; v0.1 reads bundled seed data)
+- Opportunity Map: MapLibre GL JS client map with public sample mode and authenticated Supabase `om_*` data, reviewed ITTs and point/line/polygon business layers
+- Shared Hao Apps account shell, explicit OceanHub workspace roles and a protected import/review/document workspace
+- Private Supabase Storage for ITT and layer attachments with parent-record access control
 - OceanHub review tables deny direct `anon` and `authenticated` access
 - Playwright product-contract tests and GitHub Actions deployment gates
 
-No service-role or secret API key is shipped to the browser. The public Supabase publishable key is used only for reviewer authentication; privileged database work remains inside Edge Functions.
+No service-role or secret API key is shipped to the browser. The public Supabase publishable key supports public reads and shared-account authentication; privileged database work remains inside authenticated Edge Functions.
 
 ## Main workflow
 
@@ -54,6 +56,11 @@ npm ci
 npm run dev
 npm run ci
 ```
+
+Supabase setup, environment variables and live connection checks are documented in
+[`docs/supabase-setup.md`](docs/supabase-setup.md). Run
+`node --env-file-if-exists=.env.local scripts/check-supabase.mjs` for read-only backend verification.
+See [`docs/oceanhub-operations.md`](docs/oceanhub-operations.md) for member authorization, ITT imports, business layers and private attachments.
 
 Browser contracts cover the Scoper, constraint-aware EOI Studio, supplier EOI and tracked response flow, reviewer queue, JIPs, references, capability library, conversion paths, deployed shell, retained Briefcase behavior, and the Opportunity Map.
 

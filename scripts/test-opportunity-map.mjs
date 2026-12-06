@@ -1,3 +1,4 @@
+import { mockSharedAccount } from './helpers/mock-shared-account.mjs';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -334,7 +335,7 @@ async function main(page) {
   const fillSelect = page.locator('#om-layer-fill');
 
   await opportunitiesToggle.uncheck();
-  await page.waitForTimeout(SETTLE_MS);
+  await page.waitForURL(url => url.searchParams.get('opps') === '0', { timeout: 5000 });
   assert(!(await opportunitiesToggle.isChecked()), 'Opportunities layer checkbox did not turn off.');
   assert(
     new URL(page.url()).searchParams.get('opps') === '0',
@@ -342,7 +343,7 @@ async function main(page) {
   );
 
   await opportunitiesToggle.check();
-  await page.waitForTimeout(SETTLE_MS);
+  await page.waitForURL(url => !url.searchParams.has('opps'), { timeout: 5000 });
   assert(await opportunitiesToggle.isChecked(), 'Opportunities layer checkbox did not turn back on.');
   assert(
     !new URL(page.url()).searchParams.has('opps'),
@@ -432,6 +433,7 @@ async function main(page) {
  */
 async function testLiveMode(context) {
   const live = await context.newPage();
+  await mockSharedAccount(live);
   const errors = [];
   live.on('pageerror', error => errors.push(error.message));
   let scenario = 'empty';
@@ -609,7 +611,7 @@ async function testLiveMode(context) {
     const liveUrl = new URL(mapUrl);
     liveUrl.searchParams.set('data', 'supabase');
     const assertBootIsIndexOnly = (label) => {
-      const tables = [...new Set(requests.map(request => request.table))].sort();
+      const tables = [...new Set(requests.map(request => request.table).filter(table => table !== 'om_layers'))].sort();
       assert(
         tables.length === 2 && tables[0] === 'om_countries' && tables[1] === 'om_map_index',
         `${label}: boot must request only om_countries + om_map_index, observed ${tables.join(', ') || 'none'}.`
@@ -800,6 +802,7 @@ async function testLiveMode(context) {
 /** Local-only private preview: internal + pending records are visible, labelled. */
 async function testLocalPreview(context) {
   const preview = await context.newPage();
+  await mockSharedAccount(preview);
   const errors = [];
   preview.on('pageerror', (error) => errors.push(error.message));
 
@@ -870,6 +873,7 @@ async function testLocalPreview(context) {
 const browser = await chromium.launch();
 const pageContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const page = await pageContext.newPage();
+await mockSharedAccount(page);
 const pageErrors = [];
 const consoleErrors = [];
 

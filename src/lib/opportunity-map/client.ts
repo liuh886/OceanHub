@@ -35,6 +35,12 @@ import type { OpportunityMapRepository } from './repository';
 import { createStaticRepository } from './staticRepository';
 import { createSupabaseRepository } from './supabaseRepository';
 import { opportunityMapSupabase } from './supabaseConfig';
+import { getOceanHubAccessToken, getOceanHubAccountState, subscribeOceanHubAccount, openOceanHubAccount } from '../account';
+import { callOceanHubData } from './dataApi';
+import {
+  createBusinessLayerRepository, businessFeatureCollection, businessMapLayers,
+  businessLayerIds, businessSourceId, type BusinessLayer, type BusinessFeature
+} from './businessLayers';
 import { DEFAULT_VIEW, readViewState, writeViewState } from './urlState';
 import {
   CATEGORY_LABELS_ZH,
@@ -166,7 +172,7 @@ function renderDataMode(shell: HTMLElement): void {
     return;
   }
   if (dataMode === 'supabase') {
-    notice.textContent = '仅展示公开且通过审核的非样例数据。无记录不代表没有市场机会。';
+    notice.textContent = '展示当前账号有权查看且通过审核的资料。登录与内部成员授权分别校验；无记录不代表没有市场机会。';
     header.textContent = '实时数据';
     badge.textContent = 'Supabase · 加载中';
     link.href = '?data=static';
@@ -224,6 +230,14 @@ let opportunityReturnFocus: HTMLElement | null = null;
 // only the newest one is allowed to render.
 let countryRequestToken = 0;
 let opportunityRequestToken = 0;
+let activeAccessToken: string | null = null;
+let activeUserId: string | null = null;
+let liveGeneration = 0;
+let overlayGeneration = 0;
+let businessCatalog: BusinessLayer[] = [];
+const businessFeatures = new Map<string, BusinessFeature[]>();
+const businessEnabled = new Map<string, boolean>();
+let accountSubscribed = false;
 
 const LIVE_LOADING = '正在读取实时数据…';
 const LIVE_READ_FAILED = '读取失败';
@@ -1048,7 +1062,40 @@ async function openOpportunity(publicRef: string, options: { silent?: boolean } 
   detailByRef.set(detail.publicRef, detail);
   title.textContent = detail.title;
   body.innerHTML = renderOpportunityDetail(detail);
+  void renderOpportunityDocuments(detail, token);
   completeOpportunityOpen(detail, options);
+}
+
+async function renderOpportunityDocuments(detail: OpportunityDetail, requestToken: number): Promise<void> {
+  if (!activeAccessToken) return;
+  const generation = liveGeneration;
+  const current = () => generation === liveGeneration && requestToken === opportunityRequestToken;
+  try {
+    const result = await callOceanHubData<{ documents: Array<Record<string, unknown>> }>('list_documents', { opportunityId: detail.opportunityId });
+    if (!current() || !result.documents?.length) return;
+    const section = document.createElement('section'); section.className = 'mt-5 space-y-2';
+    const title = document.createElement('h3'); title.className = 'om-label'; title.textContent = '原文与附件'; section.appendChild(title);
+    for (const attachment of result.documents) {
+      const row = document.createElement('div'); row.className = 'flex flex-wrap items-center gap-2 text-xs';
+      const name = document.createElement('span'); name.textContent = String(attachment.filename ?? attachment.file_name ?? '附件');
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'om-link'; button.textContent = '获取下载链接';
+      button.addEventListener('click', () => {
+        if (!current()) return;
+        button.disabled = true;
+        void callOceanHubData<{ signedUrl: string; expiresIn: number }>('sign_document', { documentId: attachment.document_id ?? attachment.documentId ?? attachment.id })
+          .then(result => {
+            if (!current()) return;
+            const url = new URL(result.signedUrl);
+            if (url.protocol !== 'https:' || url.origin !== new URL(opportunityMapSupabase.url).origin) throw new Error('Invalid download origin');
+            const link = document.createElement('a'); link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer';
+            link.className = 'om-link'; link.textContent = `打开附件（${result.expiresIn} 秒有效）`;
+            row.appendChild(link); button.remove();
+          }).catch(() => { if (current()) { button.disabled = false; button.textContent = '暂时无法下载，重试'; } });
+      });
+      row.append(name, button); section.appendChild(row);
+    }
+    if (current()) el<HTMLElement>('om-opportunity-body').appendChild(section);
+  } catch { /* The authenticated record remains readable if attachments fail. */ }
 }
 
 function closeOpportunity(options: { silent?: boolean; restoreFocus?: boolean } = {}): void {
@@ -1111,6 +1158,7 @@ function flyToOpportunity(detail: OpportunityDetail): void {
 
 function queryableLayers(instance: MapLibreMap): string[] {
   return [
+    ...businessCatalog.flatMap(layer => businessLayerIds(layer.layerId)),
     OPPORTUNITY_CLUSTER_LAYER,
     OPPORTUNITY_POINT_LAYER,
     BUBBLE_LABEL_LAYER,
@@ -1222,6 +1270,7 @@ function onStyleLoad(): void {
 
   installIcons(map);
   installSourcesAndLayers(map);
+  installBusinessLayers();
 
   const aggregates = dataset ? aggregateCountries(dataset, filtered) : new Map<string, CountryAggregate>();
   countryAggregates = aggregates;
@@ -1361,6 +1410,13 @@ function handleMapHover(point: ScreenPoint): void {
     return;
   }
 
+  const business = features.find(feature => feature.layer?.id.startsWith('om-business-'));
+  if (business) {
+    clearCountryHover(); setCursor('pointer');
+    showTooltip(`<strong>${escapeHtml(readPropString(business.properties, 'title'))}</strong><p>${escapeHtml(readPropString(business.properties, 'sourceName'))}</p>`, point);
+    return;
+  }
+
   const cluster = findLayerFeature(features, OPPORTUNITY_CLUSTER_LAYER);
   if (cluster) {
     clearCountryHover();
@@ -1402,6 +1458,14 @@ function handleMapClick(point: ScreenPoint): void {
   if (!map) return;
   const layersNow = queryableLayers(map);
   const features = layersNow.length ? map.queryRenderedFeatures([point.x, point.y], { layers: layersNow }) : [];
+
+  const business = features.find(feature => feature.layer?.id.startsWith('om-business-'));
+  if (business) {
+    const info = el<HTMLElement>('om-business-feature-info');
+    info.hidden = false;
+    info.textContent = `${readPropString(business.properties, 'layerTitle')} · ${readPropString(business.properties, 'title')}\n来源：${readPropString(business.properties, 'sourceName')}`;
+    return;
+  }
 
   const cluster = findLayerFeature(features, OPPORTUNITY_CLUSTER_LAYER);
   if (cluster) {
@@ -1749,6 +1813,131 @@ function populateCountrySelect(): void {
 // Boot
 // ---------------------------------------------------------------------------
 
+function indexLoadedDataset(): void {
+  if (!dataset) return;
+  countryByCode = new Map(dataset.countries.map(country => [country.countryCode, country] as const));
+  detailByRef = new Map(dataset.opportunities.map(opportunity => [opportunity.publicRef, opportunity] as const));
+  searchLookup = {
+    clientNameByRef: new Map(dataset.opportunities.map(opportunity => [opportunity.publicRef, opportunity.clientName ?? ''] as const)),
+    countryNameByCode: new Map(dataset.countries.map(country => [country.countryCode, `${country.nameZh} ${country.nameEn}`] as const))
+  };
+  countryFeatures = buildBaseCountryFeatures(dataset);
+}
+
+function clearBusinessLayers(): void {
+  overlayGeneration++;
+  if (map) for (const layer of businessCatalog) {
+    for (const id of businessLayerIds(layer.layerId)) if (map.getLayer(id)) map.removeLayer(id);
+    const source = businessSourceId(layer.layerId);
+    if (map.getSource(source)) map.removeSource(source);
+  }
+  businessCatalog = [];
+  businessFeatures.clear(); businessEnabled.clear();
+  el<HTMLElement>('om-business-layers').replaceChildren();
+  const info = el<HTMLElement>('om-business-feature-info'); info.hidden = true; info.textContent = '';
+}
+
+function installBusinessLayers(): void {
+  if (!map || !styleReady) return;
+  for (const layer of businessCatalog) {
+    const features = businessFeatures.get(layer.layerId);
+    if (!features) continue;
+    const source = businessSourceId(layer.layerId);
+    if (!map.getSource(source)) map.addSource(source, { type: 'geojson', data: businessFeatureCollection(features, layer) });
+    for (const specification of businessMapLayers(layer)) {
+      if (!map.getLayer(specification.id)) map.addLayer(specification);
+      map.setLayoutProperty(specification.id, 'visibility', businessEnabled.get(layer.layerId) ? 'visible' : 'none');
+    }
+  }
+}
+
+async function refreshBusinessLayers(): Promise<void> {
+  if (!liveMode) return;
+  const generation = ++overlayGeneration;
+  const layerRepository = createBusinessLayerRepository({ ...opportunityMapSupabase, accessToken: activeAccessToken });
+  const container = el<HTMLElement>('om-business-layers');
+  try {
+    const catalog = await layerRepository.listLayers();
+    if (generation !== overlayGeneration) return;
+    businessCatalog = catalog;
+    container.replaceChildren();
+    if (!catalog.length) { container.textContent = '当前账号暂无可用业务图层。'; return; }
+    const title = document.createElement('p'); title.className = 'om-label'; title.textContent = '业务图层'; container.appendChild(title);
+    for (const layer of catalog) {
+      businessEnabled.set(layer.layerId, Boolean(layer.defaultVisible));
+      const label = document.createElement('label'); label.className = 'flex cursor-pointer items-start gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200';
+      const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = Boolean(layer.defaultVisible); checkbox.dataset.businessLayer = layer.layerId;
+      const copy = document.createElement('span'); copy.textContent = `${layer.titleZh || layer.titleEn || layer.layerId} · ${layer.visibility === 'internal' ? '内部' : '公开'}`;
+      label.append(checkbox, copy); container.appendChild(label);
+      const load = async () => {
+        if (!businessEnabled.get(layer.layerId)) { installBusinessLayers(); return; }
+        try {
+          if (!businessFeatures.has(layer.layerId)) {
+            const features = await layerRepository.listFeatures(layer.layerId);
+            if (generation !== overlayGeneration) return;
+            businessFeatures.set(layer.layerId, features);
+          }
+          if (generation === overlayGeneration) installBusinessLayers();
+        } catch {
+          if (generation !== overlayGeneration) return;
+          checkbox.checked = false; businessEnabled.set(layer.layerId, false);
+          copy.textContent = `${layer.titleZh || layer.layerId} · 读取失败，重新勾选可重试`; installBusinessLayers();
+        }
+      };
+      checkbox.addEventListener('change', () => { businessEnabled.set(layer.layerId, checkbox.checked); void load(); });
+      if (checkbox.checked) void load();
+    }
+  } catch {
+    if (generation === overlayGeneration) container.textContent = '业务图层读取失败，请刷新重试。';
+  }
+}
+
+function clearLiveData(): void {
+  liveGeneration++;
+  countryRequestToken++; opportunityRequestToken++;
+  closeCountry({ silent: true, restoreFocus: false });
+  closeOpportunity({ silent: true, restoreFocus: false });
+  for (const id of ['om-country-title', 'om-country-body', 'om-opportunity-title', 'om-opportunity-body']) el<HTMLElement>(id).replaceChildren();
+  clearBusinessLayers();
+  hideTooltip();
+  repository = null;
+  dataset = { countries: [], opportunities: [], organizations: [], presence: [], intel: [], sources: [] };
+  allRecords = []; filtered = [];
+  indexLoadedDataset(); populateCountrySelect(); applyFilters(false);
+}
+
+async function refreshLiveSession(force = false): Promise<void> {
+  if (!liveMode) return;
+  const userId = getOceanHubAccountState().user?.id ?? null;
+  const token = userId ? await getOceanHubAccessToken() : null;
+  // Do not apply a token restored for an account that has already changed.
+  if ((getOceanHubAccountState().user?.id ?? null) !== userId) return;
+  if (!force && token === activeAccessToken && userId === activeUserId) return;
+  clearLiveData();
+  activeAccessToken = token; activeUserId = userId;
+  const generation = liveGeneration;
+  el<HTMLElement>('om-data-badge').textContent = 'Supabase · 正在更新权限';
+  try {
+    const nextRepository = createSupabaseRepository({ ...opportunityMapSupabase, accessToken: token });
+    const countries = await nextRepository.listCountries();
+    const countryCodes = new Set(countries.map(country => country.countryCode.toUpperCase()));
+    const records = await nextRepository.listMapIndex();
+    if (generation !== liveGeneration) return;
+    repository = nextRepository;
+    dataset = { countries, opportunities: [], organizations: [], presence: [], intel: [], sources: [] };
+    allRecords = records.filter(record => countryCodes.has(record.countryCode.toUpperCase()));
+    indexLoadedDataset(); populateCountrySelect(); applyFilters(false);
+    el<HTMLElement>('om-data-badge').textContent = allRecords.length
+      ? (token ? 'Supabase · 已授权数据' : 'Supabase · 公开数据')
+      : (token ? 'Supabase · 暂无可见商机' : 'Supabase · 暂无公开商机');
+    void refreshBusinessLayers();
+  } catch {
+    if (generation !== liveGeneration) return;
+    el<HTMLElement>('om-data-badge').textContent = 'Supabase · 读取失败';
+    setMapStatus('权限已更新，资料读取失败，请刷新重试。');
+  }
+}
+
 async function restoreSelection(view: Partial<MapViewState>): Promise<void> {
   // Sequential so the country open cannot close the opportunity restored next.
   if (view.selectedCountry) await openCountry(view.selectedCountry, { silent: true });
@@ -1802,14 +1991,22 @@ async function boot(shell: HTMLElement): Promise<void> {
   renderDataMode(shell);
 
   if (liveMode) {
-    repository = createSupabaseRepository(opportunityMapSupabase);
+    const generation = ++liveGeneration;
+    const bootUserId = getOceanHubAccountState().user?.id ?? null;
+    activeUserId = bootUserId;
+    activeAccessToken = bootUserId ? await getOceanHubAccessToken() : null;
+    if (generation !== liveGeneration || (getOceanHubAccountState().user?.id ?? null) !== bootUserId) return boot(shell);
+    const bootRepository = createSupabaseRepository({ ...opportunityMapSupabase, accessToken: activeAccessToken });
     // First paint reads only the lightweight index + country profiles. Every
     // detail/dossier read is deferred until a panel opens.
-    const countries = await repository.listCountries();
+    const countries = await bootRepository.listCountries();
     const countryCodes = new Set(countries.map((country) => country.countryCode.toUpperCase()));
-    allRecords = (await repository.listMapIndex()).filter((record) =>
+    const records = await bootRepository.listMapIndex();
+    if (generation !== liveGeneration || (getOceanHubAccountState().user?.id ?? null) !== bootUserId) return boot(shell);
+    allRecords = records.filter((record) =>
       countryCodes.has(record.countryCode.toUpperCase())
     );
+    repository = bootRepository;
     // Minimal envelope so aggregation and layers can treat both modes alike.
     dataset = { countries, opportunities: [], organizations: [], presence: [], intel: [], sources: [] };
   } else if (previewMode) {
@@ -1827,8 +2024,8 @@ async function boot(shell: HTMLElement): Promise<void> {
 
   if (liveMode) {
     el<HTMLElement>('om-data-badge').textContent = allRecords.length
-      ? 'Supabase · 公开数据'
-      : 'Supabase · 暂无公开商机';
+      ? (activeAccessToken ? 'Supabase · 已授权数据' : 'Supabase · 公开数据')
+      : (activeAccessToken ? 'Supabase · 暂无可见商机' : 'Supabase · 暂无公开商机');
   } else if (previewMode) {
     el<HTMLElement>('om-data-badge').textContent = allRecords.length
       ? `内部预览 · ${allRecords.length} 条`
@@ -1871,8 +2068,18 @@ async function boot(shell: HTMLElement): Promise<void> {
   // Await deep-link panels before exposing the QA hook so readiness means the
   // selected dossier/detail has actually rendered.
   await restoreSelection(view);
+  if (liveMode && (getOceanHubAccountState().user?.id ?? null) !== activeUserId) {
+    clearLiveData();
+    await refreshLiveSession(true);
+  }
   installQaHook();
   initializing = false;
+  el<HTMLElement>('om-account').addEventListener('click', openOceanHubAccount);
+  if (liveMode) {
+    // Overlay metadata and content are deferred until the first index draw.
+    void refreshBusinessLayers();
+    void refreshLiveSession(!repository);
+  }
 }
 
 /**
@@ -1892,6 +2099,19 @@ export async function initOpportunityMap(): Promise<void> {
   }
   if (shell.dataset.omInitialized === 'true') return;
   shell.dataset.omInitialized = 'true';
+  if (!accountSubscribed) {
+    accountSubscribed = true;
+    subscribeOceanHubAccount(state => {
+      if (!liveMode) return;
+      if ((state.user?.id ?? null) !== activeUserId) {
+        // Installed before asynchronous boot, so even initial/deep-link reads
+        // cannot retain private content after a logout or account switch.
+        clearLiveData();
+        activeAccessToken = null; activeUserId = state.user?.id ?? null;
+        if (!initializing) void refreshLiveSession(true);
+      } else if (!initializing) void refreshLiveSession();
+    });
+  }
 
   try {
     await boot(shell);

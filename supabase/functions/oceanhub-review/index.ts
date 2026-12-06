@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.111.0';
 
 const allowedOrigins = new Set([
   'https://liuh886.github.io',
@@ -44,13 +44,18 @@ async function authenticate(request: Request) {
   if (!token) return null;
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) return null;
-  const { data: membership } = await admin.from('membership_admins')
-    .select('role,active')
-    .eq('user_id', data.user.id)
-    .eq('active', true)
-    .maybeSingle();
-  if (!membership) return null;
-  return { user: data.user, role: membership.role };
+  const [shared, local] = await Promise.all([
+    admin.from('membership_admins').select('role,active')
+      .eq('user_id', data.user.id).eq('active', true).maybeSingle(),
+    admin.from('om_memberships').select('role,status')
+      .eq('user_id', data.user.id).eq('status', 'active').eq('role', 'admin').maybeSingle()
+  ]);
+  if (shared.error || local.error) return null;
+  if (shared.data && ['owner', 'operator'].includes(shared.data.role)) {
+    return { user: data.user, role: shared.data.role };
+  }
+  if (local.data) return { user: data.user, role: 'admin' };
+  return null;
 }
 
 Deno.serve(async (request) => {

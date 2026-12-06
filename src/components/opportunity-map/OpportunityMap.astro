@@ -80,6 +80,8 @@ const familyLegend = [
         <div class="flex shrink-0 flex-col items-end gap-2">
           <span id="om-source-header" class="hud-badge whitespace-nowrap">{ui.prototypeBadge}</span>
           <a id="om-source-switch" href="?data=supabase" class="om-link text-xs">实时数据</a>
+          <button id="om-account" type="button" class="om-link text-xs">登录 / 账户</button>
+          <a href={`${import.meta.env.BASE_URL}manage/`} class="om-link text-xs">数据工作台</a>
           <button
             type="button"
             data-om-rail-close
@@ -171,6 +173,8 @@ const familyLegend = [
             {ui.layerCountryBubbles}
           </label>
         </div>
+        <div id="om-business-layers" class="mt-3 space-y-2" aria-live="polite"></div>
+        <p id="om-business-feature-info" class="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-400" hidden></p>
       </section>
 
       <button id="om-clear-filters" type="button" class="om-secondary-button w-full">{ui.clearFilters}</button>

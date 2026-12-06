@@ -10,6 +10,8 @@ import type {
 export interface SupabaseRepositoryOptions {
   url: string;
   publishableKey: string;
+  /** Snapshot token; construct a new repository when the account changes. */
+  accessToken?: string | null;
   fetcher?: typeof fetch;
 }
 
@@ -68,7 +70,7 @@ function inFilter(column: string, values: string[]): Record<string, string> {
   return { [column]: 'in.(' + values.join(',') + ')' };
 }
 
-/** Anonymous, read-only PostgREST adapter. No secret/service-role credentials. */
+/** RLS-scoped, read-only PostgREST adapter. No secret/service-role credentials. */
 export function createSupabaseRepository(options: SupabaseRepositoryOptions): OpportunityMapRepository {
   const base = new URL(options.url);
   if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) {
@@ -78,6 +80,9 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Op
     throw new Error('Opportunity Map requires a browser-safe Supabase publishable key');
   }
   const request = options.fetcher ?? fetch;
+  // Anonymous reads are constrained explicitly; signed-in reads rely on RLS
+  // to include only the caller's authorized public/internal records.
+  const visible: Record<string, string> = options.accessToken ? {} : { visibility: 'eq.public' };
   async function list<T>(table: string, select: string, order: string, filters: Record<string, string> = {}): Promise<T[]> {
     const rows: T[] = [];
     for (let offset = 0; ; offset += PAGE_SIZE) {
@@ -85,8 +90,10 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Op
       url.search = new URLSearchParams({ select, order, limit: String(PAGE_SIZE),
         offset: String(offset), ...filters }).toString();
       const response = await request(url.toString(), {
-        headers: { apikey: options.publishableKey, Accept: 'application/json' },
+        headers: { apikey: options.publishableKey, Accept: 'application/json',
+          ...(options.accessToken ? { Authorization: `Bearer ${options.accessToken}` } : {}) },
         credentials: 'omit',
+        cache: 'no-store',
         redirect: 'error',
         signal: AbortSignal.timeout(12000)
       });
@@ -105,7 +112,7 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Op
   let indexPromise: Promise<MapIndexRecord[]> | undefined;
   const readCountries = (): Promise<CountryProfile[]> =>
     countriesPromise ??= list<CountryProfile>('om_countries', COUNTRY_COLUMNS, 'country_code.asc',
-      { visibility: 'eq.public', map_enabled: 'eq.true' })
+      { ...visible, map_enabled: 'eq.true' })
       .then(rows => rows.map(validProfile).filter((country): country is CountryProfile => country !== null))
       .catch((error) => {
         countriesPromise = undefined;
@@ -113,7 +120,7 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Op
       });
   const readIndex = (): Promise<MapIndexRecord[]> =>
     indexPromise ??= list<MapIndexRecord>('om_map_index', INDEX_COLUMNS, 'opportunity_id.asc',
-      { visibility: 'eq.public', is_sample: 'eq.false' })
+      { ...visible, is_sample: 'eq.false' })
       .catch((error) => {
         indexPromise = undefined;
         throw error;
@@ -122,18 +129,18 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Op
   async function readOrganizations(orgIds: string[]): Promise<Organization[]> {
     if (!orgIds.length) return [];
     return list<Organization>('om_organizations', ORG_COLUMNS, 'org_id.asc',
-      { visibility: 'eq.public', ...inFilter('org_id', orgIds) });
+      { ...visible, ...inFilter('org_id', orgIds) });
   }
 
   async function readSources(sourceIds: string[]): Promise<SourceRecord[]> {
     if (!sourceIds.length) return [];
     return list<SourceRecord>('om_sources', SOURCE_COLUMNS, 'source_id.asc',
-      { visibility: 'eq.public', ...inFilter('source_id', sourceIds) });
+      { ...visible, ...inFilter('source_id', sourceIds) });
   }
 
   async function readIntel(countryCode: string): Promise<MarketIntelCard[]> {
     const rows = await list<IntelRow>('om_market_intel', INTEL_COLUMNS, 'intel_id.asc', {
-      visibility: 'eq.public',
+      ...visible,
       country_code: 'eq.' + countryCode,
       review_status: 'in.(auto,reviewed)'
     });
@@ -168,7 +175,7 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Op
       const [intel, rawPresence] = await Promise.all([
         readIntel(countryCode),
         list<OrganizationPresence>('om_organization_presence', PRESENCE_COLUMNS, 'presence_id.asc', {
-          visibility: 'eq.public',
+          ...visible,
           country_code: 'eq.' + countryCode
         })
       ]);
@@ -189,7 +196,7 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Op
   // Legacy full snapshot. Retained for `loadDataset()` compatibility only; the
   // live client boot path deliberately does not call it.
   async function readSnapshot(): Promise<{ dataset: MapDataset; index: MapIndexRecord[] }> {
-    const pub = { visibility: 'eq.public' };
+    const pub = visible;
     const [index, rawCountries, organizations, presence, sources, details, links, rawIntel] = await Promise.all([
       list<MapIndexRecord>('om_map_index', INDEX_COLUMNS, 'opportunity_id.asc', { ...pub, is_sample: 'eq.false' }),
       list<CountryProfile>('om_countries', COUNTRY_COLUMNS, 'country_code.asc', { ...pub, map_enabled: 'eq.true' }),
@@ -284,14 +291,14 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Op
       const normalized = publicRef.trim();
       const rows = await list<OpportunityRow>('om_opportunities', DETAIL_COLUMNS, 'opportunity_id.asc', {
         public_ref: 'eq.' + normalized,
-        visibility: 'eq.public',
+        ...visible,
         is_sample: 'eq.false',
         review_status: 'in.(auto,reviewed)'
       });
       const row = rows[0];
       // Defence in depth: the query already excludes these rows, but never
       // render a sample or unreviewed detail even if a filter regresses.
-      if (!row || row.isSample || row.visibility !== 'public') return null;
+      if (!row || row.isSample || (!options.accessToken && row.visibility !== 'public')) return null;
       if (row.reviewStatus !== 'auto' && row.reviewStatus !== 'reviewed') return null;
 
       const linkRows = await list<LinkRow>('om_opportunity_organizations', LINK_COLUMNS,
@@ -303,7 +310,7 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Op
       const [organizations, sources] = await Promise.all([
         readOrganizations(orgIds),
         row.sourceId ? list<SourceRecord>('om_sources', SOURCE_COLUMNS, 'source_id.asc', {
-          visibility: 'eq.public',
+          ...visible,
           source_id: 'eq.' + row.sourceId
         }) : Promise.resolve<SourceRecord[]>([])
       ]);
@@ -334,11 +341,11 @@ export function createSupabaseRepository(options: SupabaseRepositoryOptions): Op
 
     async listOrganizations(countryCode) {
       if (!countryCode) {
-        return list<Organization>('om_organizations', ORG_COLUMNS, 'org_id.asc', { visibility: 'eq.public' });
+        return list<Organization>('om_organizations', ORG_COLUMNS, 'org_id.asc', visible);
       }
       const normalized = countryCode.trim().toUpperCase();
       const presence = await list<OrganizationPresence>('om_organization_presence', PRESENCE_COLUMNS,
-        'presence_id.asc', { visibility: 'eq.public', country_code: 'eq.' + normalized });
+        'presence_id.asc', { ...visible, country_code: 'eq.' + normalized });
       return readOrganizations(uniqueValues(presence.map(row => row.orgId)));
     }
   };
