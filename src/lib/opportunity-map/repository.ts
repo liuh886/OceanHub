@@ -36,4 +36,6 @@ export interface OpportunityMapRepository {
 export interface RepositoryContext {
   /** Injectable clock so deadline-derived status is testable. */
   now?: () => Date;
+  /** Local preview only: include pending_review rows before human approval. */
+  includePending?: boolean;
 }

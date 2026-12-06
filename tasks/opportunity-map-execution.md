@@ -13,6 +13,7 @@ Scope of this execution: **M0 + M1 + M2** (frontend v0.1) plus **M3 deployed sch
 | M2 sandbox UX | Done | filters/search/feed/list, country dossier, opportunity detail, URL state, mobile, a11y |
 | M3 Supabase schema + public repository | Deployed; adapter committed | 11 tables / 16 enums / RLS / invoker view; live mode via `?data=supabase`, source remains empty until real ingestion |
 | S2-A live read path | Done | Live boot reads `om_countries` + `om_map_index` only; country dossier and opportunity detail are on-demand |
+| S2-C local private preview | Done | `?data=local` + `npm run preview:bundle` loopback; pending rows visible and labelled; no data deployed |
 | M4 auth | Deferred | Login is intentionally deferred; a dedicated agent will own the user system |
 | M5 ingest/review | Not started | Needs source formats + owners |
 
@@ -23,6 +24,7 @@ Verification completed:
 - S2-A live contract (same script): pass. The mock records request tables **and query parameters**, asserts live boot requests only `om_countries` + `om_map_index` with `visibility=public`/`is_sample=false`; opening an opportunity requests `om_opportunities`, `om_opportunity_organizations`, `om_organizations`, `om_sources` with public/reviewed/non-sample filters; opening a country requests `om_market_intel` + `om_organization_presence` and excludes internal/pending rows; filter changes reuse the cached dossier base.
 - S2-A boot benchmark: a 3000-row mocked index completes boot in **426 ms** (4 bounded 1000-row index pages + one country page), measured to the QA hook so it does not depend on CARTO tiles. The 3000-point source `setData` + two-frame render measured **138 ms**.
 - `npm run test:opportunity-map-import`: 32/32 pass, including strict ISO dates, sourceName-only resolution, ambiguous sourceName rejection, sample-in-index exclusion and SQL safety.
+- S2-C local private preview: 23 internal opportunities / 15 countries, 19 pending badges, 0 sample badges, 2 closing-soon records, 0 console/page errors. The bundle and SQL remain in git-ignored `.private/itt-extraction/`; no business data is committed or deployed.
 - Reviewer blocker fixed: `om_map_index` now exposes `is_sample` and filters samples server-side (`20261205120000_opportunity_map_sample_gate`); the browser also sends `is_sample = eq.false`.
 - Existing browser contracts: `test:deployed`, `test:theme`, `test:scoper`, `test:eoi`, `test:jips`, `test:references`, `test:capabilities`, `test:conversion`, `test:review`, `test:briefcase` all pass.
 - Visual QA: 1440×900 and 390×844, dark and light themes, no console/page errors.

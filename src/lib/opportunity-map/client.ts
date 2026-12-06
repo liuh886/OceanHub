@@ -133,27 +133,51 @@ const DEFAULT_LAYERS: LayerState = {
   countryBubbles: true
 };
 
+type DataMode = 'static' | 'supabase' | 'local';
+let dataMode: DataMode = 'static';
 let liveMode = false;
+let previewMode = false;
+
 function dataModeLabel(): string {
-  return liveMode ? ui.dataModeSupabase : ui.dataModeSeed;
+  if (dataMode === 'supabase') return ui.dataModeSupabase;
+  if (dataMode === 'local') return ui.dataModeLocalPreview;
+  return ui.dataModeSeed;
 }
-function isLiveMode(): boolean {
+
+function resolveDataMode(): DataMode {
   const value = new URLSearchParams(window.location.search).get('data');
-  if (value === 'supabase') return true;
-  if (value === 'static') return false;
-  return import.meta.env.PUBLIC_OM_DATA_SOURCE === 'supabase';
+  if (value === 'supabase' || value === 'local' || value === 'static') return value;
+  return import.meta.env.PUBLIC_OM_DATA_SOURCE === 'supabase' ? 'supabase' : 'static';
 }
+
 function renderDataMode(shell: HTMLElement): void {
-  shell.dataset.source = liveMode ? 'supabase' : 'static';
+  shell.dataset.source = dataMode;
   const notice = el<HTMLElement>('om-data-notice');
   const badge = el<HTMLElement>('om-data-badge');
   const header = el<HTMLElement>('om-source-header');
   const link = el<HTMLAnchorElement>('om-source-switch');
-  notice.textContent = liveMode ? '仅展示公开且通过审核的非样例数据。无记录不代表没有市场机会。' : ui.sampleNotice;
-  header.textContent = liveMode ? '实时数据' : ui.prototypeBadge;
-  badge.textContent = liveMode ? 'Supabase · 加载中' : '样例数据，非真实招标';
-  link.href = liveMode ? '?data=static' : '?data=supabase';
-  link.textContent = liveMode ? '样例地图' : '实时数据';
+
+  if (dataMode === 'local') {
+    notice.textContent = ui.localPreviewNotice;
+    header.textContent = ui.dataModeLocalPreview;
+    badge.textContent = '内部预览 · 加载中';
+    link.href = '?data=static';
+    link.textContent = '样例地图';
+    return;
+  }
+  if (dataMode === 'supabase') {
+    notice.textContent = '仅展示公开且通过审核的非样例数据。无记录不代表没有市场机会。';
+    header.textContent = '实时数据';
+    badge.textContent = 'Supabase · 加载中';
+    link.href = '?data=static';
+    link.textContent = '样例地图';
+    return;
+  }
+  notice.textContent = ui.sampleNotice;
+  header.textContent = ui.prototypeBadge;
+  badge.textContent = '样例数据，非真实招标';
+  link.href = '?data=supabase';
+  link.textContent = '实时数据';
 }
 
 let dataset: MapDataset | null = null;
@@ -357,8 +381,15 @@ function writeUrlNow(push = false): void {
   try {
     const params = new URLSearchParams(writeViewState(currentViewState()));
     // Preserve explicit data-mode deep links as filters and camera change.
-    const mode = new URLSearchParams(window.location.search).get('data');
-    if (mode === 'static' || mode === 'supabase') params.set('data', mode);
+    const current = new URLSearchParams(window.location.search);
+    const mode = current.get('data');
+    if (mode === 'static' || mode === 'supabase' || mode === 'local') {
+      params.set('data', mode);
+      if (mode === 'local') {
+        const bundle = current.get('bundle');
+        if (bundle) params.set('bundle', bundle);
+      }
+    }
     const query = params.toString();
     const search = query ? `?${query}` : '';
     const url = `${window.location.pathname}${search}${window.location.hash}`;
@@ -456,6 +487,9 @@ function recordCardMarkup(record: MapIndexRecord): string {
   // The live index never carries `is_sample`; only render the badge when a
   // fetched detail explicitly says the row is a sample.
   const sample = detail?.isSample ?? false;
+  const pending = detail?.reviewStatus === 'pending_review'
+    ? ` · <span class="om-chip-inline">${ui.pendingReview}</span>`
+    : '';
 
   return `<button type="button" data-public-ref="${escapeHtml(record.publicRef)}" class="om-card">
     <span class="om-card-top">
@@ -464,7 +498,7 @@ function recordCardMarkup(record: MapIndexRecord): string {
     </span>
     <span class="om-card-meta">${escapeHtml(countryName(record.countryCode))} · ${escapeHtml(CATEGORY_LABELS_ZH[record.businessCategory])} · ${escapeHtml(size)}</span>
     <span class="om-card-meta">${ui.deadline} ${escapeHtml(formatDeadline(record.deadlineAt))} · ${formatUsd(record.valueUsdEst)}</span>
-    <span class="om-card-provenance">${ui.source}：${escapeHtml(source)} · ${ui.confidence}：${escapeHtml(confidenceLabel(record.locationConfidence))}${sample ? ` · <span class="om-sample">${ui.sample}</span>` : ''}</span>
+    <span class="om-card-provenance">${ui.source}：${escapeHtml(source)} · ${ui.confidence}：${escapeHtml(confidenceLabel(record.locationConfidence))}${sample ? ` · <span class="om-sample">${ui.sample}</span>` : ''}${pending}</span>
   </button>`;
 }
 
@@ -560,7 +594,7 @@ function renderCountryList(): void {
         </span>
         <span class="om-card-meta">${escapeHtml(profile?.nameEn ?? '')}${profile?.region ? ` · ${escapeHtml(profile.region)}` : ''}</span>
         <span class="om-card-meta"><span style="color:${stageColor}">${escapeHtml(stageLabel)}</span> · ${formatUsd(aggregate.knownValueUsd)}</span>
-        <span class="om-card-provenance">${ui.source}：${dataModeLabel()} · ${ui.confidence}：聚合${liveMode ? '' : ` · <span class="om-sample">${ui.sample}</span>`}</span>
+        <span class="om-card-provenance">${ui.source}：${dataModeLabel()} · ${ui.confidence}：聚合${dataMode === 'static' ? ` · <span class="om-sample">${ui.sample}</span>` : ''}</span>
       </button>`;
     })
     .join('');
@@ -635,7 +669,7 @@ function renderIntelCard(card: CountryDossier['intel'][number]): string {
     <p class="om-section-label">${escapeHtml(typeLabel)}</p>
     <h4>${escapeHtml(card.title)}</h4>
     <p>${body}</p>
-    <p class="om-provenance">${ui.source}：${sourceMarkup(card.sourceName, card.sourceUrl)} · ${ui.confidence}：${escapeHtml(confidence)}${liveMode ? '' : ` · <span class="om-sample">${ui.sample}</span>`}</p>
+    <p class="om-provenance">${ui.source}：${sourceMarkup(card.sourceName, card.sourceUrl)} · ${ui.confidence}：${escapeHtml(confidence)}${dataMode === 'static' ? ` · <span class="om-sample">${ui.sample}</span>` : ''}</p>
   </article>`;
 }
 
@@ -673,7 +707,7 @@ function renderCountryDossier(dossier: CountryDossier): string {
       <p class="om-dossier-badges">
         <span class="om-chip-inline" style="color:${stageColor}">${escapeHtml(stageLabel)}</span>
         <span class="om-chip-inline">${dataModeLabel()}</span>
-        ${liveMode ? '' : `<span class="om-sample">${ui.sample}</span>`}
+        ${dataMode === 'static' ? `<span class="om-sample">${ui.sample}</span>` : ''}
       </p>
     </section>
 
@@ -759,6 +793,7 @@ function renderOpportunityDetail(detail: OpportunityDetail): string {
       <span class="om-chip-inline" style="color:${statusColor}">${escapeHtml(LIFECYCLE_LABELS_ZH[derivedStatus])}</span>
       <span class="om-chip-inline">${escapeHtml(VISIBILITY_LABELS_ZH[detail.visibility])}</span>
       ${detail.isSample ? `<span class="om-sample">${ui.sample}</span>` : ''}
+      ${detail.reviewStatus === 'pending_review' ? `<span class="om-chip-inline">${ui.pendingReview}</span>` : ''}
     </div>
     <p class="om-dossier-summary">${escapeHtml(detail.summary)}</p>
     <dl class="om-detail-grid">${rows}</dl>
@@ -948,7 +983,7 @@ async function openOpportunity(publicRef: string, options: { silent?: boolean } 
   if (!liveMode) {
     const detail = getOpportunityDetail(dataset, publicRef);
     if (!detail) return;
-    if (detail.reviewStatus !== 'auto' && detail.reviewStatus !== 'reviewed') return;
+    if (!previewMode && detail.reviewStatus !== 'auto' && detail.reviewStatus !== 'reviewed') return;
 
     selectedOpportunity = publicRef;
     hideTooltip();
@@ -1730,18 +1765,44 @@ function installQaHook(): void {
   };
 }
 
+function parseLocalBundle(raw: unknown): MapDataset {
+  if (typeof raw !== 'object' || raw === null) {
+    throw new Error('Local bundle must be a MapDataset object');
+  }
+  const bundle = raw as Record<string, unknown>;
+  for (const key of ['countries', 'opportunities', 'organizations', 'presence', 'intel', 'sources'] as const) {
+    if (!Array.isArray(bundle[key])) throw new Error(`Local bundle is missing ${key}`);
+  }
+  return bundle as unknown as MapDataset;
+}
+
+async function fetchLocalBundle(rawUrl: string): Promise<MapDataset> {
+  const url = new URL(rawUrl, window.location.href);
+  const loopback = url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '::1';
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) {
+    throw new Error('Local bundle must use HTTPS or a loopback HTTP origin');
+  }
+  const response = await fetch(url.toString(), {
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) throw new Error(`Local bundle unavailable (${response.status})`);
+  return parseLocalBundle(await response.json());
+}
+
 async function boot(shell: HTMLElement): Promise<void> {
   const view = safeReadViewState();
   filters = normalizeFilters(view.filters);
   layers = normalizeLayers(view.layers);
 
-  liveMode = isLiveMode();
+  dataMode = resolveDataMode();
+  liveMode = dataMode === 'supabase';
+  previewMode = dataMode === 'local';
   renderDataMode(shell);
-  repository = liveMode
-    ? createSupabaseRepository(opportunityMapSupabase)
-    : createStaticRepository(seedDataset);
 
   if (liveMode) {
+    repository = createSupabaseRepository(opportunityMapSupabase);
     // First paint reads only the lightweight index + country profiles. Every
     // detail/dossier read is deferred until a panel opens.
     const countries = await repository.listCountries();
@@ -1751,7 +1812,15 @@ async function boot(shell: HTMLElement): Promise<void> {
     );
     // Minimal envelope so aggregation and layers can treat both modes alike.
     dataset = { countries, opportunities: [], organizations: [], presence: [], intel: [], sources: [] };
+  } else if (previewMode) {
+    const bundleUrl = new URLSearchParams(window.location.search).get('bundle')
+      ?? 'http://127.0.0.1:8787/opportunity-bundle.json';
+    const localBundle = await fetchLocalBundle(bundleUrl);
+    repository = createStaticRepository(localBundle, { includePending: true });
+    dataset = await repository.loadDataset();
+    allRecords = await repository.listMapIndex();
   } else {
+    repository = createStaticRepository(seedDataset);
     dataset = await repository.loadDataset();
     allRecords = await repository.listMapIndex();
   }
@@ -1760,6 +1829,10 @@ async function boot(shell: HTMLElement): Promise<void> {
     el<HTMLElement>('om-data-badge').textContent = allRecords.length
       ? 'Supabase · 公开数据'
       : 'Supabase · 暂无公开商机';
+  } else if (previewMode) {
+    el<HTMLElement>('om-data-badge').textContent = allRecords.length
+      ? `内部预览 · ${allRecords.length} 条`
+      : '内部预览 · 暂无机会';
   }
   countryByCode = new Map(dataset.countries.map((country) => [country.countryCode, country] as const));
   detailByRef = new Map(
@@ -1830,6 +1903,10 @@ export async function initOpportunityMap(): Promise<void> {
       shell.dataset.source = 'error';
       el<HTMLElement>('om-data-badge').textContent = 'Supabase · 读取失败';
       el<HTMLElement>('om-data-notice').textContent = '实时数据读取失败，请刷新重试，或切换到样例地图。';
+    } else if (previewMode) {
+      shell.dataset.source = 'error';
+      el<HTMLElement>('om-data-badge').textContent = '内部预览 · 读取失败';
+      el<HTMLElement>('om-data-notice').textContent = '本地 bundle 读取失败：请确认本地 bundle 服务已启动，且 URL 为 http://127.0.0.1:8787/opportunity-bundle.json。';
     }
     disconnectTheme?.();
     disconnectTheme = null;

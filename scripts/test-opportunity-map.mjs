@@ -797,6 +797,76 @@ async function testLiveMode(context) {
   }
 }
 
+/** Local-only private preview: internal + pending records are visible, labelled. */
+async function testLocalPreview(context) {
+  const preview = await context.newPage();
+  const errors = [];
+  preview.on('pageerror', (error) => errors.push(error.message));
+
+  const country = {
+    countryCode: 'GB', isoNumeric: '826', nameZh: '英国', nameEn: 'United Kingdom',
+    region: 'Europe', marketStage: 'active', summaryZh: 'Local preview country',
+    centroidLat: 54, centroidLon: -2, mapEnabled: true, visibility: 'internal'
+  };
+  const base = {
+    recordType: 'tender', summary: 'Local preview record', countryCode: 'GB',
+    offshoreArea: null, lat: 54, lon: -2, locationConfidence: 'approx', locationNote: null,
+    businessCategory: 'geotech_site', serviceTypes: [], sizeTier: 'M', sizeSource: 'unknown',
+    valueAmount: null, valueCurrency: null, valueUsdEst: null, lifecycle: 'bidding',
+    displayStatus: 'bidding', deadlineAt: '2026-12-20T00:00:00Z', deadlineTimezone: null,
+    clientName: 'Mock Client', clientOrgId: null, sourceId: null,
+    sourceName: '内部 ITT 资料库', sourceUrl: null, sourceRef: 'PREVIEW',
+    parseConfidence: 0.7, isSample: false, visibility: 'internal',
+    updatedAt: '2026-12-05T00:00:00Z', organizations: []
+  };
+  const reviewed = {
+    ...base, opportunityId: 'preview-reviewed', publicRef: 'OH-OPP-2026-9978',
+    title: 'Reviewed local preview', reviewStatus: 'reviewed'
+  };
+  const pending = {
+    ...base, opportunityId: 'preview-pending', publicRef: 'OH-OPP-2026-9979',
+    title: 'Pending local preview', reviewStatus: 'pending_review'
+  };
+  const bundle = {
+    countries: [country], opportunities: [reviewed, pending],
+    organizations: [], presence: [], intel: [], sources: []
+  };
+  const headers = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'content-type',
+    'access-control-allow-methods': 'GET,OPTIONS'
+  };
+
+  try {
+    await preview.route('http://127.0.0.1:8787/opportunity-bundle.json', async (route) => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers });
+        return;
+      }
+      await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(bundle) });
+    });
+
+    const localUrl = new URL(mapUrl);
+    localUrl.searchParams.set('data', 'local');
+    localUrl.searchParams.set('bundle', 'http://127.0.0.1:8787/opportunity-bundle.json');
+    await preview.goto(localUrl.href, { waitUntil: 'domcontentloaded' });
+    await waitForReady(preview);
+
+    assert(await preview.locator('#opportunity-map').getAttribute('data-source') === 'local', 'Local preview source not selected.');
+    assert(await filteredCount(preview) === 2, 'Local preview must include reviewed and pending records.');
+    assert((await statText(preview, '#om-data-badge')).includes('内部预览'), 'Local preview is not labelled.');
+    assert(await preview.locator('#om-list button[data-public-ref="OH-OPP-2026-9979"]').count() === 1, 'Pending preview record missing.');
+    await preview.locator('#om-list button[data-public-ref="OH-OPP-2026-9979"]').click();
+    await panelOpen(preview, '#om-opportunity-panel');
+    const pendingBody = await preview.locator('#om-opportunity-body').textContent();
+    assert((pendingBody ?? '').includes('待复核'), 'Pending preview detail is not labelled 待复核.');
+    assert(errors.length === 0, 'Local preview page errors: ' + errors.join(' | '));
+    console.log('[preview] local private bundle, pending visibility and labelling contracts passed');
+  } finally {
+    await preview.close();
+  }
+}
+
 const browser = await chromium.launch();
 const pageContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const page = await pageContext.newPage();
@@ -816,6 +886,7 @@ let observed = null;
 try {
   observed = await main(page);
   await testLiveMode(pageContext);
+  await testLocalPreview(pageContext);
 
   assert(pageErrors.length === 0, `Page errors: ${pageErrors.join(' | ')}`);
   const fatalConsoleErrors = consoleErrors.filter((text) => !isIgnorableConsoleError(text));

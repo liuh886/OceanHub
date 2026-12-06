@@ -25,7 +25,9 @@ export function createStaticRepository(
   const visibleOpportunities = (): OpportunityDetail[] =>
     dataset.opportunities.filter(
       (opportunity) =>
-        opportunity.reviewStatus === 'auto' || opportunity.reviewStatus === 'reviewed'
+        context.includePending === true ||
+        opportunity.reviewStatus === 'auto' ||
+        opportunity.reviewStatus === 'reviewed'
     );
 
   return {
