@@ -16,6 +16,10 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
 
 # macOS-specific files
 .DS_Store
@@ -29,4 +33,9 @@ pnpm-debug.log*
 # Vault migrated large assets
 docs/third_party/
 docs/vault_specs/decks/*.pptx
+
+# Local private business data — never commit source materials or extracted bundles
+.private/
+.tmp/
+test-results/
 
