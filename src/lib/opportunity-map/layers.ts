@@ -128,6 +128,23 @@ const worldFeatures = feature<{ name?: string }>(worldTopology, worldTopology.ob
   { name?: string }
 >;
 
+// TopoJSON joins some rings across ±180° (Fiji and eastern Russia).
+// Keep successive vertices in the nearest world copy so the closing edges
+// don't draw horizontal lines across unrelated countries on a flat map.
+for (const country of worldFeatures.features) {
+  const { geometry } = country;
+  if (country.properties.name === 'Antarctica') continue; // polar cap spans the full world
+  const polygons = geometry.type === 'MultiPolygon' ? geometry.coordinates
+    : geometry.type === 'Polygon' ? [geometry.coordinates] : [];
+  for (const polygon of polygons) for (const ring of polygon) {
+    let previous = ring[0][0];
+    for (const point of ring) {
+      point[0] += 360 * Math.round((previous - point[0]) / 360);
+      previous = point[0];
+    }
+  }
+}
+
 function expr(value: unknown): ExpressionSpecification {
   return value as ExpressionSpecification;
 }

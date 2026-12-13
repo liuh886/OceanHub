@@ -179,6 +179,28 @@ async function main(page) {
   await assertStatMatches(page, '#om-stat-opportunities', stats.opportunityCount, 'opportunities stat');
   await assertStatMatches(page, '#om-stat-countries', stats.countryCount, 'countries stat');
 
+  const camera = () => page.evaluate(() => {
+    const map = window.__opportunityMap.getMap();
+    return [map.getCenter().lng, map.getCenter().lat, map.getZoom()];
+  });
+  const before = await camera();
+  await page.locator('#om-report-open').click();
+  assert(await page.locator('#om-report-mode').getByText(/样例数据/).count() || (await statText(page, '#om-report-mode')).includes('样例'), 'Report missing sample label.');
+  assert(!(await page.locator('#om-left-rail').isVisible()), 'Report must hide account and filters.');
+  await assertStatMatches(page, '#om-report-count', stats.opportunityCount, 'report total');
+  await page.keyboard.press('Escape');
+  const restored = await camera();
+  assert(restored.every((value, i) => Math.abs(value - before[i]) < 0.001), 'Report exit moved the camera.');
+  await page.locator('#om-filter-region').selectOption('东南亚');
+  const regionalCount = await filteredCount(page);
+  assert(regionalCount > 0 && regionalCount < stats.opportunityCount, 'Region filter did not narrow the map.');
+  await page.locator('#om-report-open').click();
+  await assertStatMatches(page, '#om-report-count', regionalCount, 'regional report');
+  await page.locator('#om-report-close').click();
+  assert(await page.locator('#om-filter-region').inputValue() === '东南亚', 'Exit lost the region filter.');
+  await page.locator('#om-clear-filters').click();
+  assert(await filteredCount(page) === stats.opportunityCount, 'Clearing region did not restore the list.');
+
   // 4. Country dossier for China.
   await clickCountry(page, 'CN');
   assert((await panelOpen(page, '#om-country-panel')) === 'true', 'Country panel did not open for CN.');
@@ -417,6 +439,11 @@ async function main(page) {
     'Mobile rail should start hidden.'
   );
   assert(await page.locator('#om-legend').isVisible(), 'Mobile legend is not visible.');
+  await page.locator('#om-report-open').click();
+  const footer = await page.locator('#om-report footer').boundingBox();
+  const reportMap = await page.locator('#om-map').boundingBox();
+  assert(footer && reportMap && footer.y >= reportMap.y + reportMap.height - 1 && footer.y + footer.height <= 845, 'Mobile legend overlaps map or escapes the viewport.');
+  await page.locator('#om-report-close').click();
   await page.locator('#om-rail-toggle').click();
   await page.waitForFunction(
     () => document.querySelector('#om-left-rail')?.getAttribute('aria-hidden') === 'false',
@@ -546,7 +573,19 @@ async function testLiveMode(context) {
     is_sample: false
   }));
 
+  // Include one repeated id. Filter and report must agree even if a page overlaps.
+  const fixedIndex = [
+    { ...index, deadline_at: '2026-12-19T00:00:00Z' },
+    { ...index, opportunity_id: 'b', public_ref:'OH-OPP-2026-0202', lifecycle:'identified', record_type:'lead' },
+    { ...index, opportunity_id: 'c', public_ref:'OH-OPP-2026-0203', lat:null, lon:null, location_confidence:'country', deadline_at:'2027-01-01T08:00:00+08:00' },
+    { ...index, opportunity_id: 'd', public_ref:'OH-OPP-2026-0204', lifecycle:'closed' }
+  ];
   function rowsFor(table) {
+    if (scenario === 'report') {
+      if (table === 'om_countries') return [{...country, region:''}];
+      if (table === 'om_map_index') return [...fixedIndex, fixedIndex[0]];
+      return [];
+    }
     if (scenario === 'populated') {
       return {
         om_countries: [country],
@@ -761,6 +800,40 @@ async function testLiveMode(context) {
       'Sample deep link did not attempt the on-demand detail read.'
     );
 
+    scenario = 'report';
+    await live.clock.setFixedTime(new Date('2026-12-12T00:00:00Z'));
+    const reportUrl = new URL(liveUrl.href);
+    reportUrl.searchParams.set('pipeline','active');
+    const checkReport = async (soon, month, overdue = 0) => {
+      await live.goto(reportUrl.href, { waitUntil: 'domcontentloaded' });
+      await waitForReady(live);
+      assert(await filteredCount(live) === 3, 'Active family or ID deduplication failed.');
+      await live.locator('#om-report-open').click();
+      for (const [key, expected] of Object.entries({count:3, soon, month, unknown:1, overdue})) {
+        await assertStatMatches(live, '#om-report-' + key, expected, 'fixed ' + key);
+      }
+      assert((await statText(live,'#om-report-regions')).includes('区域待确认'), 'Missing regions must remain counted.');
+      await live.locator('#om-report-close').click();
+    };
+    await checkReport(1, 2);
+    fixedIndex[0].deadline_at = '2027-01-16T00:00:00Z';
+    await checkReport(0, 1);
+    await live.locator('#om-filter-due').selectOption('30');
+    assert(await filteredCount(live) === 1, '30-day filter mismatch.');
+    await live.locator('#om-filter-due').selectOption('90');
+    assert(await filteredCount(live) === 2, '90-day filter mismatch.');
+    await live.locator('#om-filter-due').selectOption('unknown');
+    await live.locator('#om-filter-kind').selectOption('lead');
+    assert(await filteredCount(live) === 1, 'Lead with unknown deadline missing.');
+    await live.locator('#om-clear-filters').click();
+    await live.locator('#om-filter-pipeline').selectOption('history');
+    assert(await filteredCount(live) === 1, 'Historical record missing.');
+    fixedIndex[0].deadline_at = '2026-12-26T08:00:00+08:00';
+    await checkReport(1, 2);
+    fixedIndex[0].deadline_at = '2026-12-12T00:00:00Z';
+    await checkReport(0, 1, 1);
+    console.log('[report] camera, region, mobile layout, fixed-time filters, duplicate and extension checks passed');
+
     // Failure: explicit error badge, no seed fallback.
     scenario = 'failure';
     requests = [];
@@ -857,6 +930,7 @@ async function testLocalPreview(context) {
 
     assert(await preview.locator('#opportunity-map').getAttribute('data-source') === 'local', 'Local preview source not selected.');
     assert(await filteredCount(preview) === 2, 'Local preview must include reviewed and pending records.');
+    assert(!await preview.locator('#om-report-open').isVisible(), 'Local pending preview must not enable reports.');
     assert((await statText(preview, '#om-data-badge')).includes('内部预览'), 'Local preview is not labelled.');
     assert(await preview.locator('#om-list button[data-public-ref="OH-OPP-2026-9979"]').count() === 1, 'Pending preview record missing.');
     await preview.locator('#om-list button[data-public-ref="OH-OPP-2026-9979"]').click();

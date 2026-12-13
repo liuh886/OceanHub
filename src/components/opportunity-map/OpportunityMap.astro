@@ -12,6 +12,8 @@ import {
   SIZE_TIER_LABELS
 } from '../../lib/opportunity-map/constants';
 import { ui } from '../../lib/opportunity-map/i18n';
+import { RECORD_LABELS, WINDOW_LABELS, PIPELINE_LABELS } from '../../lib/opportunity-map/filters';
+import MapReport from './MapReport.astro';
 
 const categoryChips = CATEGORY_ORDER.map((value) => ({ value, label: CATEGORY_LABELS_ZH[value] }));
 const lifecycleChips = DISPLAY_STATUS_ORDER.map((value) => ({ value, label: LIFECYCLE_LABELS_ZH[value] }));
@@ -67,6 +69,13 @@ const familyLegend = [
 
 <section id="opportunity-map" data-ready="false" class="om-shell" aria-label={ui.mapAria}>
   <div id="om-map" class="om-map"></div>
+  <button id="om-report-open" type="button" aria-controls="om-report" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 4h18M5 4v12h14V4M8 12l3-3 2 2 3-3M12 16v4m-3 0h6" />
+    </svg>
+    汇报视图
+  </button>
+  <MapReport />
 
   <!-- Left rail: search, filters, layers, dynamic feed, opportunity/country lists -->
   <aside id="om-left-rail" class="om-rail glass-panel" data-open="false" aria-label={ui.filtersLabel}>
@@ -109,6 +118,29 @@ const familyLegend = [
           placeholder={ui.searchPlaceholder}
           class="w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
         />
+      </div>
+
+      <div class="om-rail-section om-scope-filters">
+        <label><span class="om-label">市场区域</span>
+          <select id="om-filter-region"><option value="">全球</option></select>
+        </label>
+        <label><span class="om-label">机会类型</span>
+          <select id="om-filter-kind">
+            <option value="">全部类型</option>
+            {Object.entries(RECORD_LABELS).map(([key, label]) => <option value={key}>{label}</option>)}
+          </select>
+        </label>
+        <label><span class="om-label">跟进范围</span>
+          <select id="om-filter-pipeline">
+            {Object.entries(PIPELINE_LABELS).map(([key, label]) => <option value={key}>{label}</option>)}
+          </select>
+        </label>
+        <label><span class="om-label">投标截止</span>
+          <select id="om-filter-due">
+            <option value="">不限日期</option>
+            {Object.entries(WINDOW_LABELS).map(([key, label]) => <option value={key}>{label}</option>)}
+          </select>
+        </label>
       </div>
 
       <section class="om-rail-section" aria-labelledby="om-filter-category-label">

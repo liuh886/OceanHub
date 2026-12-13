@@ -62,12 +62,17 @@ async function pageFor(role = null) {
     if (body.action === 'whoami') result = { user: session(admin ? 'admin' : 'ordinary').user, membership: admin ? { role: 'admin', status: 'active' } : null,
       isGlobalAdmin: admin, canEdit: admin, canReview: admin };
     else if (body.action === 'queue') {
-      assert(admin); result = { opportunities: [{ ...privateOpportunity, review_status: 'pending_review' }], layers };
+      assert(admin);
+      const old = { ...privateOpportunity, title:'Historical ITT 201', public_ref:'OH-OPP-2026-0201' };
+      const hit=body.search === old.public_ref;
+      result = { opportunities: [hit || body.page>0 ? old : { ...privateOpportunity, review_status: 'pending_review' }], layers, total:hit?1:201 };
     } else if (body.action === 'import_bundle') {
       assert(admin);
-      if (body.dryRun) validateRequests++; else importRequests++;
+      if (body.dryRun) validateRequests++; else {assert.equal(body.snapshot,'a'.repeat(64));importRequests++;}
       assert(!body.reviewStatus && !body.visibility, 'Import must not set publication state from the browser');
-      result = { ok: true, counts: { opportunities: 1 }, errors: [], warnings: [] };
+      result = { ok: true, counts: { opportunities: 1 }, errors: [], warnings: [],snapshot:'a'.repeat(64),
+        summary:{added:0,changed:1,unchanged:3,conflict:0},changes:[{index:0,ref:'OH-OPP-2026-0001',kind:'changed',
+          fields:[{field:'deadline_at',before:'2026-12-19',after:'2027-01-16'}]}] };
     } else if (body.action === 'list_documents') {
       if (releaseDocuments) { documentsRequested = true; await releaseDocuments.promise; }
       result = { documents: [{ document_id: 'private-doc', filename: 'Private original.pdf' }] };
@@ -133,9 +138,27 @@ try {
   await admin.goto(new URL('manage/', base).href, { waitUntil: 'domcontentloaded' });
   await admin.waitForSelector('#manage-editor', { state: 'visible' });
   await admin.waitForSelector('#manage-queue article');
-  await admin.locator('#manage-bundle').fill('{"countries":[],"opportunities":[]}');
+  await admin.locator('#manage-queue summary').first().click();
+  assert.deepEqual(await admin.locator('#manage-queue article').first().locator('code').allTextContents(),
+    [privateOpportunity.public_ref,privateOpportunity.opportunity_id]);
+  await admin.locator('#manage-next').click();
+  await admin.locator('#manage-queue').getByText('Historical ITT 201').waitFor();
+  await admin.locator('#manage-search input').fill('OH-OPP-2026-0201');
+  await admin.locator('#manage-search input').press('Enter');
+  await admin.waitForFunction(()=>document.querySelector('#manage-count')?.textContent.includes('共 1 条'));
+  await admin.locator('#manage-advanced summary').click();
+  await admin.locator('#manage-bundle').fill('{"opportunities":[{"extra":{"primary_contact":"PRIVATE_VALUE"}}]}');
   await admin.locator('#manage-validate').click();
+  await admin.waitForFunction(()=>document.querySelector('#manage-import-report')?.textContent.includes('脱敏'));
+  assert(!((await admin.locator('#manage-import-report').textContent()).includes('PRIVATE_VALUE')));
+  assert.equal(validateRequests,0);
+  await admin.locator('#manage-bundle-file').setInputFiles({name:'accepted.json',mimeType:'application/json',
+    buffer:Buffer.from('{"countries":[],"opportunities":[]}')});
   await admin.waitForFunction(() => !document.querySelector('#manage-import').disabled);
+  assert.match(await admin.locator('#manage-import-report').textContent(),/2026-12-19 → 2027-01-16/);
+  await admin.setViewportSize({width:390,height:844});
+  assert(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Workspace overflows at 390px');
+  await admin.setViewportSize({width:1280,height:900});
   await admin.locator('#manage-import').click();
   await admin.waitForFunction(() => document.querySelector('#manage-status')?.textContent.includes('已导入内部待审核'));
   assert.equal(validateRequests, 1); assert.equal(importRequests, 1);
@@ -148,6 +171,7 @@ try {
   assert.equal(await admin.locator('#manage-bundle').inputValue(), '');
   assert(!(await admin.locator('body').textContent()).includes('Private original.pdf'), 'Late private attachment metadata must not repopulate after logout');
   assert(!(await admin.locator('body').textContent()).includes('Private ITT title'));
+  assert(!(await admin.locator('body').textContent()).includes(privateOpportunity.opportunity_id));
   assert.deepEqual(errors, []);
   console.log('OceanHub authenticated data UI passed: anonymous/ordinary/member/admin isolation, point/line/polygon overlays, sample exclusion, delayed initial boot and detail logout, validate/import, private attachment clearing.');
 } finally {

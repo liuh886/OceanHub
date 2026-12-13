@@ -12,3 +12,7 @@
 - [ ] Draft individual slides for Module C (Value to Partners).
 - [ ] Draft individual slides for Module D (Internal Management).
 - [ ] Generate final PPTX files by combining slide markdowns with the unified template.
+
+## OceanHub 产品开发 · 2026-12-12
+
+机会库维护与地图汇报优先。见[开发计划](../../tasks/task.md)和[执行清单](../../tasks/opportunity-map-todo.md)。上方幻灯片任务保留。

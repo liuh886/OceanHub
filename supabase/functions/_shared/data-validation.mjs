@@ -15,6 +15,7 @@ export function toImportRows(bundle) {
     const client_org_id=x.clientOrgId ? stableUuid('organization',x.clientOrgId) : null;
     return {...pick(x,['publicRef','recordType','title','summary','countryCode','offshoreArea','lat','lon','locationConfidence','locationNote','businessCategory','serviceTypes','sizeTier','sizeSource','valueAmount','valueCurrency','valueUsdEst','fxRateDate','lifecycle','publishedAt','deadlineAt','deadlineTimezone','sourceRef','sourceUrl','parseConfidence','fieldConfidence','ownerTeam']),
       opportunity_id:stableUuid('opportunity',x.opportunityId),source_id,client_org_id,
+      clear_fields:(x.clearFields || []).map(SNAKE),
       service_types:x.serviceTypes || [],size_source:x.sizeSource || 'unknown',
       title_norm:computeTitleNorm(x.title),
       dedupe_key:computeDedupeKey({...x,sourceId:source_id,clientOrgId:client_org_id},computeTitleNorm(x.title))};

@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.111.0';
 import { validateBundle } from '../_shared/opportunity-validator.mjs';
+import { intakeIssues } from '../_shared/import-privacy.mjs';
 import { toImportRows, cleanLayer, cleanFeatures } from '../_shared/data-validation.mjs';
 
 type Item = Record<string, any>;
@@ -100,21 +101,38 @@ Deno.serve(async(request:Request)=>{
   }
   if(action==='queue'){
    check(actor.canEdit,'OceanHub editor access required.',403);
+   const page = body.page ?? 0;
+   const size = body.pageSize ?? 200;
+   const search = String(body.search ?? '').trim();
+   check(Number.isSafeInteger(page) && page >= 0 && page < 100000 && Number.isSafeInteger(size) && size >= 1 && size <= 200,'Invalid page.');
+   check(/^[\p{L}\p{N}\p{M} \-_.]{0,100}$/u.test(search),'请使用编号或标题关键词搜索。');
+   let query = admin.from('om_opportunities').select('opportunity_id,public_ref,title,country_code,review_status,visibility,updated_at,deadline_at,lifecycle,summary',{count:'exact'})
+     .eq('is_sample',false).in('visibility',['public','internal']).order('updated_at',{ascending:false}).order('opportunity_id');
+   if(body.pendingOnly===true)query=query.eq('review_status','pending_review');
+   if(search){
+    const term=search.replaceAll('_','\\_');
+    query=query.or('public_ref.ilike.*'+term+'*,title.ilike.*'+term+'*');
+   }
    const [opportunities,layers]=await Promise.all([
-    admin.from('om_opportunities').select('opportunity_id,public_ref,title,country_code,review_status,visibility,updated_at').eq('is_sample',false).in('visibility',['public','internal']).order('updated_at',{ascending:false}).limit(200),
+    query.range(page*size,(page+1)*size-1),
     admin.from('om_layers').select('*').in('visibility',['public','internal']).order('updated_at',{ascending:false}).limit(200)
    ]);dbError(opportunities.error);dbError(layers.error);
-   return response(origin,200,{opportunities:opportunities.data,layers:layers.data});
+   return response(origin,200,{opportunities:opportunities.data,layers:layers.data,total:opportunities.count,page,pageSize:size});
   }
   if(action==='import_bundle'){
    check(actor.canEdit,'OceanHub editor access required.',403);
+   const errors=intakeIssues(body.bundle);
+   if(errors.length)return response(origin,400,{ok:false,errors});
    const report=validateBundle(body.bundle,{mode:'production'});
    check(Object.values(report.counts).reduce((a:any,b:any)=>a+b,0)<=2000,'Import exceeds 2000 records.');
    const output={ok:report.ok,counts:report.counts,errors:report.errors,warnings:report.warnings,duplicateCandidates:report.duplicateCandidates,dryRun:body.dryRun!==false};
    if(!report.ok)return response(origin,400,output);
-   if(body.dryRun!==false)return response(origin,200,output);
-   const {data,error}=await admin.rpc('om_apply_import',{p_actor:actor.user.id,p_rows:toImportRows(report.normalized)});dbError(error);
-   return response(origin,200,{...output,counts:data,dryRun:false,reviewStatus:'pending_review',visibility:'internal'});
+   const commit=body.dryRun===false;
+   if(commit && !/^[a-f0-9]{64}$/.test(body.snapshot ?? ''))return response(origin,400,{...output,ok:false,errors:[{table:'bundle',message:'请先重新检查资料包。'}]});
+   const {data,error}=await admin.rpc('om_import_delta',{p_actor:actor.user.id,p_rows:toImportRows(report.normalized),
+     p_commit:commit,p_snapshot:commit?body.snapshot:null});
+   dbError(error);
+   return response(origin,data.ok?200:400,{...output,...data,...(commit && data.ok ? {reviewStatus:'pending_review',visibility:'internal'} : {})});
   }
   if(action==='review_opportunity'){
    check(actor.canReview,'OceanHub administrator access required.',403);

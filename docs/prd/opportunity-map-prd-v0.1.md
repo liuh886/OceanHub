@@ -1,5 +1,7 @@
 # 机会地图（Opportunity Map）PRD v0.1 — 全球机会沙盘
 
+> 2026-12-12 更新。本页保留早期设计和当时的开发状态。当前主线、实现进度及验收以[开发计划](../../tasks/task.md)和[执行清单](../../tasks/opportunity-map-todo.md)为准。
+
 - 状态：**草案，待确认后进入开发**
 - 日期：2026-12-04
 - 归属：OceanHub 产品主线之一，与 Decision Scoper / EOI Studio 并行

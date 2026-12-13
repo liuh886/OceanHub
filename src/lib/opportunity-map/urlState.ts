@@ -1,4 +1,5 @@
 import { CATEGORY_ORDER, DISPLAY_STATUS_ORDER } from './constants';
+import { RECORD_LABELS, WINDOW_LABELS, PIPELINE_LABELS } from './filters';
 import type {
   CountryFillMode,
   FilterState,
@@ -100,6 +101,7 @@ export function readViewState(search: string): Partial<MapViewState> {
   }
 
   const hasFilterParams =
+    ['region', 'kind', 'due', 'pipeline'].some(key => params.has(key)) ||
     params.has('cat') ||
     params.has('status') ||
     params.has('size') ||
@@ -114,6 +116,10 @@ export function readViewState(search: string): Partial<MapViewState> {
       sizes: parseEnumList(params.get('size'), SIZE_TIERS),
       confidence: parseEnumList(params.get('conf'), CONFIDENCE_LEVELS),
       countries: countryCodes,
+      region: params.get('region')?.trim().slice(0, 80) || undefined,
+      recordType: parseEnumList(params.get('kind'), Object.keys(RECORD_LABELS) as (keyof typeof RECORD_LABELS)[])[0],
+      deadline: parseEnumList(params.get('due'), Object.keys(WINDOW_LABELS) as (keyof typeof WINDOW_LABELS)[])[0],
+      pipeline: parseEnumList(params.get('pipeline'), Object.keys(PIPELINE_LABELS) as (keyof typeof PIPELINE_LABELS)[])[0],
       query: params.get('q') ?? ''
     };
     result.filters = filters;
@@ -184,6 +190,10 @@ export function writeViewState(state: MapViewState): string {
     params.set('conf', state.filters.confidence.join(','));
   }
 
+  if (state.filters.region) params.set('region', state.filters.region);
+  if (state.filters.recordType) params.set('kind', state.filters.recordType);
+  if (state.filters.deadline) params.set('due', state.filters.deadline);
+  if (state.filters.pipeline) params.set('pipeline', state.filters.pipeline);
   const query = state.filters.query.trim();
   if (query) params.set('q', query);
 

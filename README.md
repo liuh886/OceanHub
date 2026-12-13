@@ -1,5 +1,7 @@
 # OceanHub
 
+**Current focus · 2026-12-12** — Maintain the ITT register from existing files and ledgers, turn the global opportunity map into an internal reporting view, then identify capability needs and pilot controlled partner access. See the [development plan](tasks/task.md) and [checklist](tasks/opportunity-map-todo.md). The engineering sourcing workflow below remains available.
+
 OceanHub is an offshore technical-sourcing product. It turns an engineering decision into a traceable evidence plan, derives the capabilities required to resolve that decision, applies explicit project constraints, generates a supplier EOI, and carries supplier capability evidence through review.
 
 ## Product

@@ -243,7 +243,14 @@ export interface MapStats {
 
 export type CountryFillMode = 'stage' | 'density' | 'off';
 
+export type DeadlineWindow = '14' | '30' | '90' | 'unknown' | 'overdue';
+export type Pipeline = 'active' | 'history' | 'all';
+
 export interface FilterState {
+  region?: string;
+  recordType?: RecordType;
+  deadline?: DeadlineWindow;
+  pipeline?: Pipeline;
   categories: BusinessCategory[];
   lifecycles: DisplayStatus[];
   sizes: SizeTier[];

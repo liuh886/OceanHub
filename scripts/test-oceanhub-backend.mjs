@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
+import {intakeIssues} from '../supabase/functions/_shared/import-privacy.mjs';
 import {validateBundle,stableUuid} from '../supabase/functions/_shared/opportunity-validator.mjs';
 import {toImportRows,cleanLayer,cleanFeatures} from '../supabase/functions/_shared/data-validation.mjs';
 import {validateBundle as sourceValidate} from './import-opportunity-map.mjs';
@@ -33,16 +34,16 @@ const fakeAdmin={auth:{admin:{getUserById:async id=>{verifiedTargets.push(id);re
  const filters={};
  const matches=row=>Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.includes(row[k]):row[k]===v);
  const collection=table==='om_opportunities'?[{opportunity_id:'public-op',visibility:'public',is_sample:false},{opportunity_id:'internal-op',visibility:'internal',is_sample:false},{opportunity_id:'partner-op',visibility:'partner',is_sample:false}]:table==='om_layers'?[{layer_id:'public-layer',geometry_type:'point',visibility:'public'},{layer_id:'internal-layer',geometry_type:'point',visibility:'internal'},{layer_id:'qa-partner',geometry_type:'point',visibility:'partner'}]:null;
- const query={select(){return query;},eq(k,v){filters[k]=v;return query;},in(k,v){filters[k]=v;return query;},order(){return query;},limit(){return query;},then(resolve,reject){return Promise.resolve({data:(collection||[]).filter(matches),error:null}).then(resolve,reject);},async maybeSingle(){
+ const query={select(){return query;},eq(k,v){filters[k]=v;return query;},in(k,v){filters[k]=v;return query;},order(){return query;},limit(){return query;},range(from,to){query.from=from;query.to=to;return query;},or(value){query.orTerm=value;return query;},then(resolve,reject){return Promise.resolve({data:(collection||[]).filter(matches),error:null}).then(resolve,reject);},async maybeSingle(){
   if(collection)return {data:collection.find(matches)||null,error:null};
   const raw=table==='membership_admins'?current.global:current.member;
   const row=raw?{user_id:'00000000-0000-4000-8000-000000000001',...raw}:null;
   return {data:row&&matches(row)?row:null,error:null};
  }};return query;
-},rpc(name,args){if(!allowRpc)throw new Error('Unauthorized request reached mutation RPC');rpcCalls.push({name,args});return Promise.resolve({data:args,error:null});}};
+},rpc(name,args){if(!allowRpc)throw new Error('Unauthorized request reached mutation RPC');rpcCalls.push({name,args});return Promise.resolve({data:name==='om_import_delta'?{ok:true,snapshot:'a'.repeat(64)}:args,error:null});}};
 let handler;
 const code=ts.transpileModule(source.replace(/^import .*;\r?$/gm,''),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
-new Function('createClient','validateBundle','toImportRows','cleanLayer','cleanFeatures','Deno',code)(()=>fakeAdmin,validateBundle,toImportRows,cleanLayer,cleanFeatures,{env:{get:key=>key==='SUPABASE_URL'?'https://example.supabase.co':key==='SUPABASE_SERVICE_ROLE_KEY'?'server-test-key':undefined},serve:fn=>{handler=fn;}});
+new Function('createClient','validateBundle','toImportRows','cleanLayer','cleanFeatures','intakeIssues','Deno',code)(()=>fakeAdmin,validateBundle,toImportRows,cleanLayer,cleanFeatures,intakeIssues,{env:{get:key=>key==='SUPABASE_URL'?'https://example.supabase.co':key==='SUPABASE_SERVICE_ROLE_KEY'?'server-test-key':undefined},serve:fn=>{handler=fn;}});
 async function request(action,roles={},token='valid-token',origin='https://liuh886.github.io'){
  current={global:roles.global||null,member:roles.member||null};
  const r=await handler(new Request('https://example.supabase.co/functions/v1/oceanhub-data',{method:'POST',headers:{Origin:origin,...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...roles.body})}));
@@ -68,4 +69,33 @@ const queueResult=await request('queue',{global:{role:'owner',active:true}});
 assert.equal(queueResult.status,200);assert.deepEqual(queueResult.body.opportunities.map(row=>row.visibility),['public','internal']);assert.deepEqual(queueResult.body.layers.map(row=>row.visibility),['public','internal']);count++;
 const blockedPartner=await request('import_features',{global:{role:'owner',active:true},body:{layerId:'qa-partner',features:[]}});
 assert.equal(blockedPartner.status,404);count++;
+test('private data blocked at every depth without echoing values',()=>{
+ const privateValue='never-echo-this';
+ for(const b of [[{path:privateValue}],{opportunities:[],primary_contact:privateValue},
+   {opportunities:[{meta:[{localPath:privateValue}]}]},
+   {opportunities:[],extra:{path:privateValue}},{opportunities:[{summary:'D:\\private\\'+privateValue}]},
+   {opportunities:[{title:privateValue+'@mail.invalid'}]}]){
+   const issues=intakeIssues(b);assert(issues.length);assert(!JSON.stringify(issues).includes(privateValue));
+ }
+ assert.deepEqual(intakeIssues({opportunities:[{sourceUrl:'https://example.org'}]}),[]);
+});
+test('clearing requires explicit nullable fields, mapped to SQL names',()=>{
+ const row={title:'A',opportunityId:'a',publicRef:'OH-OPP-2026-0001',clearFields:['deadlineAt'],deadlineAt:null};
+ assert.deepEqual(intakeIssues({opportunities:[row]}),[]);
+ assert.deepEqual(toImportRows({opportunities:[row]}).opportunities[0].clear_fields,['deadline_at']);
+ assert(intakeIssues({opportunities:[{...row,clearFields:['title']}]}).length);
+ assert(intakeIssues({opportunities:[{...row,clearFields:['summary']}]}).length);
+});
+const analyst={member:{role:'analyst',status:'active'}};
+assert.equal((await request('import_bundle',{})).status,403);count++;
+assert.equal((await request('queue',{...analyst,body:{search:'x,y'}})).status,400);count++;
+assert.equal((await request('queue',{...analyst,body:{page:10,pageSize:20,search:'OH-OPP-2026-0001'}})).status,200);count++;
+assert.equal((await request('import_bundle',{...analyst,body:{bundle:[{path:'test'}]}})).status,400);count++;
+const bundle={opportunities:[],countries:[],sources:[],organizations:[],intel:[],presence:[]};
+assert.equal((await request('import_bundle',{...analyst,body:{bundle,dryRun:false}})).status,400);count++;
+allowRpc=true;
+const preview=await request('import_bundle',{...analyst,body:{bundle,dryRun:true}});
+assert.equal(preview.status,200);assert.equal(rpcCalls.at(-1).name,'om_import_delta');assert.equal(rpcCalls.at(-1).args.p_commit,false);count++;
+const applied=await request('import_bundle',{...analyst,body:{bundle,dryRun:false,snapshot:preview.body.snapshot}});
+assert.equal(applied.status,200);assert.equal(rpcCalls.at(-1).args.p_commit,true);assert.equal(rpcCalls.at(-1).args.p_snapshot,'a'.repeat(64));count++;
 console.log(`${count} OceanHub backend validation and authorization checks passed.`);

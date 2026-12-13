@@ -30,7 +30,8 @@ import {
   getCountryDossier,
   getOpportunityDetail
 } from './aggregate';
-import { countActiveFilters, defaultFilters, filterRecords, type FilterLookup } from './filters';
+import { countActiveFilters, defaultFilters, filterRecords, UNKNOWN_REGION, withinDeadline, type FilterLookup } from './filters';
+import { showReport } from './report';
 import type { OpportunityMapRepository } from './repository';
 import { createStaticRepository } from './staticRepository';
 import { createSupabaseRepository } from './supabaseRepository';
@@ -143,6 +144,9 @@ type DataMode = 'static' | 'supabase' | 'local';
 let dataMode: DataMode = 'static';
 let liveMode = false;
 let previewMode = false;
+let reporting = false;
+let restoreReport: (() => void) | null = null;
+let asOf = new Date();
 
 function dataModeLabel(): string {
   if (dataMode === 'supabase') return ui.dataModeSupabase;
@@ -153,7 +157,7 @@ function dataModeLabel(): string {
 function resolveDataMode(): DataMode {
   const value = new URLSearchParams(window.location.search).get('data');
   if (value === 'supabase' || value === 'local' || value === 'static') return value;
-  return import.meta.env.PUBLIC_OM_DATA_SOURCE === 'supabase' ? 'supabase' : 'static';
+  return getOceanHubAccountState().user || import.meta.env.PUBLIC_OM_DATA_SOURCE === 'supabase' ? 'supabase' : 'static';
 }
 
 function renderDataMode(shell: HTMLElement): void {
@@ -290,6 +294,7 @@ function toggleIn<T>(list: T[], value: T): T[] {
 
 function cloneFilters(source: FilterState): FilterState {
   return {
+    ...source,
     categories: [...source.categories],
     lifecycles: [...source.lifecycles],
     sizes: [...source.sizes],
@@ -302,6 +307,7 @@ function cloneFilters(source: FilterState): FilterState {
 function normalizeFilters(input?: Partial<FilterState> | null): FilterState {
   if (!input) return cloneFilters(defaultFilters);
   return {
+    ...input,
     categories: Array.isArray(input.categories) ? [...input.categories] : [...defaultFilters.categories],
     lifecycles: Array.isArray(input.lifecycles) ? [...input.lifecycles] : [...defaultFilters.lifecycles],
     sizes: Array.isArray(input.sizes) ? [...input.sizes] : [...defaultFilters.sizes],
@@ -391,6 +397,7 @@ function currentViewState(): MapViewState {
 }
 
 function writeUrlNow(push = false): void {
+  if (reporting) return;
   if (restoring || initializing) return;
   try {
     const params = new URLSearchParams(writeViewState(currentViewState()));
@@ -418,6 +425,7 @@ function writeUrlNow(push = false): void {
 }
 
 function scheduleUrlWrite(push = false): void {
+  if (reporting) return;
   if (restoring || initializing) return;
   if (push) pendingPush = true;
   window.clearTimeout(urlTimer);
@@ -435,6 +443,7 @@ function bindHistory(): void {
     void (async () => {
       const view = safeReadViewState();
       restoring = true;
+      exitReport();
       try {
         filters = normalizeFilters(view.filters);
         layers = normalizeLayers(view.layers);
@@ -462,7 +471,9 @@ function bindHistory(): void {
 
 function applyFilters(writeUrl = true): void {
   if (!dataset) return;
-  filtered = filterRecords(allRecords, filters, new Date(), searchLookup);
+  asOf = new Date();
+  filtered = filterRecords(allRecords, filters, asOf, searchLookup);
+  el<HTMLButtonElement>('om-report-open').disabled = previewMode || filtered.length === 0 || !map;
   stats = computeStats(filtered);
   countryAggregates = aggregateCountries(dataset, filtered);
   listLimit = LIST_PAGE_SIZE;
@@ -486,6 +497,7 @@ function renderStats(): void {
 }
 
 function statusMarkup(record: MapIndexRecord): string {
+  if (withinDeadline(record, 'overdue', asOf)) return '<span class="om-status" style="color:var(--theme-amber,#e3952a)">已到期 · 待核实</span>';
   const color = LIFECYCLE_COLORS[record.displayStatus] ?? LIFECYCLE_COLORS.identified;
   return `<span class="om-status" style="color:${color}">${escapeHtml(LIFECYCLE_LABELS_ZH[record.displayStatus])}</span>`;
 }
@@ -642,6 +654,10 @@ function syncFilterControls(): void {
       setPressed(button, Boolean(value && filters.confidence.includes(value)));
     });
 
+  el<HTMLSelectElement>('om-filter-region').value = filters.region ?? '';
+  el<HTMLSelectElement>('om-filter-pipeline').value = filters.pipeline ?? 'all';
+  el<HTMLSelectElement>('om-filter-kind').value = filters.recordType ?? '';
+  el<HTMLSelectElement>('om-filter-due').value = filters.deadline ?? '';
   const countrySelect = el<HTMLSelectElement>('om-filter-country');
   const countryValue = filters.countries[0] ?? '';
   if (countrySelect.value !== countryValue) countrySelect.value = countryValue;
@@ -1240,10 +1256,17 @@ function setLayerVisible(layerId: string, visible: boolean): void {
 }
 
 function applyLayerVisibility(): void {
-  setLayerVisible(COUNTRY_FILL_STAGE_LAYER, layers.countryFill === 'stage');
-  setLayerVisible(COUNTRY_FILL_DENSITY_LAYER, layers.countryFill === 'density');
-  for (const layerId of OPPORTUNITY_LAYER_IDS) setLayerVisible(layerId, layers.opportunities);
-  for (const layerId of BUBBLE_LAYER_IDS) setLayerVisible(layerId, layers.countryBubbles);
+  if (map?.getLayer(COUNTRY_HIT_LAYER)) {
+    const light = currentTheme === 'light';
+    map.setPaintProperty(COUNTRY_HIT_LAYER, 'fill-color', reporting
+      ? (light ? '#cadbea' : '#1d3650') : (light ? '#0f172a' : '#f8fafc'));
+    map.setPaintProperty(COUNTRY_HIT_LAYER, 'fill-opacity', reporting ? 0.88 : 0.01);
+  }
+  setLayerVisible(COUNTRY_FILL_STAGE_LAYER, !reporting && layers.countryFill === 'stage');
+  setLayerVisible(COUNTRY_FILL_DENSITY_LAYER, reporting || layers.countryFill === 'density');
+  setLayerVisible(COUNTRY_SELECTED_LAYER, !reporting);
+  for (const layerId of OPPORTUNITY_LAYER_IDS) setLayerVisible(layerId, !reporting && layers.opportunities);
+  for (const layerId of BUBBLE_LAYER_IDS) setLayerVisible(layerId, !reporting && layers.countryBubbles);
   syncLegendMode();
 }
 
@@ -1533,6 +1556,7 @@ function createMap(shell: HTMLElement, center: [number, number], zoom: number): 
     return;
   }
 
+  el<HTMLButtonElement>('om-report-open').disabled = previewMode || filtered.length === 0;
   map.addControl(new NavigationControl({ showCompass: false, showZoom: true, visualizePitch: false }), 'top-right');
   map.addControl(new ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-left');
   map.addControl(
@@ -1595,9 +1619,47 @@ function setRail(open: boolean): void {
   rail.inert = hiddenOnMobile;
 }
 
+function enterReport() {
+  if (!map || reporting || previewMode) return;
+  window.clearTimeout(searchTimer);
+  filters.query = el<HTMLInputElement>('om-search').value;
+  applyFilters(false);
+  if (!filtered.length) return;
+  window.clearTimeout(urlTimer);
+  writeUrlNow(pendingPush);
+  pendingPush = false;
+  clearCountryHover();
+  hideTooltip();
+  reporting = true;
+  applyLayerVisibility();
+  installBusinessLayers();
+  const mode = !liveMode ? '样例数据 · 非真实招标'
+    : filtered.some(item => item.visibility !== 'public') ? '内部资料 · 请勿外传' : '公开数据';
+  restoreReport = showReport({ map, records: filtered, countries: countryByCode, stats,
+    aggregates: countryAggregates, filters, mode, now: asOf });
+}
+
+function exitReport() {
+  if (!reporting) return;
+  restoreReport?.();
+  restoreReport = null;
+  reporting = false;
+  applyLayerVisibility();
+  installBusinessLayers();
+}
+
 function bindControls(): void {
   if (controlsBound) return;
   controlsBound = true;
+  el('om-report-open').addEventListener('click', enterReport);
+  el('om-report-close').addEventListener('click', exitReport);
+  for (const [id, field] of [['region','region'], ['kind','recordType'], ['pipeline','pipeline'], ['due','deadline']] as const) {
+    const select = el<HTMLSelectElement>('om-filter-' + id);
+    select.addEventListener('change', () => {
+      filters = { ...filters, [field]: select.value || undefined };
+      applyFilters();
+    });
+  }
 
   const search = el<HTMLInputElement>('om-search');
   search.addEventListener('input', () => {
@@ -1654,7 +1716,7 @@ function bindControls(): void {
   });
 
   el<HTMLButtonElement>('om-clear-filters').addEventListener('click', () => {
-    filters = cloneFilters(defaultFilters);
+    filters = { ...cloneFilters(defaultFilters), pipeline: 'all' };
     el<HTMLInputElement>('om-search').value = '';
     applyFilters();
   });
@@ -1753,6 +1815,11 @@ function bindControls(): void {
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
+    if (reporting) {
+      exitReport();
+      event.preventDefault();
+      return;
+    }
     if (isPanelOpen('om-opportunity-panel')) {
       closeOpportunity();
       event.preventDefault();
@@ -1796,6 +1863,10 @@ async function copyCurrentLink(button: HTMLButtonElement): Promise<void> {
 
 function populateCountrySelect(): void {
   if (!dataset) return;
+  const regions = new Set(dataset.countries.map(c => c.region?.trim() || UNKNOWN_REGION));
+  const region = el<HTMLSelectElement>('om-filter-region');
+  region.replaceChildren(new Option('全球', ''), ...[...regions].sort((a,b) => a.localeCompare(b, 'zh-CN')).map(r => new Option(r, r)));
+  if (filters.region && !regions.has(filters.region)) filters.region = undefined;
   const select = el<HTMLSelectElement>('om-filter-country');
   const previous = select.value;
   const countries = [...dataset.countries].sort((a, b) => a.nameZh.localeCompare(b.nameZh, 'zh-CN'));
@@ -1818,6 +1889,7 @@ function indexLoadedDataset(): void {
   countryByCode = new Map(dataset.countries.map(country => [country.countryCode, country] as const));
   detailByRef = new Map(dataset.opportunities.map(opportunity => [opportunity.publicRef, opportunity] as const));
   searchLookup = {
+    regionByCode: new Map(dataset.countries.map(c => [c.countryCode, c.region])),
     clientNameByRef: new Map(dataset.opportunities.map(opportunity => [opportunity.publicRef, opportunity.clientName ?? ''] as const)),
     countryNameByCode: new Map(dataset.countries.map(country => [country.countryCode, `${country.nameZh} ${country.nameEn}`] as const))
   };
@@ -1846,7 +1918,7 @@ function installBusinessLayers(): void {
     if (!map.getSource(source)) map.addSource(source, { type: 'geojson', data: businessFeatureCollection(features, layer) });
     for (const specification of businessMapLayers(layer)) {
       if (!map.getLayer(specification.id)) map.addLayer(specification);
-      map.setLayoutProperty(specification.id, 'visibility', businessEnabled.get(layer.layerId) ? 'visible' : 'none');
+      map.setLayoutProperty(specification.id, 'visibility', !reporting && businessEnabled.get(layer.layerId) ? 'visible' : 'none');
     }
   }
 }
@@ -1893,6 +1965,7 @@ async function refreshBusinessLayers(): Promise<void> {
 }
 
 function clearLiveData(): void {
+  exitReport();
   liveGeneration++;
   countryRequestToken++; opportunityRequestToken++;
   closeCountry({ silent: true, restoreFocus: false });
@@ -1991,6 +2064,7 @@ async function boot(shell: HTMLElement): Promise<void> {
   renderDataMode(shell);
 
   if (liveMode) {
+    if (!view.filters && getOceanHubAccountState().user && !view.selectedOpportunity) filters.pipeline = 'active';
     const generation = ++liveGeneration;
     const bootUserId = getOceanHubAccountState().user?.id ?? null;
     activeUserId = bootUserId;
@@ -2031,22 +2105,7 @@ async function boot(shell: HTMLElement): Promise<void> {
       ? `内部预览 · ${allRecords.length} 条`
       : '内部预览 · 暂无机会';
   }
-  countryByCode = new Map(dataset.countries.map((country) => [country.countryCode, country] as const));
-  detailByRef = new Map(
-    dataset.opportunities.map((opportunity) => [opportunity.publicRef, opportunity] as const)
-  );
-  searchLookup = {
-    // The live index carries no client names, so name search degrades to the
-    // index fields only (documented in the data contract). Country names still
-    // resolve from the profile cache.
-    clientNameByRef: new Map(
-      dataset.opportunities.map((opportunity) => [opportunity.publicRef, opportunity.clientName ?? ''] as const)
-    ),
-    countryNameByCode: new Map(
-      dataset.countries.map((country) => [country.countryCode, `${country.nameZh} ${country.nameEn}`] as const)
-    )
-  };
-  countryFeatures = buildBaseCountryFeatures(dataset);
+  indexLoadedDataset();
   currentTheme = resolveTheme();
 
   populateCountrySelect();
@@ -2102,7 +2161,14 @@ export async function initOpportunityMap(): Promise<void> {
   if (!accountSubscribed) {
     accountSubscribed = true;
     subscribeOceanHubAccount(state => {
-      if (!liveMode) return;
+      if (!liveMode) {
+        const url = new URL(location.href);
+        if (state.user && !url.searchParams.has('data') && dataMode === 'static') {
+          url.searchParams.set('data', 'supabase');
+          location.replace(url);
+        }
+        return;
+      }
       if ((state.user?.id ?? null) !== activeUserId) {
         // Installed before asynchronous boot, so even initial/deep-link reads
         // cannot retain private content after a logout or account switch.
