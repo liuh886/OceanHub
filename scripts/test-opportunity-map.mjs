@@ -373,7 +373,7 @@ async function main(page) {
   );
 
   await fillSelect.selectOption('density');
-  await page.waitForTimeout(SETTLE_MS);
+  await page.waitForURL(url => url.searchParams.get('fill') === 'density', { timeout: 5000 });
   assert(
     (await fillSelect.inputValue()) === 'density',
     'Country fill select did not switch to density.'
@@ -384,7 +384,7 @@ async function main(page) {
   );
 
   await fillSelect.selectOption('stage');
-  await page.waitForTimeout(SETTLE_MS);
+  await page.waitForURL(url => !url.searchParams.has('fill'), { timeout: 5000 });
   assert((await fillSelect.inputValue()) === 'stage', 'Country fill select did not return to stage.');
   assert(
     !new URL(page.url()).searchParams.has('fill'),
@@ -577,8 +577,10 @@ async function testLiveMode(context) {
   const fixedIndex = [
     { ...index, deadline_at: '2026-12-19T00:00:00Z' },
     { ...index, opportunity_id: 'b', public_ref:'OH-OPP-2026-0202', lifecycle:'identified', record_type:'lead' },
-    { ...index, opportunity_id: 'c', public_ref:'OH-OPP-2026-0203', lat:null, lon:null, location_confidence:'country', deadline_at:'2027-01-01T08:00:00+08:00' },
-    { ...index, opportunity_id: 'd', public_ref:'OH-OPP-2026-0204', lifecycle:'closed' }
+    { ...index, opportunity_id: 'c', public_ref:'OH-OPP-2026-0203', lifecycle:'bidding', lat:null, lon:null, location_confidence:'country', deadline_at:'2027-01-01T08:00:00+08:00' },
+    { ...index, opportunity_id: 'd', public_ref:'OH-OPP-2026-0204', lifecycle:'closed' },
+    { ...index, opportunity_id: 'e', public_ref:'OH-OPP-2026-0205', lifecycle:'submitted', business_category:'wind' },
+    { ...index, opportunity_id: 'f', public_ref:'OH-OPP-2026-0206', lifecycle:'watch', business_category:'ccus' }
   ];
   function rowsFor(table) {
     if (scenario === 'report') {
@@ -804,34 +806,56 @@ async function testLiveMode(context) {
     await live.clock.setFixedTime(new Date('2026-12-12T00:00:00Z'));
     const reportUrl = new URL(liveUrl.href);
     reportUrl.searchParams.set('pipeline','active');
-    const checkReport = async (soon, month, overdue = 0) => {
-      await live.goto(reportUrl.href, { waitUntil: 'domcontentloaded' });
-      await waitForReady(live);
-      assert(await filteredCount(live) === 3, 'Active family or ID deduplication failed.');
+    const openReport = async (count, fields, early, bidding, submitted) => {
+      assert(await filteredCount(live) === count, 'Pipeline filter or ID deduplication failed.');
       await live.locator('#om-report-open').click();
-      for (const [key, expected] of Object.entries({count:3, soon, month, unknown:1, overdue})) {
+      for (const [key, expected] of Object.entries({count, countries:1, 'fields-count':fields, early, bidding, submitted})) {
         await assertStatMatches(live, '#om-report-' + key, expected, 'fixed ' + key);
       }
       assert((await statText(live,'#om-report-regions')).includes('区域待确认'), 'Missing regions must remain counted.');
+    };
+    const checkReport = async (soon, month, overdue = 0) => {
+      await live.goto(reportUrl.href, { waitUntil: 'domcontentloaded' });
+      await waitForReady(live);
+      await openReport(5, 3, 2, 2, 1);
+      const deadlines = await statText(live, '#om-report-deadlines');
+      assert(deadlines.includes(`14 天内截止 ${soon}`) && deadlines.includes(`30 天内截止 ${month}`)
+        && deadlines.includes(`已到期待核实 ${overdue}`), `Deadline summary mismatch: ${deadlines}`);
       await live.locator('#om-report-close').click();
     };
     await checkReport(1, 2);
     fixedIndex[0].deadline_at = '2027-01-16T00:00:00Z';
     await checkReport(0, 1);
+    await live.locator('#om-filter-due').selectOption('14');
+    assert(await filteredCount(live) === 0, 'Extended opportunity still closing in 14 days.');
     await live.locator('#om-filter-due').selectOption('30');
     assert(await filteredCount(live) === 1, '30-day filter mismatch.');
     await live.locator('#om-filter-due').selectOption('90');
     assert(await filteredCount(live) === 2, '90-day filter mismatch.');
     await live.locator('#om-filter-due').selectOption('unknown');
+    assert(await filteredCount(live) === 3, 'Unknown deadline filter mismatch.');
     await live.locator('#om-filter-kind').selectOption('lead');
     assert(await filteredCount(live) === 1, 'Lead with unknown deadline missing.');
     await live.locator('#om-clear-filters').click();
+    await openReport(6, 3, 2, 2, 1);
+    assert((await statText(live, '#om-report-deadlines')).includes('历史项目 1'), 'Mixed report omitted historical count.');
+    await live.locator('#om-report-close').click();
     await live.locator('#om-filter-pipeline').selectOption('history');
-    assert(await filteredCount(live) === 1, 'Historical record missing.');
+    await openReport(1, 1, 0, 1, 0);
+    assert((await statText(live, '#om-report-bidding-label')).includes('关闭'), 'History report retained active labels.');
+    await live.locator('#om-report-close').click();
     fixedIndex[0].deadline_at = '2026-12-26T08:00:00+08:00';
     await checkReport(1, 2);
     fixedIndex[0].deadline_at = '2026-12-12T00:00:00Z';
     await checkReport(0, 1, 1);
+    await live.locator('#om-filter-due').selectOption('overdue');
+    assert(await filteredCount(live) === 1, 'Overdue filter must include exact cutoff.');
+    fixedIndex[0].deadline_at = fixedIndex[2].deadline_at = null;
+    await live.goto(reportUrl.href, { waitUntil: 'domcontentloaded' });
+    await waitForReady(live);
+    await openReport(5, 3, 2, 2, 1);
+    assert((await statText(live, '#om-report-deadlines')).includes('截止日期待确认'), 'Unknown tender deadlines should not read as zero.');
+    await live.locator('#om-report-close').click();
     console.log('[report] camera, region, mobile layout, fixed-time filters, duplicate and extension checks passed');
 
     // Failure: explicit error badge, no seed fallback.

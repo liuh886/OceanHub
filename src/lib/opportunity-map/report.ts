@@ -1,21 +1,13 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { CATEGORY_LABELS_ZH, LIFECYCLE_LABELS_ZH, LOCATION_CONFIDENCE_LABELS_ZH } from './constants';
 import { PIPELINE_LABELS, RECORD_LABELS, UNKNOWN_REGION, WINDOW_LABELS, withinDeadline } from './filters';
+import { rankLabels, summarizeStages } from './report-metrics';
 import type { CountryAggregate, CountryProfile, FilterState, MapIndexRecord, MapStats } from './types';
 
 const node = (id: string) => document.getElementById('om-report-' + id)!;
 
 function rank(target: string, rows: MapIndexRecord[], key: (row: MapIndexRecord) => string) {
-  const values = new Map<string, number>();
-  for (const row of rows) {
-    const label = key(row);
-    values.set(label, (values.get(label) ?? 0) + 1);
-  }
-  const ordered = [...values].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
-  if (ordered.length > 5) {
-    const rest = ordered.splice(4);
-    ordered.push(['其余 ' + rest.length + ' 项', rest.reduce((sum, [, count]) => sum + count, 0)]);
-  }
+  const ordered = rankLabels(rows.map(key));
   const max = Math.max(...ordered.map(([, count]) => count));
   node(target).replaceChildren(...ordered.map(([label, count]) => {
     const li = document.createElement('li');
@@ -54,6 +46,23 @@ export function showReport({ map, records, stats, countries, aggregates, filters
     ...filters.sizes, ...filters.confidence.map(key => LOCATION_CONFIDENCE_LABELS_ZH[key]),
     filters.query && '已应用关键词筛选'
   ];
+  const stages = summarizeStages(records);
+  const historical = stages.awarded + stages.closed + stages.cancelled;
+  const historyOnly = filters.pipeline === 'history' || (historical > 0 && historical === records.length);
+  const notes: string[] = [];
+  if (records.length === 0) notes.push('当前筛选暂无机会');
+  if (historical && !historyOnly) notes.push('总数含历史项目 ' + historical + ' 项');
+  if (stages.bidding) {
+    const open = records.filter(row => row.lifecycle === 'tender' || row.lifecycle === 'bidding');
+    if (open.every(row => withinDeadline(row, 'unknown', now))) notes.push('招投标截止日期待确认');
+    else {
+      notes.push('14 天内截止 ' + stats.closingSoonCount,
+        '30 天内截止 ' + open.filter(row => withinDeadline(row, '30', now)).length,
+        '已到期待核实 ' + open.filter(row => withinDeadline(row, 'overdue', now)).length);
+      const unknown = open.filter(row => withinDeadline(row, 'unknown', now)).length;
+      if (unknown) notes.push('截止待确认 ' + unknown);
+    }
+  }
   const info = {
     title: (filters.region || '全球') + '海洋业务机会',
     scope: scope.filter(Boolean).join('  ·  '),
@@ -61,10 +70,15 @@ export function showReport({ map, records, stats, countries, aggregates, filters
     time: new Intl.DateTimeFormat('zh-CN', {
       year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', timeZoneName:'short'
     }).format(now),
-    count: stats.opportunityCount, countries: stats.countryCount, soon: stats.closingSoonCount,
-    month: records.filter(row => withinDeadline(row, '30', now)).length,
-    unknown: records.filter(row => withinDeadline(row, 'unknown', now)).length,
-    overdue: records.filter(row => withinDeadline(row, 'overdue', now)).length,
+    count: stats.opportunityCount, countries: stats.countryCount,
+    'fields-count': new Set(records.map(row => row.businessCategory)).size,
+    'early-label': historyOnly ? '已授标' : '前期接洽',
+    'bidding-label': historyOnly ? '已关闭' : '招投标中',
+    'submitted-label': historyOnly ? '已取消' : '已提交',
+    early: historyOnly ? stages.awarded : stages.early,
+    bidding: historyOnly ? stages.closed : stages.bidding,
+    submitted: historyOnly ? stages.cancelled : stages.submitted,
+    deadlines: notes.join(' · '),
     geography: filters.region ? '国家 / 地区' : '区域分布'
   };
   for (const [key, value] of Object.entries(info)) node(key).textContent = String(value);
@@ -105,7 +119,12 @@ export function showReport({ map, records, stats, countries, aggregates, filters
       const pin = document.createElement('span');
       pin.className = 'om-pin';
       if (marker.closingSoonCount) pin.dataset.soon = '';
-      pin.textContent = country(marker.countryCode) + '  ' + marker.opportunityCount;
+      if (marker.opportunityCount >= 2) pin.dataset.multiple = '';
+      const name = document.createElement('span');
+      name.textContent = country(marker.countryCode);
+      const count = document.createElement('b');
+      count.textContent = String(marker.opportunityCount);
+      pin.append(name, count);
       pins.appendChild(pin);
       return pin;
     });
