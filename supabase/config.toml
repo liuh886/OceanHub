@@ -1,0 +1,21 @@
+project_id = "OceanHub"
+
+# Public buyer/supplier endpoint; validates its own payloads and buyer tokens.
+[functions.oceanhub-intake]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/oceanhub-intake/index.ts"
+
+# Auth is enforced inside the handler with auth.getUser(token) AND an active
+# membership_admins row. Match the existing deployed custom-auth configuration.
+[functions.oceanhub-review]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/oceanhub-review/index.ts"
+
+# Every action verifies the user JWT, then its effective OceanHub role. The
+# platform check is skipped to support the existing custom JWT authentication.
+[functions.oceanhub-data]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/oceanhub-data/index.ts"

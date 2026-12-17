@@ -22,11 +22,9 @@ const payload = {
 
     <div id="review-login" class="mt-10 max-w-xl rounded-2xl border border-white/10 bg-white/[0.025] p-6 sm:p-8">
       <h2 class="text-xl font-black text-white">Reviewer sign in</h2>
-      <p class="mt-2 text-xs leading-relaxed text-slate-500">Use an existing Supabase account with an active <code>membership_admins</code> role.</p>
+      <p class="mt-2 text-xs leading-relaxed text-slate-500">Use your shared Hao Apps account. An active OceanHub reviewer authorization is required.</p>
       <div class="mt-6 space-y-4">
-        <div><label for="review-email" class="mb-2 block text-xs font-bold text-slate-200">Email</label><input id="review-email" type="email" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white focus:border-amber-300 focus:outline-none" /></div>
-        <div><label for="review-password" class="mb-2 block text-xs font-bold text-slate-200">Password</label><input id="review-password" type="password" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white focus:border-amber-300 focus:outline-none" /></div>
-        <button id="review-sign-in" type="button" class="rounded-xl bg-amber-300 px-5 py-3 text-xs font-black text-slate-950 disabled:opacity-50">Sign in</button>
+        <button id="review-sign-in" type="button" class="rounded-xl bg-amber-300 px-5 py-3 text-xs font-black text-slate-950 disabled:opacity-50">Open shared account</button>
         <p id="review-login-status" class="text-xs text-slate-500" aria-live="polite"></p>
       </div>
     </div>
@@ -45,6 +43,7 @@ const payload = {
 <script id="review-config" type="application/json" set:html={JSON.stringify(payload)}></script>
 
 <script>
+  import { getOceanHubAccessToken, getOceanHubClient, openOceanHubAccount, subscribeOceanHubAccount } from '../lib/account';
   interface Assertion {
     id: string;
     capability_id: string;
@@ -71,10 +70,11 @@ const payload = {
     oceanhub_capability_assertions: Assertion[];
   }
   interface QueueResult { reviewer?: { email?: string; role?: string }; responses?: SupplierResponse[]; error?: string }
-  interface AuthResult { access_token?: string; user?: { id: string; email?: string }; error_description?: string; msg?: string }
   interface Config { supabaseUrl: string; publishableKey: string; reviewUrl: string }
 
   const config = JSON.parse(document.getElementById('review-config')?.textContent ?? '{}') as Config;
+  // Remove the retired reviewer-only cache; authentication now belongs to Hao Account.
+  try { sessionStorage.removeItem('oceanhub-review-access-token'); } catch {}
   const login = document.getElementById('review-login');
   const app = document.getElementById('review-app');
   const loginStatus = document.getElementById('review-login-status');
@@ -84,16 +84,12 @@ const payload = {
   const signIn = document.getElementById('review-sign-in') as HTMLButtonElement | null;
   const refresh = document.getElementById('review-refresh') as HTMLButtonElement | null;
   const signOut = document.getElementById('review-sign-out') as HTMLButtonElement | null;
-  const email = document.getElementById('review-email') as HTMLInputElement | null;
-  const password = document.getElementById('review-password') as HTMLInputElement | null;
-  const tokenKey = 'oceanhub-review-access-token';
+  let queueGeneration = 0;
   const esc = (value: string) => value.replace(/[&<>'\"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '\"': '&quot;' })[character] ?? character);
   const fmt = (value: string | null | undefined) => value ? new Date(value).toLocaleString() : '—';
 
-  function token() { return sessionStorage.getItem(tokenKey) || ''; }
-
   async function reviewApi(body: Record<string, unknown>) {
-    const accessToken = token();
+    const accessToken = await getOceanHubAccessToken();
     if (!accessToken) throw new Error('Reviewer session is missing.');
     const response = await fetch(config.reviewUrl, {
       method: 'POST',
@@ -157,55 +153,48 @@ const payload = {
   }
 
   async function loadQueue() {
+    const generation = ++queueGeneration;
     if (queueStatus) queueStatus.textContent = 'Loading capability assertions…';
     try {
       const result = await reviewApi({ action: 'queue' }) as QueueResult;
+      if (generation !== queueGeneration) return;
       if (identity) identity.textContent = `${result.reviewer?.email || 'Reviewer'} · ${result.reviewer?.role || 'admin'}`;
       renderQueue(result.responses || []);
       if (queueStatus) queueStatus.textContent = `${result.responses?.length || 0} supplier response packet(s) in the review workspace.`;
       login?.classList.add('hidden');
       app?.classList.remove('hidden');
     } catch (error) {
-      sessionStorage.removeItem(tokenKey);
+      if (generation !== queueGeneration) return;
+      if (queue) queue.replaceChildren();
+      if (identity) identity.textContent = '';
       app?.classList.add('hidden');
       login?.classList.remove('hidden');
       if (loginStatus) loginStatus.textContent = error instanceof Error ? error.message : 'Reviewer session is not authorized.';
     }
   }
 
-  signIn?.addEventListener('click', async () => {
-    const reviewerEmail = email?.value.trim() || '';
-    const reviewerPassword = password?.value || '';
-    if (!reviewerEmail || !reviewerPassword) { if (loginStatus) loginStatus.textContent = 'Email and password are required.'; return; }
-    signIn.disabled = true;
-    if (loginStatus) loginStatus.textContent = 'Signing in…';
-    try {
-      const response = await fetch(`${config.supabaseUrl}/auth/v1/token?grant_type=password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'apikey': config.publishableKey },
-        body: JSON.stringify({ email: reviewerEmail, password: reviewerPassword })
-      });
-      const result = await response.json() as AuthResult;
-      if (!response.ok || !result.access_token) throw new Error(result.error_description || result.msg || 'Sign-in failed.');
-      sessionStorage.setItem(tokenKey, result.access_token);
-      if (password) password.value = '';
-      await loadQueue();
-    } catch (error) {
-      if (loginStatus) loginStatus.textContent = error instanceof Error ? error.message : 'Sign-in failed.';
-    } finally { signIn.disabled = false; }
-  });
+  signIn?.addEventListener('click', openOceanHubAccount);
 
   refresh?.addEventListener('click', loadQueue);
   signOut?.addEventListener('click', async () => {
-    const accessToken = token();
-    if (accessToken) {
-      await fetch(`${config.supabaseUrl}/auth/v1/logout`, { method: 'POST', headers: { 'apikey': config.publishableKey, 'Authorization': `Bearer ${accessToken}` } }).catch(() => undefined);
-    }
-    sessionStorage.removeItem(tokenKey);
+    const client = await getOceanHubClient();
+    const result = await client?.auth.signOut();
+    if (result?.error) { if (queueStatus) queueStatus.textContent = 'Sign-out failed. Try again.'; return; }
+    queueGeneration++;
+    if (queue) queue.replaceChildren();
+    if (identity) identity.textContent = '';
     app?.classList.add('hidden');
     login?.classList.remove('hidden');
     if (loginStatus) loginStatus.textContent = 'Signed out.';
   });
 
-  if (token()) loadQueue();
+  subscribeOceanHubAccount(() => {
+    queueGeneration++;
+    if (queue) queue.replaceChildren();
+    if (identity) identity.textContent = '';
+    app?.classList.add('hidden');
+    login?.classList.remove('hidden');
+    void loadQueue();
+  });
+  void loadQueue();
 </script>

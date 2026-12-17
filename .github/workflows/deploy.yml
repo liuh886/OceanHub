@@ -67,8 +67,10 @@ jobs:
           response_file="$(mktemp)"
           trap 'rm -f "$response_file"' EXIT
           for attempt in {1..60}; do
-            if curl -fsS -H 'Cache-Control: no-cache' -o "$response_file" "${PAGE_URL}?deployment=${DEPLOYED_SHA}" && grep -q 'OceanHub' "$response_file"; then
-              echo "Pages is serving the validated OceanHub artifact."
+            if curl -fsS -H 'Cache-Control: no-cache' -o "$response_file" "${PAGE_URL}build-info.json?deployment=${DEPLOYED_SHA}" && jq -e --arg revision "$DEPLOYED_SHA" '.application == "OceanHub" and .revision == $revision' "$response_file" > /dev/null; then
+              curl -fsS "${PAGE_URL}opportunity-map/" > /dev/null
+              curl -fsS "${PAGE_URL}manage/" > /dev/null
+              echo "Pages is serving the exact validated OceanHub revision with map and management routes."
               exit 0
             fi
             sleep 5

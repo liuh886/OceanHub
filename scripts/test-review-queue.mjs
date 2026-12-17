@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { mockSharedAccount } from './helpers/mock-shared-account.mjs';
 
 function normalizeBaseUrl(value) {
   const url = new URL(value);
@@ -21,16 +22,13 @@ const page = await browser.newPage();
 let started = false;
 let reviewed = false;
 let completedPayload = null;
-
-await page.route('**/auth/v1/token?grant_type=password', async (route) => {
-  const body = route.request().postDataJSON();
-  assert(body.email === 'liuh886@gmail.com', 'Reviewer sign-in did not preserve the entered email.');
-  await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'test-review-token', user: { id: 'admin-user', email: 'liuh886@gmail.com' } }) });
-});
+let currentToken = 'test-review-token';
+await mockSharedAccount(page);
+await page.route('**/auth/v1/token?grant_type=password', () => { throw new Error('Review must not own a separate password login.'); });
 
 await page.route('**/functions/v1/oceanhub-review', async (route) => {
   const request = route.request();
-  assert(request.headers().authorization === 'Bearer test-review-token', 'Review API request did not carry the authenticated reviewer JWT.');
+  assert(request.headers().authorization === `Bearer ${currentToken}`, 'Review API request did not carry the current shared reviewer JWT.');
   const body = request.postDataJSON();
 
   if (body.action === 'queue') {
@@ -110,9 +108,10 @@ await page.route('**/functions/v1/oceanhub-review', async (route) => {
 try {
   await page.goto(reviewUrl, { waitUntil: 'networkidle' });
   await page.getByRole('heading', { name: 'Review capability evidence, assertion by assertion.' }).waitFor();
-  await page.locator('#review-email').fill('liuh886@gmail.com');
-  await page.locator('#review-password').fill('test-password');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  assert(await page.locator('#review-password').count() === 0, 'Review retained its independent password form.');
+  await page.getByRole('button', { name: 'Open shared account' }).click();
+  assert(await page.evaluate(() => window.__mockOceanHubAccount.opened) === 1, 'Review sign-in did not open the shared account shell.');
+  await page.evaluate(() => window.__mockOceanHubAccount.setSession({ access_token: 'test-review-token', user: { id: 'admin-user', email: 'liuh886@gmail.com' } }));
 
   await page.getByText('liuh886@gmail.com · owner', { exact: true }).waitFor();
   await page.getByText('Reference project A — integrated storage characterization', { exact: true }).waitFor();
@@ -128,6 +127,8 @@ try {
   assert(started, 'Reviewer did not persist the under-review transition.');
 
   await reservoir.locator('.review-outcome').selectOption('partially-supported');
+  currentToken = 'refreshed-review-token';
+  await page.evaluate(() => { window.__mockOceanHubAccount.session.access_token = 'refreshed-review-token'; });
   await reservoir.locator('.review-note').fill('Strong storage characterization evidence; geographic scope needs clarification.');
   await reservoir.getByRole('button', { name: 'Complete review' }).click();
   await reservoir.getByRole('button', { name: 'Update review' }).waitFor();
@@ -140,6 +141,27 @@ try {
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('heading', { name: 'Reviewer sign in' }).waitFor();
   assert(await page.evaluate(() => sessionStorage.getItem('oceanhub-review-access-token')) === null, 'Reviewer JWT remained in session storage after sign-out.');
+  assert(await page.locator('[data-review-response]').count() === 0, 'Private review records remained in the DOM after shared sign-out.');
+
+  // A pending old-user request must never repopulate private content after logout.
+  let releaseQueue;
+  const queued = new Promise(resolve => { releaseQueue = resolve; });
+  await page.route('**/functions/v1/oceanhub-review', route => { releaseQueue(route); });
+  await page.evaluate(() => window.__mockOceanHubAccount.setSession({ access_token: 'old-session', user: { id: 'old-user' } }));
+  const delayedRoute = await queued;
+  await page.evaluate(() => window.__mockOceanHubAccount.setSession(null));
+  await delayedRoute.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+    reviewer: { email: 'old-user@example.com', role: 'owner' },
+    responses: [{ id: 'stale', organization: 'Stale confidential packet', not_claimed_capability_ids: [], oceanhub_capability_assertions: [] }]
+  }) });
+  await page.waitForTimeout(100);
+  assert(await page.locator('#review-app').isHidden(), 'An old session response reopened the private review workspace.');
+  assert(await page.locator('[data-review-response]').count() === 0, 'An old session response repopulated private review records.');
+
+  await page.route('**/functions/v1/oceanhub-review', route => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Reviewer session expired.' }) }));
+  await page.evaluate(() => window.__mockOceanHubAccount.setSession({ access_token: 'expired-session', user: { id: 'expired-user' } }));
+  await page.getByText('Reviewer session expired.', { exact: true }).waitFor();
+  assert(await page.locator('#review-app').isHidden(), 'Expired shared authentication left the private workspace open.');
 
   console.log(`OceanHub authenticated capability review queue contract passed against ${reviewUrl}`);
 } finally {
