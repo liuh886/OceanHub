@@ -5,6 +5,7 @@
     "**/*"
   ],
   "exclude": [
+    "public",
     "dist",
     "supabase/functions"
   ]

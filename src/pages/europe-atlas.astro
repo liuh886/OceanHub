@@ -1,0 +1,136 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const base = import.meta.env.BASE_URL;
+const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
+
+const maps = [
+  {
+    slug: 'geothermal',
+    badge: 'GEOTHERMAL · 地热资源',
+    title: '欧洲地热资源与项目分布',
+    subtitle: '地表热流密度、主要沉积盆地与深层地热项目',
+    description:
+      '以 IHFC 全球热流数据库的欧洲样点本地插值表面为底，叠加 Natural Earth 国界、示意沉积盆地、分类项目符号与引线标注。热流表面与项目点位均可独立开关。',
+    image: 'europe-atlas/geothermal.jpg',
+    tags: ['离线热流栅格', '分类符号点', '引线标注', '公开数据'],
+  },
+  {
+    slug: 'tz',
+    badge: 'TRANSITION ZONE · 浅滩海陆过渡带',
+    title: '欧洲 TZ 机会图 · 浅滩海陆过渡带',
+    subtitle: '0–5 m 极浅水带、TZ 项目区块与欧洲扩展候选区（示意）',
+    description:
+      '用 NOAA ETOPO1 1′ 水深生成离线水深栅格，并从水深像元提取 0–5 m 极浅滩涂带；叠加丹麦 TZ 项目区块与欧洲候选扩展区，支持图层开关，可直接缩小查看丹麦集群或放大到欧洲尺幅。',
+    image: 'europe-atlas/tz.jpg',
+    tags: ['ETOPO1 水深', '极浅水带多边形', '项目分类填充', '可缩放'],
+  },
+  {
+    slug: 'cee-ukraine',
+    badge: 'CEE & UKRAINE · 中东欧与乌克兰',
+    title: '中东欧与乌克兰油气勘探机会图',
+    subtitle: '盆地、主力油气田、地下储气库、3D 区块与主干输气走廊',
+    description:
+      '同一套图层配方组合自然地理底图、示意含油气盆地、主干管廊折线、分类点符号（油气田 / 储气库 / 3D 区块）与引线标注；图例内可直接开关每个专题图层。',
+    image: 'europe-atlas/cee-ukraine.jpg',
+    tags: ['面 / 线 / 点叠加', '分类图例开关', '示意几何', '报告 PNG 同源'],
+  },
+];
+---
+
+<Layout
+  title="欧洲能源图集 | Europe Atlas | OceanHub"
+  description="OceanHub 欧洲能源图集：可叠加的 Map Atlas 图层示范——欧洲地热资源与项目分布、欧洲 TZ 浅滩海陆过渡带、中东欧与乌克兰油气勘探机会图。"
+  lang="zh-CN"
+>
+  <section class="py-20 md:py-28">
+    <div class="max-w-[1600px] mx-auto px-6 sm:px-8 md:px-12">
+      <div class="max-w-4xl mb-14 reveal">
+        <div class="hud-badge mb-4">
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i> EUROPE ATLAS · 可叠加图层
+        </div>
+        <h1 class="heading-section text-white">三张欧洲专题地图，<br class="hidden sm:block" />一套可复用的图层方法</h1>
+        <p class="text-lg md:text-xl text-slate-300 font-light leading-relaxed mt-6">
+          每张图都由一份声明式 <code class="text-cyan-300 font-mono text-sm">map.spec.json</code> 驱动：本地栅格、多边形、线、分类符号点与引线标注按顺序叠加，
+          每个专题图层可独立开关；网页与 1920×1080 报告 PNG 来自同一份构建结果，离线运行、不请求外部瓦片。
+        </p>
+        <div class="flex flex-wrap gap-3 mt-8">
+          <a href={url('opportunity-map/')} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/50 hover:text-white">
+            <i class="fa-solid fa-globe" aria-hidden="true"></i> 返回机会地图
+          </a>
+          <a href={url('')} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/50 hover:text-white">
+            <i class="fa-solid fa-house" aria-hidden="true"></i> OceanHub 首页
+          </a>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {maps.map((map, index) => (
+          <article class="glass-card flex flex-col overflow-hidden reveal" style={`transition-delay: ${index * 90}ms;`}>
+            <a href={url(`europe-atlas/${map.slug}/`)} class="group block relative aspect-[16/9] overflow-hidden border-b border-white/10 bg-slate-900" aria-label={`打开交互地图：${map.title}`}>
+              <img
+                src={url(map.image)}
+                alt={`${map.title}预览`}
+                width="1200"
+                height="675"
+                loading={index === 0 ? 'eager' : 'lazy'}
+                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+              <span class="absolute left-3 top-3 rounded border border-cyan-300/30 bg-slate-950/70 px-2.5 py-1 text-[10px] font-mono font-bold tracking-[0.14em] text-cyan-200 backdrop-blur">
+                {map.badge}
+              </span>
+            </a>
+            <div class="flex flex-1 flex-col gap-4 p-6 md:p-7">
+              <div>
+                <h2 class="text-2xl font-black leading-tight text-white font-display">{map.title}</h2>
+                <p class="mt-2 text-xs font-mono tracking-wide text-cyan-300">{map.subtitle}</p>
+              </div>
+              <p class="text-sm leading-relaxed text-slate-300 font-light">{map.description}</p>
+              <ul class="flex flex-wrap gap-2 mt-auto pt-2" aria-label="图层与数据特点">
+                {map.tags.map((tag) => (
+                  <li class="evidence-chip">{tag}</li>
+                ))}
+              </ul>
+              <div class="flex flex-wrap items-center gap-3 pt-4 border-t border-white/10">
+                <a href={url(`europe-atlas/${map.slug}/`)} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-cyan-300/40 bg-cyan-300 px-4 text-sm font-bold text-slate-950 transition hover:bg-cyan-200">
+                  打开交互地图 <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+                </a>
+                <a href={url(map.image)} target="_blank" rel="noopener" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 px-3 text-xs font-mono text-slate-300 transition hover:border-white/30 hover:text-white">
+                  查看 1920×1080 导出图
+                </a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div class="glass-card mt-10 p-6 md:p-8 reveal">
+        <div class="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8">
+          <div>
+            <h2 class="text-xl md:text-2xl font-black text-white font-display">怎么复用这些图层</h2>
+            <p class="mt-3 text-sm md:text-base leading-relaxed text-slate-300 font-light">
+              这三张图使用同一套 Map Atlas 配方：<code class="text-cyan-300 font-mono text-xs">raster</code>（本地地理配准栅格）、
+              <code class="text-cyan-300 font-mono text-xs">polygons</code>（分类填充 / 描边 / 虚线）、
+              <code class="text-cyan-300 font-mono text-xs">lines</code>（管廊 / 经纬网）、
+              <code class="text-cyan-300 font-mono text-xs">symbols</code>（圆 / 方 / 三角 / 菱形 / 环分类符号点）、
+              <code class="text-cyan-300 font-mono text-xs">labels</code>（普通标签与引线标注框），以及原有的
+              <code class="text-cyan-300 font-mono text-xs">choropleth</code> 与 <code class="text-cyan-300 font-mono text-xs">bubble-cluster</code>。
+              以后新增区域或主题，只需准备数据并写一份规格，按绘制顺序叠加图层并设置 <code class="text-cyan-300 font-mono text-xs">toggleable</code>，不需要改引擎代码。
+            </p>
+          </div>
+          <div class="text-xs leading-relaxed text-slate-400 font-light">
+            <h3 class="text-sm font-bold text-slate-200 mb-2">数据来源与使用边界</h3>
+            <p>
+              地形与水深：NOAA ETOPO1（公共领域）；国界：Natural Earth 1:50m（公共领域）；热流样点：IHFC Global Heat Flow Database R2024（CC BY 4.0，本地 IDW 插值示意）；
+              盆地、项目区块、管廊与点位为公开资料整理的简化示意几何，<strong class="text-slate-300 font-semibold">不是官方许可边界、资产坐标、工程路由或投资依据</strong>。
+              所有地图仅在浏览器本地渲染，不依赖商业底图密钥或外部瓦片服务。
+            </p>
+            <p class="mt-3">
+              交互提示：地图右下 / 左下角的图例带复选框，可开关专题图层；悬停符号与多边形可查看属性；支持拖动与滚轮缩放。
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
