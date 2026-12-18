@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap } from 'maplibre-gl';
+import type { AtlasMapComponent } from './atlas-map-component.js';
 import { CATEGORY_LABELS_ZH, LIFECYCLE_LABELS_ZH, LOCATION_CONFIDENCE_LABELS_ZH } from './constants';
 import { PIPELINE_LABELS, RECORD_LABELS, UNKNOWN_REGION, WINDOW_LABELS, withinDeadline } from './filters';
 import { rankLabels, summarizeStages } from './report-metrics';
@@ -23,7 +23,7 @@ function rank(target: string, rows: MapIndexRecord[], key: (row: MapIndexRecord)
 }
 
 interface ReportInput {
-  map: MapLibreMap;
+  map: AtlasMapComponent;
   records: MapIndexRecord[];
   stats: MapStats;
   countries: Map<string, CountryProfile>;

@@ -25,7 +25,9 @@
     "test:oceanhub-data-ui": "node scripts/test-oceanhub-data-ui.mjs",
     "preview:bundle": "node scripts/serve-private-opportunity-bundle.mjs",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "report:atlas": "node scripts/opportunity-atlas-report.mjs",
+    "test:opportunity-atlas-report": "node --test scripts/test-opportunity-atlas-report.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.6",

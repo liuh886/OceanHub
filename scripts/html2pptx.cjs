@@ -27,6 +27,7 @@
 
 const { chromium } = require('playwright');
 const path = require('path');
+const { fileURLToPath } = require('url');
 const sharp = require('sharp');
 
 const PT_PER_PX = 0.75;
@@ -117,12 +118,20 @@ function validateTextBoxPosition(slideData, bodyDimensions) {
   return errors;
 }
 
+
+function mediaPathFromSrc(src) {
+  if (!src || !src.startsWith('file://')) return src;
+  try {
+    return fileURLToPath(src);
+  } catch {
+    return src.replace(/^file:\/\//, '');
+  }
+}
+
 // Helper: Add background to slide
 async function addBackground(slideData, targetSlide, tmpDir) {
   if (slideData.background.type === 'image' && slideData.background.path) {
-    let imagePath = slideData.background.path.startsWith('file://')
-      ? slideData.background.path.replace('file://', '')
-      : slideData.background.path;
+    let imagePath = mediaPathFromSrc(slideData.background.path);
     targetSlide.background = { path: imagePath };
   } else if (slideData.background.type === 'color' && slideData.background.value) {
     targetSlide.background = { color: slideData.background.value };
@@ -133,7 +142,7 @@ async function addBackground(slideData, targetSlide, tmpDir) {
 function addElements(slideData, targetSlide, pres) {
   for (const el of slideData.elements) {
     if (el.type === 'image') {
-      let imagePath = el.src.startsWith('file://') ? el.src.replace('file://', '') : el.src;
+      let imagePath = mediaPathFromSrc(el.src);
       targetSlide.addImage({
         path: imagePath,
         x: el.position.x,
