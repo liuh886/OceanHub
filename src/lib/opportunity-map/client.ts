@@ -10,19 +10,12 @@
  * Data selection lives in WS1 modules (`aggregate`, `filters`, `staticRepository`,
  * `urlState`); this file only wires state to the map and DOM.
  */
-import {
-  AttributionControl,
-  Map as MapLibreMap,
-  NavigationControl,
-  ScaleControl,
-  setWorkerUrl,
-  type GeoJSONSource,
-  type MapGeoJSONFeature
-} from 'maplibre-gl';
+import type { GeoJSONSource, MapGeoJSONFeature } from 'maplibre-gl';
 // Vite emits the self-contained MapLibre worker as a standalone asset. Without
 // this explicit URL, pre-bundled dependencies resolve the worker next to the
 // optimized dep file and fail to load it.
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { createAtlasMap, type AtlasMapComponent } from './atlas-map-component.js';
 import { seedDataset } from '../../data/opportunity-map/seed';
 import {
   aggregateCountries,
@@ -65,7 +58,6 @@ import {
   getBasemapStyle,
   getFallbackStyle,
   MAP_ATTRIBUTION,
-  observeThemeChange,
   resolveTheme,
   type MapTheme
 } from './mapStyle';
@@ -122,7 +114,7 @@ interface MapQaHook {
   getFilteredCount: () => number;
   selectCountry: (countryCode: string) => void;
   selectOpportunity: (publicRef: string) => void;
-  getMap: () => MapLibreMap | null;
+  getMap: () => AtlasMapComponent | null;
 }
 
 declare global {
@@ -208,7 +200,7 @@ let countryByCode = new Map<string, CountryProfile>();
 let detailByRef = new Map<string, OpportunityDetail>();
 let searchLookup: FilterLookup = {};
 
-let map: MapLibreMap | null = null;
+let map: AtlasMapComponent | null = null;
 let currentTheme: MapTheme = 'dark';
 let selectedCountry: string | null = null;
 let selectedOpportunity: string | null = null;
@@ -217,13 +209,11 @@ let hoveredCountryId: string | number | null = null;
 let initializing = true;
 let restoring = false;
 let styleReady = false;
-let fallbackApplied = false;
 let controlsBound = false;
 let historyBound = false;
 let urlTimer: number | undefined;
 let searchTimer: number | undefined;
 let pendingPush = false;
-let disconnectTheme: (() => void) | null = null;
 const LIST_PAGE_SIZE = 120;
 let listLimit = LIST_PAGE_SIZE;
 
@@ -1172,7 +1162,7 @@ function flyToOpportunity(detail: OpportunityDetail): void {
 // Map assembly
 // ---------------------------------------------------------------------------
 
-function queryableLayers(instance: MapLibreMap): string[] {
+function queryableLayers(instance: AtlasMapComponent): string[] {
   return [
     ...businessCatalog.flatMap(layer => businessLayerIds(layer.layerId)),
     OPPORTUNITY_CLUSTER_LAYER,
@@ -1187,46 +1177,7 @@ function findLayerFeature(features: MapGeoJSONFeature[], layerId: string): MapGe
   return features.find((feature) => feature.layer?.id === layerId);
 }
 
-function installIcons(instance: MapLibreMap): void {
-  try {
-    for (const icon of createFamilyIconImages()) {
-      if (!instance.hasImage(icon.id)) {
-        instance.addImage(icon.id, icon.image, { sdf: true, pixelRatio: 1 });
-      }
-    }
-  } catch (error) {
-    console.warn('[opportunity-map] SDF icons could not be installed', error);
-  }
-}
-
-function installSourcesAndLayers(instance: MapLibreMap): void {
-  if (!instance.getSource(COUNTRY_SOURCE_ID)) {
-    instance.addSource(COUNTRY_SOURCE_ID, { type: 'geojson', data: EMPTY_FEATURE_COLLECTION });
-  }
-  if (!instance.getSource(OPPORTUNITY_SOURCE_ID)) {
-    instance.addSource(OPPORTUNITY_SOURCE_ID, {
-      type: 'geojson',
-      data: EMPTY_FEATURE_COLLECTION,
-      cluster: true,
-      clusterRadius: 48,
-      clusterMaxZoom: 6
-    });
-  }
-  if (!instance.getSource(BUBBLE_SOURCE_ID)) {
-    instance.addSource(BUBBLE_SOURCE_ID, { type: 'geojson', data: EMPTY_FEATURE_COLLECTION });
-  }
-
-  const allLayers = [
-    ...createCountryLayers(currentTheme),
-    ...createBubbleLayers(currentTheme),
-    ...createOpportunityLayers(currentTheme)
-  ];
-  for (const layer of allLayers) {
-    if (!instance.getLayer(layer.id)) instance.addLayer(layer);
-  }
-}
-
-function updateMapData(instance: MapLibreMap, aggregates: Map<string, CountryAggregate>): void {
+function updateMapData(instance: AtlasMapComponent, aggregates: Map<string, CountryAggregate>): void {
   if (!dataset) return;
 
   const countrySource = instance.getSource<GeoJSONSource>(COUNTRY_SOURCE_ID);
@@ -1286,13 +1237,10 @@ function applySelectionFilters(): void {
   }
 }
 
-function onStyleLoad(): void {
+function onStyleLoad(theme: MapTheme, info: { fallback: boolean }): void {
   if (!map) return;
   styleReady = true;
-  currentTheme = resolveTheme();
-
-  installIcons(map);
-  installSourcesAndLayers(map);
+  currentTheme = theme;
   installBusinessLayers();
 
   const aggregates = dataset ? aggregateCountries(dataset, filtered) : new Map<string, CountryAggregate>();
@@ -1301,17 +1249,10 @@ function onStyleLoad(): void {
 
   const shell = document.getElementById('opportunity-map');
   if (shell && shell.dataset.ready !== 'true') shell.dataset.ready = 'true';
-  setMapStatus(fallbackApplied ? DEGRADED_STATUS : `${dataModeLabel()} · ${ui.globeDisabled}`);
+  setMapStatus(info.fallback ? DEGRADED_STATUS : `${dataModeLabel()} · ${ui.globeDisabled}`);
 }
 
-function applyFallback(): void {
-  if (!map || styleReady || fallbackApplied) return;
-  fallbackApplied = true;
-  setMapStatus(DEGRADED_STATUS);
-  map.setStyle(getFallbackStyle(currentTheme));
-}
-
-function expandCluster(instance: MapLibreMap, feature: MapGeoJSONFeature): void {
+function expandCluster(instance: AtlasMapComponent, feature: MapGeoJSONFeature): void {
   const properties = feature.properties as QueryProperties | null;
   const clusterId = properties?.cluster_id;
   if (typeof clusterId !== 'number') return;
@@ -1531,78 +1472,71 @@ function fittedWorldZoom(shell: HTMLElement): number {
 
 function createMap(shell: HTMLElement, center: [number, number], zoom: number): void {
   currentTheme = resolveTheme();
-  const container = el<HTMLElement>('om-map');
-
   try {
-    setWorkerUrl(maplibreWorkerUrl);
-    map = new MapLibreMap({
-      container,
-      style: getBasemapStyle(currentTheme),
+    map = createAtlasMap({
+      container: el<HTMLElement>('om-map'),
       center,
       zoom,
       minZoom: 0,
       maxZoom: 16,
-      dragRotate: false,
-      pitchWithRotate: false,
-      touchPitch: false,
-      maxPitch: 0,
-      maplibreLogo: false,
-      attributionControl: false
+      workerUrl: maplibreWorkerUrl,
+      attribution: MAP_ATTRIBUTION,
+      ariaLabel: ui.mapAria,
+      resolveTheme,
+      styleForTheme: getBasemapStyle,
+      fallbackStyleForTheme: getFallbackStyle,
+      sources: [
+        { id: COUNTRY_SOURCE_ID, definition: { type: 'geojson', data: EMPTY_FEATURE_COLLECTION } },
+        {
+          id: OPPORTUNITY_SOURCE_ID,
+          definition: {
+            type: 'geojson',
+            data: EMPTY_FEATURE_COLLECTION,
+            cluster: true,
+            clusterRadius: 48,
+            clusterMaxZoom: 6
+          }
+        },
+        { id: BUBBLE_SOURCE_ID, definition: { type: 'geojson', data: EMPTY_FEATURE_COLLECTION } }
+      ],
+      images: () =>
+        createFamilyIconImages().map((icon) => ({
+          id: icon.id,
+          image: icon.image,
+          options: { sdf: true, pixelRatio: 1 }
+        })),
+      layersForTheme: (theme: MapTheme) => [
+        ...createCountryLayers(theme),
+        ...createBubbleLayers(theme),
+        ...createOpportunityLayers(theme)
+      ],
+      onStyleChangeStart: (theme) => {
+        currentTheme = theme;
+        styleReady = false;
+      },
+      onStyleLoad,
+      onFallback: () => setMapStatus(DEGRADED_STATUS),
+      onMoveEnd: () => scheduleUrlWrite(),
+      onClick: (point) => handleMapClick(point),
+      onMouseMove: (point) => handleMapHover(point),
+      onMouseLeave: () => {
+        clearCountryHover();
+        hideTooltip();
+        setCursor('');
+      },
+      onReadyTimeout: () => {
+        if (shell.dataset.ready !== 'true') {
+          shell.dataset.ready = 'true';
+          setMapStatus(DEGRADED_STATUS);
+        }
+      }
     });
+    el<HTMLButtonElement>('om-report-open').disabled = previewMode || filtered.length === 0;
   } catch (error) {
     console.error('[opportunity-map] map initialization failed', error);
     shell.dataset.ready = 'true';
     setMapStatus(ui.loadError);
-    return;
   }
-
-  el<HTMLButtonElement>('om-report-open').disabled = previewMode || filtered.length === 0;
-  map.addControl(new NavigationControl({ showCompass: false, showZoom: true, visualizePitch: false }), 'top-right');
-  map.addControl(new ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-left');
-  map.addControl(
-    new AttributionControl({ compact: true, customAttribution: MAP_ATTRIBUTION }),
-    'bottom-right'
-  );
-  map.touchZoomRotate.disableRotation();
-  map.dragRotate.disable();
-  map.keyboard.enable();
-  map.getCanvas().setAttribute('aria-label', ui.mapAria);
-
-  map.on('style.load', onStyleLoad);
-  map.on('error', () => {
-    if (!styleReady) applyFallback();
-  });
-  map.on('moveend', () => scheduleUrlWrite());
-  map.on('click', (event) => handleMapClick(event.point));
-  map.on('mousemove', (event) => handleMapHover(event.point));
-  map.getCanvas().addEventListener('mouseleave', () => {
-    clearCountryHover();
-    hideTooltip();
-    setCursor('');
-  });
-
-  window.setTimeout(() => {
-    if (!styleReady) applyFallback();
-  }, 4500);
-
-  // Graceful degradation: never leave the page stuck on the loading badge if
-  // WebGL or the style fetch fails in a way MapLibre cannot recover from.
-  window.setTimeout(() => {
-    if (shell.dataset.ready !== 'true') {
-      shell.dataset.ready = 'true';
-      setMapStatus(DEGRADED_STATUS);
-    }
-  }, 8000);
-
-  disconnectTheme = observeThemeChange((theme) => {
-    if (!map || theme === currentTheme) return;
-    currentTheme = theme;
-    styleReady = false;
-    // Give the network basemap another chance after a theme change; an
-    // offline environment will simply fall back again.
-    fallbackApplied = false;
-    map.setStyle(getBasemapStyle(theme));
-  });
 }
 
 // ---------------------------------------------------------------------------
@@ -2194,7 +2128,7 @@ export async function initOpportunityMap(): Promise<void> {
       el<HTMLElement>('om-data-badge').textContent = '内部预览 · 读取失败';
       el<HTMLElement>('om-data-notice').textContent = '本地 bundle 读取失败：请确认本地 bundle 服务已启动，且 URL 为 http://127.0.0.1:8787/opportunity-bundle.json。';
     }
-    disconnectTheme?.();
-    disconnectTheme = null;
+    map?.destroy();
+    map = null;
   }
 }
