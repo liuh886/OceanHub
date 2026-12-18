@@ -52,7 +52,7 @@ const maps = [
         <h1 class="heading-section text-white">三张欧洲专题地图，<br class="hidden sm:block" />一套可复用的图层方法</h1>
         <p class="text-lg md:text-xl text-slate-300 font-light leading-relaxed mt-6">
           每张图都由一份声明式 <code class="text-cyan-300 font-mono text-sm">map.spec.json</code> 驱动：本地栅格、多边形、线、分类符号点与引线标注按顺序叠加，
-          每个专题图层可独立开关；网页与 1920×1080 报告 PNG 来自同一份构建结果，离线运行、不请求外部瓦片。
+          每个专题图层可独立开关；标题卡内可一键切换 <strong class="text-cyan-200 font-semibold">中 / EN</strong>；网页与 1920×1080 报告 PNG 来自同一份构建结果，离线运行、不请求外部瓦片。
         </p>
         <div class="flex flex-wrap gap-3 mt-8">
           <a href={url('opportunity-map/')} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/50 hover:text-white">
@@ -115,7 +115,7 @@ const maps = [
               <code class="text-cyan-300 font-mono text-xs">symbols</code>（圆 / 方 / 三角 / 菱形 / 环分类符号点）、
               <code class="text-cyan-300 font-mono text-xs">labels</code>（普通标签与引线标注框），以及原有的
               <code class="text-cyan-300 font-mono text-xs">choropleth</code> 与 <code class="text-cyan-300 font-mono text-xs">bubble-cluster</code>。
-              以后新增区域或主题，只需准备数据并写一份规格，按绘制顺序叠加图层并设置 <code class="text-cyan-300 font-mono text-xs">toggleable</code>，不需要改引擎代码。
+              以后新增区域或主题，只需准备数据并写一份规格，按绘制顺序叠加图层并设置 <code class="text-cyan-300 font-mono text-xs">toggleable</code>，不需要改引擎代码。每个专题地图的核心数据层都已注册为可复用图层包（<code class="text-cyan-300 font-mono text-xs">atlas-layers/registry.json</code>），其他地图可用 <code class="text-cyan-300 font-mono text-xs">&#123;"use": "图层包 id"&#125;</code> 直接叠加；TZ 核心图层已扩展到全球覆盖（全球水深、0–5 m 浅水带与全球项目候选区图层包）。
             </p>
           </div>
           <div class="text-xs leading-relaxed text-slate-400 font-light">
@@ -126,7 +126,7 @@ const maps = [
               所有地图仅在浏览器本地渲染，不依赖商业底图密钥或外部瓦片服务。
             </p>
             <p class="mt-3">
-              交互提示：地图右下 / 左下角的图例带复选框，可开关专题图层；悬停符号与多边形可查看属性；支持拖动与滚轮缩放。
+              交互提示：标题卡右上角可切换中 / EN；图例带复选框，可开关专题图层；悬停符号与多边形可查看属性；支持拖动与滚轮缩放。
             </p>
           </div>
         </div>
