@@ -115,7 +115,7 @@ const maps = [
               <code class="text-cyan-300 font-mono text-xs">symbols</code>（圆 / 方 / 三角 / 菱形 / 环分类符号点）、
               <code class="text-cyan-300 font-mono text-xs">labels</code>（普通标签与引线标注框），以及原有的
               <code class="text-cyan-300 font-mono text-xs">choropleth</code> 与 <code class="text-cyan-300 font-mono text-xs">bubble-cluster</code>。
-              以后新增区域或主题，只需准备数据并写一份规格，按绘制顺序叠加图层并设置 <code class="text-cyan-300 font-mono text-xs">toggleable</code>，不需要改引擎代码。每个专题地图的核心数据层都已注册为可复用图层包（<code class="text-cyan-300 font-mono text-xs">atlas-layers/registry.json</code>），其他地图可用 <code class="text-cyan-300 font-mono text-xs">&#123;"use": "图层包 id"&#125;</code> 直接叠加；TZ 核心图层已扩展到全球覆盖（全球水深、0–5 m 浅水带与全球项目候选区图层包）。
+              以后新增区域或主题，只需准备数据并写一份规格，按绘制顺序叠加图层并设置 <code class="text-cyan-300 font-mono text-xs">toggleable</code>，不需要改引擎代码。视觉风格已按名注册（<code class="text-cyan-300 font-mono text-xs">atlas-warm</code> 图志·暖纸、<code class="text-cyan-300 font-mono text-xs">atlas-coast</code> 图志·浅滩等，<code class="text-cyan-300 font-mono text-xs">atlas-styles/registry.json</code>），由 token 驱动基础图层换色；每个专题地图的核心数据层都已注册为可复用图层包（<code class="text-cyan-300 font-mono text-xs">atlas-layers/registry.json</code>），其他地图可用 <code class="text-cyan-300 font-mono text-xs">&#123;"use": "图层包 id"&#125;</code> 直接叠加；TZ 核心图层已扩展到全球覆盖（全球水深、0–5 m 浅水带与全球项目候选区图层包）。
             </p>
           </div>
           <div class="text-xs leading-relaxed text-slate-400 font-light">
