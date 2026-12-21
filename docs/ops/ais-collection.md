@@ -30,7 +30,7 @@
      - cron: '30 1,13 * * *'   # 每日 2 次（UTC 01:30 / 13:30）
    ```
 
-5. 当前公开仓库默认分支尚未包含 `ais-collect.yml`，需先提交并推送工作流，再手动触发验证。更新知识库快照时，把新的 `oceanhub_map_layers.json` 提交到私有数据仓库 `ais/oceanhub_map_layers.json`，下次采集即生效。
+5. `ais-collect.yml` 已合并到 main（PR #54），并于 2026-12-22 手动触发成功（Actions run `50864394929`）：私有仓 `liuh886/OceanHub-intel-data` 新增 AIS 快照提交 `216047a`（SQLite、近 30 天轨迹、intel bundle 已更新）。后续定时运行会自动沿用主分支工作流；更新知识库快照时，把新的 `oceanhub_map_layers.json` 提交到私有数据仓库 `ais/oceanhub_map_layers.json`，下次采集即生效。
 
    公开船舶页面每次只返回约最近 24 小时轨迹，12 小时采集一次可保持轨迹连续，并让前端 30 天窗口逐步积累。
 
