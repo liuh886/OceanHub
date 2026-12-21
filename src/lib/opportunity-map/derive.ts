@@ -52,7 +52,11 @@ export function toMapIndex(opportunity: OpportunityDetail, now: Date = new Date(
     deadlineAt: opportunity.deadlineAt,
     valueUsdEst: opportunity.valueUsdEst,
     visibility: opportunity.visibility,
-    updatedAt: opportunity.updatedAt
+    updatedAt: opportunity.updatedAt,
+    ...(opportunity.record_type &&
+    ['early_signal', 'opportunity', 'framework', 'award_record'].includes(opportunity.record_type)
+      ? { record_type: opportunity.record_type as MapIndexRecord['record_type'] }
+      : {})
   };
 }
 

@@ -1,0 +1,106 @@
+name: Scheduled AIS fleet collection
+
+on:
+  schedule:
+    # Twice daily: 01:30 and 13:30 UTC (09:30 and 21:30 Asia/Shanghai).
+    # The public page only returns ~24h of track history per fetch, so a
+    # 12h cadence keeps the local SQLite mini database continuous.
+    - cron: '30 1,13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oceanhub-ais-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: Collect AIS snapshots into private data repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout public OceanHub repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Check private intel data configuration
+        id: config
+        env:
+          AIS_DATA_REPO: ${{ secrets.OCEANHUB_AIS_DATA_REPO }}
+          AIS_DATA_TOKEN: ${{ secrets.OCEANHUB_AIS_DATA_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$AIS_DATA_REPO" || -z "$AIS_DATA_TOKEN" ]]; then
+            echo "::notice::AIS private data repository secrets are not configured; skipping scheduled collection. See docs/ops/ais-collection.md."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout private AIS data repository
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ secrets.OCEANHUB_AIS_DATA_REPO }}
+          token: ${{ secrets.OCEANHUB_AIS_DATA_TOKEN }}
+          path: .private-data
+
+      - name: Collect AIS positions and refresh private snapshots
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .private/ais .private/itt-extraction
+          KB_FILE="$RUNNER_TEMP/oceanhub_map_layers.json"
+          if [[ ! -f .private-data/ais/oceanhub_map_layers.json ]]; then
+            echo "::error::.private-data/ais/oceanhub_map_layers.json is missing from the private data repository."
+            exit 1
+          fi
+          cp .private-data/ais/oceanhub_map_layers.json "$KB_FILE"
+          python -m json.tool "$KB_FILE" > /dev/null
+          if [[ -f .private-data/ais/fleet_tracking.sqlite ]]; then
+            cp .private-data/ais/fleet_tracking.sqlite .private/ais/fleet_tracking.sqlite
+          fi
+          python -B scripts/ais_tracker.py sync-kb --kb-json "$KB_FILE"
+          python -B scripts/ais_tracker.py collect --kb-json "$KB_FILE" --delay 0.6
+          python -B scripts/ais_tracker.py export --kb-json "$KB_FILE" \
+            --export-json .private/ais/fleet_tracks_30d.json \
+            --intel-bundle .private/itt-extraction/intel-map-bundle.json
+
+      - name: Publish snapshots to private data repository
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .private-data/ais .private-data/itt-extraction
+          python -B - <<'PY'
+          import sqlite3
+          src = sqlite3.connect('.private/ais/fleet_tracking.sqlite')
+          dst = sqlite3.connect('.private-data/ais/fleet_tracking.sqlite')
+          with dst:
+              src.backup(dst)
+          dst.execute('PRAGMA journal_mode=DELETE')
+          dst.close()
+          src.close()
+          PY
+          cp .private/ais/fleet_tracks_30d.json .private-data/ais/fleet_tracks_30d.json
+          cp .private/itt-extraction/intel-map-bundle.json .private-data/itt-extraction/intel-map-bundle.json
+          cd .private-data
+          git config user.name "oceanhub-ais-bot"
+          git config user.email "oceanhub-ais-bot@users.noreply.github.com"
+          git add ais/fleet_tracking.sqlite ais/fleet_tracks_30d.json itt-extraction/intel-map-bundle.json
+          if git diff --cached --quiet; then
+            echo "No AIS data changes."
+          else
+            git commit -m "chore(ais): scheduled fleet snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
+
+      - name: Cleanup temporary private data
+        if: always()
+        run: |
+          rm -rf .private .private-data "$RUNNER_TEMP/oceanhub_map_layers.json"

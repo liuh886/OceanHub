@@ -7,6 +7,12 @@ import type {
   OrganizationPresence,
   SourceRecord
 } from '../../lib/opportunity-map/types';
+import {
+  SEED_GAPS_BY_CATEGORY,
+  bdRecordTypeFor,
+  bdStageFor,
+  domainsForCategory
+} from '../../lib/opportunity-map/bdViews';
 
 /**
  * v0.1 seed dataset.
@@ -3366,9 +3372,30 @@ for (const country of countries) {
 
 const seedIntel = [...intel, ...generatedIntel];
 
+// Lightweight BD metadata for sample rows (still synthetic sample data).
+const enrichedOpportunities: OpportunityDetail[] = opportunities.map((opportunity, index) => ({
+  ...opportunity,
+  record_type: bdRecordTypeFor(opportunity),
+  stage: bdStageFor(opportunity),
+  domains: domainsForCategory(opportunity.businessCategory),
+  area: opportunity.offshoreArea ?? null,
+  owner: opportunity.clientName ?? null,
+  ecosystem: {
+    capability_gaps: SEED_GAPS_BY_CATEGORY[opportunity.businessCategory] ?? [],
+    notes:
+      index % 3 === 0
+        ? '样例内部备注：能力缺口与伙伴建议待业务复核（只读分享视图隐藏）。'
+        : null
+  },
+  links:
+    opportunity.recordType === 'award' || index % 5 === 0
+      ? { geotech_cmp_id: `CMP-${String(10 + (index % 40)).padStart(4, '0')}` }
+      : {}
+}));
+
 export const seedDataset: MapDataset = {
   countries,
-  opportunities,
+  opportunities: enrichedOpportunities,
   organizations,
   presence,
   intel: seedIntel,

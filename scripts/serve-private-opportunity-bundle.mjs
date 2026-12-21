@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * Local-only static server for the private Opportunity Map bundle.
+ * Local-only static server for private Opportunity Map bundles.
  *
- * Serves exactly one file: .private/itt-extraction/opportunity-bundle.json.
- * The server binds to 127.0.0.1 and never exposes the SQL/review files.
+ * Serves only the two internal JSON snapshots:
+ *   /opportunity-bundle.json -> .private/itt-extraction/opportunity-bundle.json
+ *   /intel-map-bundle.json   -> .private/itt-extraction/intel-map-bundle.json
+ * The server binds to 127.0.0.1 and never exposes SQL/review files.
  * Run `npm run preview:bundle` and keep it running while using ?data=local.
  */
 
@@ -13,8 +15,20 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const bundlePath = path.resolve(here, '..', '.private', 'itt-extraction', 'opportunity-bundle.json');
-const allowedOrigins = new Set(['http://localhost:4321', 'http://127.0.0.1:4321', 'http://localhost:4322', 'http://127.0.0.1:4322']);
+const privateDir = process.env.OM_BUNDLE_DIR
+  ? path.resolve(process.env.OM_BUNDLE_DIR)
+  : path.resolve(here, '..', '.private', 'itt-extraction');
+const bundleFiles = new Map([
+  ['/opportunity-bundle.json', path.join(privateDir, 'opportunity-bundle.json')],
+  ['/intel-map-bundle.json', path.join(privateDir, 'intel-map-bundle.json')]
+]);
+const allowedOrigins = new Set(
+  (process.env.OM_BUNDLE_ALLOWED_ORIGINS ??
+    'http://localhost:4321,http://127.0.0.1:4321,http://localhost:4322,http://127.0.0.1:4322')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+);
 const port = Number(process.env.OM_BUNDLE_PORT ?? 8787);
 
 function corsHeaders(origin) {
@@ -44,14 +58,15 @@ const server = http.createServer((request, response) => {
   }
 
   const url = new URL(request.url ?? '/', 'http://127.0.0.1');
-  if (url.pathname !== '/opportunity-bundle.json') {
+  const bundlePath = bundleFiles.get(url.pathname);
+  if (!bundlePath) {
     response.writeHead(404, { ...headers, 'Content-Type': 'text/plain; charset=utf-8' });
-    response.end('Only /opportunity-bundle.json is served');
+    response.end('Only private bundle endpoints are served');
     return;
   }
   if (!fs.existsSync(bundlePath)) {
     response.writeHead(404, { ...headers, 'Content-Type': 'text/plain; charset=utf-8' });
-    response.end('Private bundle not found. Generate it under .private/itt-extraction first.');
+    response.end(`Private bundle not found: ${url.pathname}`);
     return;
   }
 
@@ -64,6 +79,6 @@ const server = http.createServer((request, response) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`Private Opportunity Map bundle: http://127.0.0.1:${port}/opportunity-bundle.json`);
+  console.log(`Private Opportunity Map bundles: http://127.0.0.1:${port}/opportunity-bundle.json (+ /intel-map-bundle.json)`);
   console.log('Open: http://localhost:4321/OceanHub/opportunity-map/?data=local&bundle=http://127.0.0.1:8787/opportunity-bundle.json');
 });

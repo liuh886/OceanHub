@@ -1,4 +1,4 @@
-import type { Lifecycle } from './types';
+import type { BdRecordType, Lifecycle, MapIndexRecord, RecordType } from './types';
 
 export function summarizeStages(rows: readonly { lifecycle: Lifecycle }[]) {
   const counts = { early: 0, bidding: 0, submitted: 0, awarded: 0, closed: 0, cancelled: 0 };
@@ -10,6 +10,35 @@ export function summarizeStages(rows: readonly { lifecycle: Lifecycle }[]) {
       case 'bidding': counts.bidding++; break;
       default: counts[lifecycle]++;
     }
+  }
+  return counts;
+}
+
+export function countRecordTypeGroups(
+  rows: readonly Pick<MapIndexRecord, 'recordType' | 'lifecycle' | 'record_type'>[]
+): Record<BdRecordType, number> {
+  const counts: Record<BdRecordType, number> = {
+    early_signal: 0,
+    opportunity: 0,
+    framework: 0,
+    award_record: 0
+  };
+  for (const row of rows) {
+    const canonical = row.record_type;
+    if (
+      canonical === 'early_signal' ||
+      canonical === 'opportunity' ||
+      canonical === 'framework' ||
+      canonical === 'award_record'
+    ) {
+      counts[canonical] += 1;
+      continue;
+    }
+    const type = row.recordType as RecordType | string;
+    if (type === 'lead' || type === 'pre_tender') counts.early_signal += 1;
+    else if (type === 'framework') counts.framework += 1;
+    else if (type === 'award') counts.award_record += 1;
+    else counts.opportunity += 1;
   }
   return counts;
 }

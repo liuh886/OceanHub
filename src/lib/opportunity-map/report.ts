@@ -1,7 +1,7 @@
 import type { AtlasMapComponent } from './atlas-map-component.js';
 import { CATEGORY_LABELS_ZH, LIFECYCLE_LABELS_ZH, LOCATION_CONFIDENCE_LABELS_ZH } from './constants';
 import { PIPELINE_LABELS, RECORD_LABELS, UNKNOWN_REGION, WINDOW_LABELS, withinDeadline } from './filters';
-import { rankLabels, summarizeStages } from './report-metrics';
+import { countRecordTypeGroups, rankLabels, summarizeStages } from './report-metrics';
 import type { CountryAggregate, CountryProfile, FilterState, MapIndexRecord, MapStats } from './types';
 
 const node = (id: string) => document.getElementById('om-report-' + id)!;
@@ -82,6 +82,10 @@ export function showReport({ map, records, stats, countries, aggregates, filters
     geography: filters.region ? '国家 / 地区' : '区域分布'
   };
   for (const [key, value] of Object.entries(info)) node(key).textContent = String(value);
+  const recordTypeCounts = countRecordTypeGroups(records);
+  for (const [key, count] of Object.entries(recordTypeCounts)) {
+    node('rt-' + key).textContent = String(count);
+  }
   rank('regions', records, filters.region ? row => country(row.countryCode) : region);
   rank('fields', records, row => CATEGORY_LABELS_ZH[row.businessCategory]);
 
@@ -186,6 +190,7 @@ export function showReport({ map, records, stats, countries, aggregates, filters
     delete shell.dataset.report;
     pins.remove();
     for (const key of Object.keys(info)) node(key).textContent = '';
+    for (const key of Object.keys(recordTypeCounts)) node('rt-' + key).textContent = '0';
     node('regions').replaceChildren();
     node('fields').replaceChildren();
     for (const key of ['top','left','width','height']) container.style.removeProperty(key);

@@ -59,7 +59,7 @@ OAuth 回跳允许列表已追加 OceanHub 根地址与本地根地址，并补�
 
 附件支持 PDF、DOCX、XLSX、ZIP、JSON / GeoJSON、CSV、文本、PNG、JPEG，最多 8 MiB。
 下载链接有效期 60 秒，访问权跟随关联记录；文件上传不自动执行 OCR 或数据抽取。
-数据库当前没有真实 ITT 或图层记录；测试身份和业务内容均在事务结束时回滚。
+生产数据现状（2026-12-22）：15 条 OceanHub ITT 为 `reviewed / internal`（另有 1 条被合并的旧拆分记录 `rejected / internal` 保留审计）；5 个 `oc-intel-*` 内部情报图层共 175 个要素为 `reviewed / internal`；无 public / partner 业务发布；测试身份和业务内容不在生产持久化。界面与 Edge Functions 的生产联调仍以真实登录账号验收为准。
 
 ## 迁移记录
 
@@ -67,6 +67,8 @@ OAuth 回跳允许列表已追加 OceanHub 根地址与本地根地址，并补�
 - `20261205120000_opportunity_map_sample_gate`
 - `20261206090136_oceanhub_accounts_data_hosting`
 - `20261206150706_oceanhub_partner_boundary`
+- `20261212093000_oceanhub_incremental_import`
+- `20261222090000_oceanhub_intel_layers_internal_only`（保留 `oc-intel-*` 内部情报层仅允许 `internal`；本地 CI 通过并已应用到生产）
 - 共享目录迁移 `20261206090706_oceanhub_nonbilling_catalog` 由 admin 仓库维护。
 
 迁移和历史记录在同一事务中提交。部署前，完整角色、导入、审核、图层、附件版本与
@@ -79,9 +81,19 @@ OAuth 回跳允许列表已追加 OceanHub 根地址与本地根地址，并补�
 node --env-file-if-exists=.env.local scripts/check-supabase.mjs
 npm run ci
 npm run test:oceanhub-backend
+npm run test:supabase-local
 npm exec --package=supabase@3.5.0 -- supabase config validate
 npm exec --package=supabase@3.5.0 -- supabase issues --remote=blgwlycfcwvsupmqyqwn --type security
 ```
+
+本地 SQL CI（不依赖 Docker / 远端项目）：`npm run test:supabase-local` 使用本机
+PostgreSQL 16 二进制（`PG_BIN` 可指定目录，默认自动探测）启动临时隔离集群，注入
+`auth.users/auth.uid()`、`storage`、`anon/authenticated/service_role` 与共享
+`membership_admins` 最小兼容桩，按顺序应用全部 `supabase/migrations/*.sql` 并执行
+`supabase/tests/*.sql`（事务回滚）。2026-12-22 实测 6 个迁移 + 3 份测试全部通过
+（`oceanhub_access.sql`、`oceanhub_incremental_import.sql`、`oceanhub_intel_layers.sql`）。
+该本地 CI 覆盖 SQL 迁移、RLS、增量导入、内部情报保留图层仅对内约束与审计约束，
+不替代真实 Supabase Auth / Edge Functions 的联调。
 
 线上只读检查 19/19 通过；后端验证 / 授权检查 23 项通过。
 `supabase/tests/oceanhub_access.sql` 包含角色、RLS、成功写入、附件版本、审计和 partner

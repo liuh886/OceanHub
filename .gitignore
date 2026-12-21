@@ -36,6 +36,11 @@ docs/vault_specs/decks/*.pptx
 
 # Local private business data — never commit source materials or extracted bundles
 .private/
+.private-data/
 .tmp/
 test-results/
+
+# Python bytecode from local test/helper runs
+__pycache__/
+*.pyc
 

@@ -52,6 +52,28 @@ import {
   VISIBILITY_LABELS_ZH
 } from './constants';
 import { formatDeadline, formatUpdated, formatUsd, deriveDisplayStatus } from './derive';
+import { initBdPanel, type BdPanelController } from './bdPanel';
+import { findHistoricalAwards, toBdRecord, type BdRecord } from './bdViews';
+import {
+  COMPANY_COLORS,
+  EVENT_TYPE_LABELS,
+  FLEET_STATUS_LABELS,
+  INTEL_LAYER_IDS,
+  INTEL_LAYER_ID_LIST,
+  INTEL_SOURCE_IDS,
+  OPPORTUNITY_TYPE_LABELS,
+  PRIORITY_COLORS,
+  VESSEL_ROLE_LABELS,
+  buildIntelBundleFromLayerFeatures,
+  buildIntelFeatureCollections,
+  createIntelLayerSpecs,
+  defaultIntelBundleUrl,
+  fetchIntelBundle,
+  intelBundleCounts,
+  isIntelLayerId,
+  isIntelProductionLayerId,
+  type IntelMapBundle
+} from './intelLayers';
 import { ui } from './i18n';
 import { createFamilyIconImages } from './icons';
 import {
@@ -199,6 +221,10 @@ let countryAggregates = new Map<string, CountryAggregate>();
 let countryByCode = new Map<string, CountryProfile>();
 let detailByRef = new Map<string, OpportunityDetail>();
 let searchLookup: FilterLookup = {};
+let bdRecords: BdRecord[] = [];
+let bdPanel: BdPanelController | null = null;
+let intelBundle: IntelMapBundle | null = null;
+let intelVisibility = { fleet: true, market: true };
 
 let map: AtlasMapComponent | null = null;
 let currentTheme: MapTheme = 'dark';
@@ -456,6 +482,321 @@ function bindHistory(): void {
 }
 
 // ---------------------------------------------------------------------------
+// Lightweight BD views (timeline + partner capability pack)
+// ---------------------------------------------------------------------------
+
+function collectBdRecords(): BdRecord[] {
+  if (!dataset) return [];
+  if (dataset.opportunities.length) {
+    return dataset.opportunities.map((opportunity) => toBdRecord(opportunity));
+  }
+  return allRecords.map((record) =>
+    toBdRecord(record, detailByRef.get(record.publicRef))
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Internal intelligence layers (225_Strategy KB + AIS 30-day tracks)
+// ---------------------------------------------------------------------------
+
+async function loadIntelBundleForMode(): Promise<void> {
+  // Production/live mode receives intel only from reviewed internal Supabase
+  // layers after authentication; URL bundle loading is loopback-local only.
+  if (dataMode !== 'local') return;
+  const params = new URLSearchParams(window.location.search);
+  let intelUrl = params.get('intel');
+  if (!intelUrl) {
+    const bundleParam =
+      params.get('bundle') ?? 'http://127.0.0.1:8787/opportunity-bundle.json';
+    intelUrl = defaultIntelBundleUrl(bundleParam);
+  }
+  if (!intelUrl) return;
+  try {
+    const bundle = await fetchIntelBundle(intelUrl);
+    if (!bundle) return;
+    intelBundle = bundle;
+    updateIntelUi();
+    if (styleReady) installIntelLayers();
+  } catch (error) {
+    console.warn('[opportunity-map] intel bundle unavailable', error);
+  }
+}
+
+function clearIntelLayers(): void {
+  if (map) {
+    for (const layerId of INTEL_LAYER_ID_LIST) {
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+    }
+    for (const sourceId of Object.values(INTEL_SOURCE_IDS)) {
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+    }
+  }
+  intelBundle = null;
+  updateIntelUi();
+}
+
+function updateIntelUi(): void {
+  const section = document.getElementById('om-intel-layers');
+  if (!section) return;
+  if (!intelBundle) {
+    section.hidden = true;
+    return;
+  }
+  section.hidden = false;
+  const counts = intelBundleCounts(intelBundle);
+  const fleetCount = counts.events + counts.fleetActivities;
+  el<HTMLElement>('om-intel-fleet-count').textContent = String(fleetCount);
+  el<HTMLElement>('om-intel-market-count').textContent = String(counts.marketOpportunities);
+  el<HTMLElement>('om-intel-itt-count').textContent = String(allRecords.length);
+  el<HTMLElement>('om-intel-fleet-meta').textContent =
+    `事件卡 ${counts.events} · 船队活动 ${counts.fleetActivities} · AIS ${counts.trackedVessels} 艘 / ${counts.trackPoints} 点（近 ${counts.windowDays} 天）· 疑似 standby ${counts.standbyVessels} 艘（>${counts.standbyThresholdDays} 天未更新）`;
+  el<HTMLElement>('om-intel-note').textContent =
+    `完全对内 · 不向伙伴或公开导出 · 快照 ${intelBundle.generated_at ?? '未标注'}`;
+  const fleetToggle = document.getElementById('om-intel-fleet-toggle') as HTMLInputElement | null;
+  const marketToggle = document.getElementById('om-intel-market-toggle') as HTMLInputElement | null;
+  const ittToggle = document.getElementById('om-intel-itt-toggle') as HTMLInputElement | null;
+  if (fleetToggle) fleetToggle.checked = intelVisibility.fleet;
+  if (marketToggle) marketToggle.checked = intelVisibility.market;
+  if (ittToggle) ittToggle.checked = layers.opportunities;
+  populateIntelLegend();
+}
+
+function populateIntelLegend(): void {
+  const legend = document.getElementById('om-intel-legend');
+  const items = document.getElementById('om-intel-legend-items');
+  const note = document.getElementById('om-intel-legend-note');
+  if (!legend || !items) return;
+  legend.hidden = !intelBundle;
+  if (!intelBundle) return;
+  const companies = [
+    ...new Set(
+      [
+        ...(intelBundle.layer_company_events ?? []).map((item) => item.company),
+        ...(intelBundle.layer_fleet_activity ?? []).map((item) => item.company)
+      ].filter(Boolean)
+    )
+  ].sort();
+  const companySwatches = companies
+    .map(
+      (company) =>
+        `<span class="om-legend-item"><span class="om-swatch" style="background:${escapeHtml(COMPANY_COLORS[company] ?? '#94a3b8')}"></span>${escapeHtml(company)}</span>`
+    )
+    .join('');
+  const prioritySwatches = Object.entries(PRIORITY_COLORS)
+    .map(
+      ([priority, color]) =>
+        `<span class="om-legend-item"><span class="om-swatch" style="background:${color}"></span>市场机会 ${priority}</span>`
+    )
+    .join('');
+  items.innerHTML = `${companySwatches}${prioritySwatches}`;
+  if (note) {
+    note.textContent =
+      `实线 = AIS 近 30 天轨迹；圆点 = 最新船位 / 公司事件 / 活动海域；红橙蓝 = 市场机会 P0/P1/P2；橙色虚线与琥珀描边 = >${intelStandbyThresholdDays()} 天未更新，疑似 standby。`;
+  }
+}
+
+function applyIntelVisibility(): void {
+  if (!map) return;
+  for (const layerId of INTEL_LAYER_ID_LIST) {
+    if (!map.getLayer(layerId)) continue;
+    const isFleet =
+      layerId === INTEL_LAYER_IDS.aisTracks ||
+      layerId === INTEL_LAYER_IDS.aisStandbyTracks ||
+      layerId === INTEL_LAYER_IDS.aisLatest ||
+      layerId === INTEL_LAYER_IDS.companyEvents ||
+      layerId === INTEL_LAYER_IDS.fleetActivity;
+    const visible = isFleet ? intelVisibility.fleet : intelVisibility.market;
+    map.setLayoutProperty(layerId, 'visibility', visible ? 'visible' : 'none');
+  }
+}
+
+function installIntelLayers(): void {
+  if (!map || !styleReady || !intelBundle) return;
+  const collections = buildIntelFeatureCollections(intelBundle);
+  for (const [sourceId, data] of Object.entries(collections)) {
+    const source = map.getSource(sourceId) as { setData?: (value: unknown) => void } | undefined;
+    if (source?.setData) source.setData(data);
+    else if (!source) map.addSource(sourceId, { type: 'geojson', data } as never);
+  }
+  for (const layer of createIntelLayerSpecs()) {
+    if (!map.getLayer(layer.id)) map.addLayer(layer as never);
+  }
+  applyIntelVisibility();
+}
+
+function intelDetailRow(label: string, value: unknown): string {
+  const display = value === null || value === undefined || value === '' ? '未披露' : String(value);
+  return `<div class="om-intel-detail-row"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(display)}</dd></div>`;
+}
+
+function intelDetailSection(title: string, rows: Array<[string, unknown]>, text?: string): string {
+  return `<section class="om-intel-detail-section">
+    <h4>${escapeHtml(title)}</h4>
+    <dl class="m-0">${rows.map(([label, value]) => intelDetailRow(label, value)).join('')}</dl>
+    ${text ? `<p class="mt-2">${escapeHtml(text)}</p>` : ''}
+  </section>`;
+}
+
+function intelStandbyThresholdDays(): number {
+  return intelBundle?.fleet_tracks_30d?.standby_threshold_days ?? 28;
+}
+
+function activityStatusLabel(value: unknown): string {
+  if (value === 'suspected_standby') return '疑似 standby（非活动）';
+  if (value === 'active') return '近期活跃';
+  return '未知';
+}
+
+function intelTooltipMarkup(feature: MapGeoJSONFeature): string {
+  const p = feature.properties as QueryProperties;
+  const kind = String(p.intelKind ?? '');
+  if (kind === 'company_event') {
+    return `<p class="om-tooltip-title">${escapeHtml(String(p.title ?? ''))}</p>
+      <p class="om-tooltip-meta">${escapeHtml(String(p.company ?? ''))} · ${escapeHtml(EVENT_TYPE_LABELS[String(p.event_type)] ?? String(p.event_type ?? ''))} · ${escapeHtml(String(p.date ?? ''))}</p>`;
+  }
+  if (kind === 'fleet_activity') {
+    return `<p class="om-tooltip-title">${escapeHtml(String(p.company ?? ''))} · ${escapeHtml(VESSEL_ROLE_LABELS[String(p.vessel_role)] ?? String(p.vessel_role ?? ''))}</p>
+      <p class="om-tooltip-meta">${escapeHtml(String(p.basin_or_field ?? p.country ?? ''))} · ${escapeHtml(FLEET_STATUS_LABELS[String(p.status)] ?? String(p.status ?? ''))}</p>`;
+  }
+  if (kind === 'market_opportunity') {
+    return `<p class="om-tooltip-title">${escapeHtml(String(p.title ?? ''))}</p>
+      <p class="om-tooltip-meta">${escapeHtml(String(p.country ?? ''))} · ${escapeHtml(OPPORTUNITY_TYPE_LABELS[String(p.opportunity_type)] ?? String(p.opportunity_type ?? ''))}${p.priority && p.priority !== 'none' ? ` · ${escapeHtml(String(p.priority))}` : ''}</p>`;
+  }
+  if (kind === 'ais_position') {
+    const standby = p.activity_status === 'suspected_standby' ? ' · 疑似 standby' : '';
+    return `<p class="om-tooltip-title">${escapeHtml(String(p.name ?? ''))}</p>
+      <p class="om-tooltip-meta">${escapeHtml(String(p.company ?? ''))} · AIS ${escapeHtml(String(p.observed_at ?? ''))}${standby}</p>`;
+  }
+  return `<p class="om-tooltip-title">${escapeHtml(String(p.name ?? 'Ship track'))}</p>
+    <p class="om-tooltip-meta">${escapeHtml(String(p.company ?? ''))} · ${String(p.point_count ?? 0)} 点 · 近 30 天${p.activity_status === 'suspected_standby' ? ' · 疑似 standby' : ''}</p>`;
+}
+
+function openIntelDetail(feature: MapGeoJSONFeature): void {
+  const p = feature.properties as QueryProperties;
+  const kind = String(p.intelKind ?? '');
+  let title = '内部情报详情';
+  let markup = '';
+  if (kind === 'company_event') {
+    title = String(p.title ?? '公司事件');
+    markup = `<div class="om-intel-detail">
+      <div class="om-dossier-badges">
+        <span class="om-chip-inline">Layer 1 · 公司事件</span>
+        <span class="om-chip-inline">${escapeHtml(String(p.company ?? ''))}</span>
+        ${Number(p.is_self_benchmark) === 1 ? '<span class="om-chip-inline">自身基准</span>' : ''}
+        ${Number(p.is_tier2_tracker) === 1 ? '<span class="om-chip-inline">Tier 2 跟踪</span>' : ''}
+        ${p.status ? `<span class="om-chip-inline">${escapeHtml(String(p.status))}</span>` : ''}
+      </div>
+      ${intelDetailSection('事件信息', [
+        ['日期', p.date],
+        ['事件类型', EVENT_TYPE_LABELS[String(p.event_type)] ?? p.event_type],
+        ['区域', p.region],
+        ['位置', p.location],
+        ['定位精度', p.geo_precision],
+        ['客户 / 业主', p.client],
+        ['涉及船舶 / 队伍', p.vessels],
+        ['规格 / 规模', p.specs],
+        ['关联机会', p.related_opp_id],
+        ['来源', p.source],
+        ['来源文件', p.source_file]
+      ], String(p.summary ?? ''))}
+      ${intelDetailSection('信号解读', [['信号', p.signal]])}
+    </div>`;
+  } else if (kind === 'fleet_activity') {
+    title = `${String(p.company ?? '')} · ${String(p.basin_or_field ?? '船队活动')}`;
+    markup = `<div class="om-intel-detail">
+      <div class="om-dossier-badges">
+        <span class="om-chip-inline">Layer 1 · 船队活动</span>
+        <span class="om-chip-inline">${escapeHtml(String(p.company ?? ''))}</span>
+      </div>
+      ${intelDetailSection('部署信息', [
+        ['船队角色', VESSEL_ROLE_LABELS[String(p.vessel_role)] ?? p.vessel_role],
+        ['状态', FLEET_STATUS_LABELS[String(p.status)] ?? p.status],
+        ['船舶', p.vessels],
+        ['海域 / 区块', p.basin_or_field],
+        ['国家 / 区域', `${String(p.country ?? '')} · ${String(p.region ?? '')}`],
+        ['客户', p.client],
+        ['调查类型', p.survey_type],
+        ['面积 km²', p.area_sqkm],
+        ['时间窗', p.window],
+        ['来源', `${String(p.source_file ?? '')} ${String(p.source_id ?? '')}`]
+      ])}
+    </div>`;
+  } else if (kind === 'market_opportunity') {
+    title = String(p.title ?? p.id ?? '市场机会');
+    markup = `<div class="om-intel-detail">
+      <div class="om-dossier-badges">
+        <span class="om-chip-inline">Layer 2 · 市场机会</span>
+        <span class="om-chip-inline">${escapeHtml(String(p.id ?? ''))}</span>
+        ${p.priority && p.priority !== 'none' ? `<span class="om-chip-inline">${escapeHtml(String(p.priority))}</span>` : ''}
+        ${p.status ? `<span class="om-chip-inline">${escapeHtml(String(p.status))}</span>` : ''}
+      </div>
+      ${intelDetailSection('机会信息', [
+        ['区域 / 国家', `${String(p.region ?? '')} · ${String(p.country ?? '')}`],
+        ['区块 / 地点', p.basin_or_block],
+        ['作业者 / 机构', p.operator],
+        ['机会类型', OPPORTUNITY_TYPE_LABELS[String(p.opportunity_type)] ?? p.opportunity_type],
+        ['调查类型', p.survey_type],
+        ['面积 km²', p.area_sqkm],
+        ['预算 USD m', p.budget_usd_m],
+        ['时间窗', p.window],
+        ['截止 / 节点', p.deadline],
+        ['定位精度', p.geo_precision],
+        ['来源', p.source],
+        ['来源文件', p.source_file]
+      ])}
+      ${p.summary ? intelDetailSection('摘要', [], String(p.summary)) : ''}
+      ${p.bgp_angle ? intelDetailSection('BGP 切入角度', [], String(p.bgp_angle)) : ''}
+    </div>`;
+  } else if (kind === 'ais_position' || kind === 'ais_track') {
+    title = String(p.name ?? 'AIS 船舶');
+    const rows: Array<[string, unknown]> = [
+      ['公司', p.company],
+      ['船队角色', VESSEL_ROLE_LABELS[String(p.vessel_role)] ?? p.vessel_role],
+      ['知识库状态', FLEET_STATUS_LABELS[String(p.status)] ?? p.status],
+      ['活动状态', activityStatusLabel(p.activity_status)],
+      ['最近更新距今', p.last_seen_age_days !== '' && p.last_seen_age_days != null ? `${p.last_seen_age_days} 天` : '未披露'],
+      ['IMO / MMSI', `${String(p.imo ?? '')} / ${String(p.mmsi ?? '')}`]
+    ];
+    if (kind === 'ais_position') {
+      rows.push(
+        ['最近观测', p.observed_at],
+        ['航速 kn', p.sog],
+        ['航向 °', p.cog],
+        ['船旗', p.flag],
+        ['船型', p.vessel_type],
+        ['来源', `${String(p.source_provider ?? '')} ${String(p.source_url ?? '')}`]
+      );
+    } else {
+      rows.push(
+        ['近 30 天点数', p.point_count],
+        ['窗口起始', p.first_seen],
+        ['窗口结束', p.last_seen]
+      );
+    }
+    markup = `<div class="om-intel-detail">
+      <div class="om-dossier-badges">
+        <span class="om-chip-inline">Layer 1 · AIS ${kind === 'ais_track' ? '近 30 天轨迹' : '最新船位'}</span>
+        <span class="om-chip-inline">完全对内</span>
+      </div>
+      ${intelDetailSection('船舶信息', rows)}
+      ${p.activity_status === 'suspected_standby' ? `<p class="om-provenance">该船最近一次 AIS 位置更新已超过 ${intelStandbyThresholdDays()} 天，按规则标记为“疑似 standby / 非活动”；不等同于确认停租或退出市场。</p>` : ''}
+      ${kind === 'ais_track' ? '<p class="om-provenance">轨迹点来自公开船舶页面近 24 小时回传；AIS 中断超过 12 小时断开轨迹段。仅展示最近 30 天；更早数据保留在本地 mini DB。</p>' : ''}
+    </div>`;
+  }
+  const panel = el<HTMLElement>('om-opportunity-panel');
+  const titleNode = el<HTMLElement>('om-opportunity-title');
+  const body = el<HTMLElement>('om-opportunity-body');
+  if (selectedCountry) closeCountry({ silent: true, restoreFocus: false });
+  selectedOpportunity = null;
+  titleNode.textContent = title;
+  body.innerHTML = markup;
+  panel.inert = false;
+  panel.dataset.open = 'true';
+  panel.setAttribute('aria-hidden', 'false');
+  if (isMobileViewport()) setRail(false);
+}
+
+// ---------------------------------------------------------------------------
 // Filtering + rendering
 // ---------------------------------------------------------------------------
 
@@ -467,6 +808,8 @@ function applyFilters(writeUrl = true): void {
   stats = computeStats(filtered);
   countryAggregates = aggregateCountries(dataset, filtered);
   listLimit = LIST_PAGE_SIZE;
+  bdRecords = collectBdRecords();
+  bdPanel?.render(bdRecords, asOf);
 
   renderStats();
   renderFeed();
@@ -474,6 +817,7 @@ function applyFilters(writeUrl = true): void {
   renderCountryList();
   refreshCountryDossier();
   syncFilterControls();
+  updateIntelUi();
 
   if (map) updateMapData(map, countryAggregates);
   if (writeUrl) scheduleUrlWrite(true);
@@ -661,6 +1005,12 @@ function syncFilterControls(): void {
   el<HTMLSelectElement>('om-layer-fill').value = layers.countryFill;
   el<HTMLInputElement>('om-layer-opportunities').checked = layers.opportunities;
   el<HTMLInputElement>('om-layer-bubbles').checked = layers.countryBubbles;
+  const intelItt = document.getElementById('om-intel-itt-toggle') as HTMLInputElement | null;
+  if (intelItt) intelItt.checked = layers.opportunities;
+  const intelFleet = document.getElementById('om-intel-fleet-toggle') as HTMLInputElement | null;
+  if (intelFleet) intelFleet.checked = intelVisibility.fleet;
+  const intelMarket = document.getElementById('om-intel-market-toggle') as HTMLInputElement | null;
+  if (intelMarket) intelMarket.checked = intelVisibility.market;
 }
 
 function setPressed(button: HTMLButtonElement, pressed: boolean): void {
@@ -808,6 +1158,39 @@ function renderOpportunityDetail(detail: OpportunityDetail): string {
   const sourceUrl = safeUrl(detail.sourceUrl);
   const source = detail.sourceName ?? (liveMode ? ui.publicData : ui.internalLead);
 
+  const targetBd = toBdRecord(detail);
+  const historicalAwards = findHistoricalAwards(bdRecords, targetBd);
+  const geotechRef = targetBd.geotechCmpId;
+  const historyMarkup = historicalAwards.length
+    ? `<div>${historicalAwards
+        .map(({ record, matchedBy }) => {
+          const award = record.award;
+          const winner = award.winner ?? '未披露';
+          const originalAmount =
+            award.valueAmount != null && award.valueCurrency
+              ? `${award.valueAmount.toLocaleString('zh-CN')} ${award.valueCurrency}`
+              : null;
+          const amountUsd = formatUsd(award.valueUsdEst ?? record.valueUsdEst);
+          const valueText = originalAmount ? `${amountUsd}（${originalAmount}）` : amountUsd;
+          const configuration =
+            award.spread ??
+            (record.serviceTypes.length ? record.serviceTypes.join(' / ') : '未披露');
+          const awardSource = sourceMarkup(
+            award.sourceName ?? record.sourceName,
+            award.sourceUrl ?? record.sourceUrl
+          );
+          return `<article class="om-award-item">
+            <p><strong>${escapeHtml(record.title)}</strong> · ${escapeHtml(record.publicRef)}</p>
+            <p>匹配依据：${matchedBy === 'area' ? '同海域' : '同业主'} · ${escapeHtml(record.area)} · ${escapeHtml(record.stageLabel)}</p>
+            <p>中标方：${escapeHtml(winner)}</p>
+            <p>合同额：${escapeHtml(valueText)}</p>
+            <p>船机 / 配置：${escapeHtml(configuration)}</p>
+            <p class="om-provenance">出处：${awardSource}</p>
+          </article>`;
+        })
+        .join('')}</div>`
+    : '<p class="om-empty">同海域 / 同业主暂无已授标历史记录。</p>';
+
   return `<div class="om-detail">
     <div class="om-dossier-badges">
       <span class="om-chip-inline" style="color:${statusColor}">${escapeHtml(LIFECYCLE_LABELS_ZH[derivedStatus])}</span>
@@ -834,6 +1217,12 @@ function renderOpportunityDetail(detail: OpportunityDetail): string {
       <p class="om-provenance">${ui.confidence}：${escapeHtml(locationConfidence)}${detail.locationNote ? ` · ${escapeHtml(detail.locationNote)}` : ''}</p>
       <p class="om-provenance">${ui.feedUpdated}：${escapeHtml(formatUpdated(detail.updatedAt))}</p>
     </section>
+
+    <details class="om-award-history">
+      <summary>同海域 / 同业主历史授标画像 · ${historicalAwards.length}</summary>
+      ${geotechRef ? `<p><span class="om-geotech-ref">Geotech Ref · ${escapeHtml(geotechRef)}</span></p>` : ''}
+      ${historyMarkup}
+    </details>
 
     <button type="button" data-om-copy class="om-secondary-button">${escapeHtml(ui.copyLink)}</button>
   </div>`;
@@ -998,6 +1387,7 @@ function completeOpportunityOpen(detail: OpportunityDetail, options: { silent?: 
 
 async function openOpportunity(publicRef: string, options: { silent?: boolean } = {}): Promise<void> {
   if (!dataset || !repository) return;
+  bdPanel?.setOpen(false);
   const token = ++opportunityRequestToken;
 
   if (!liveMode) {
@@ -1068,6 +1458,8 @@ async function openOpportunity(publicRef: string, options: { silent?: boolean } 
   detailByRef.set(detail.publicRef, detail);
   title.textContent = detail.title;
   body.innerHTML = renderOpportunityDetail(detail);
+  bdRecords = collectBdRecords();
+  bdPanel?.render(bdRecords, asOf);
   void renderOpportunityDocuments(detail, token);
   completeOpportunityOpen(detail, options);
 }
@@ -1165,6 +1557,7 @@ function flyToOpportunity(detail: OpportunityDetail): void {
 function queryableLayers(instance: AtlasMapComponent): string[] {
   return [
     ...businessCatalog.flatMap(layer => businessLayerIds(layer.layerId)),
+    ...INTEL_LAYER_ID_LIST,
     OPPORTUNITY_CLUSTER_LAYER,
     OPPORTUNITY_POINT_LAYER,
     BUBBLE_LABEL_LAYER,
@@ -1219,6 +1612,7 @@ function applyLayerVisibility(): void {
   for (const layerId of OPPORTUNITY_LAYER_IDS) setLayerVisible(layerId, !reporting && layers.opportunities);
   for (const layerId of BUBBLE_LAYER_IDS) setLayerVisible(layerId, !reporting && layers.countryBubbles);
   syncLegendMode();
+  applyIntelVisibility();
 }
 
 function syncLegendMode(): void {
@@ -1242,6 +1636,7 @@ function onStyleLoad(theme: MapTheme, info: { fallback: boolean }): void {
   styleReady = true;
   currentTheme = theme;
   installBusinessLayers();
+  installIntelLayers();
 
   const aggregates = dataset ? aggregateCountries(dataset, filtered) : new Map<string, CountryAggregate>();
   countryAggregates = aggregates;
@@ -1374,6 +1769,14 @@ function handleMapHover(point: ScreenPoint): void {
     return;
   }
 
+  const intel = features.find(feature => isIntelLayerId(feature.layer?.id));
+  if (intel) {
+    clearCountryHover();
+    setCursor('pointer');
+    showTooltip(intelTooltipMarkup(intel), point);
+    return;
+  }
+
   const business = features.find(feature => feature.layer?.id.startsWith('om-business-'));
   if (business) {
     clearCountryHover(); setCursor('pointer');
@@ -1422,6 +1825,12 @@ function handleMapClick(point: ScreenPoint): void {
   if (!map) return;
   const layersNow = queryableLayers(map);
   const features = layersNow.length ? map.queryRenderedFeatures([point.x, point.y], { layers: layersNow }) : [];
+
+  const intel = features.find(feature => isIntelLayerId(feature.layer?.id));
+  if (intel) {
+    openIntelDetail(intel);
+    return;
+  }
 
   const business = features.find(feature => feature.layer?.id.startsWith('om-business-'));
   if (business) {
@@ -1555,6 +1964,7 @@ function setRail(open: boolean): void {
 
 function enterReport() {
   if (!map || reporting || previewMode) return;
+  bdPanel?.setOpen(false);
   window.clearTimeout(searchTimer);
   filters.query = el<HTMLInputElement>('om-search').value;
   applyFilters(false);
@@ -1585,6 +1995,9 @@ function exitReport() {
 function bindControls(): void {
   if (controlsBound) return;
   controlsBound = true;
+  bdPanel = initBdPanel((publicRef) => {
+    void openOpportunity(publicRef);
+  });
   el('om-report-open').addEventListener('click', enterReport);
   el('om-report-close').addEventListener('click', exitReport);
   for (const [id, field] of [['region','region'], ['kind','recordType'], ['pipeline','pipeline'], ['due','deadline']] as const) {
@@ -1665,6 +2078,7 @@ function bindControls(): void {
   });
   el<HTMLInputElement>('om-layer-opportunities').addEventListener('change', (event) => {
     layers.opportunities = (event.target as HTMLInputElement).checked;
+    syncFilterControls();
     applyLayerVisibility();
     scheduleUrlWrite(true);
   });
@@ -1681,6 +2095,28 @@ function bindControls(): void {
   };
   document.getElementById('om-list')?.addEventListener('click', openRefFromEvent);
   document.getElementById('om-feed')?.addEventListener('click', openRefFromEvent);
+
+  const intelFleetToggle = document.getElementById('om-intel-fleet-toggle') as HTMLInputElement | null;
+  intelFleetToggle?.addEventListener('change', () => {
+    intelVisibility = { ...intelVisibility, fleet: intelFleetToggle.checked };
+    applyIntelVisibility();
+  });
+  const intelMarketToggle = document.getElementById('om-intel-market-toggle') as HTMLInputElement | null;
+  intelMarketToggle?.addEventListener('change', () => {
+    intelVisibility = { ...intelVisibility, market: intelMarketToggle.checked };
+    applyIntelVisibility();
+  });
+  const intelIttToggle = document.getElementById('om-intel-itt-toggle') as HTMLInputElement | null;
+  intelIttToggle?.addEventListener('change', () => {
+    layers = {
+      ...layers,
+      opportunities: intelIttToggle.checked,
+      countryBubbles: intelIttToggle.checked
+    };
+    syncFilterControls();
+    applyLayerVisibility();
+    scheduleUrlWrite(true);
+  });
 
   document.getElementById('om-country-list')?.addEventListener('click', (event) => {
     const button = closestButton(event, 'button[data-country-code]');
@@ -1857,6 +2293,37 @@ function installBusinessLayers(): void {
   }
 }
 
+async function loadProductionIntelLayers(
+  layerRepository: ReturnType<typeof createBusinessLayerRepository>,
+  catalog: BusinessLayer[],
+  generation: number
+): Promise<void> {
+  const intelLayers = catalog.filter((layer) => isIntelProductionLayerId(layer.layerId));
+  if (!intelLayers.length) {
+    if (intelBundle) clearIntelLayers();
+    return;
+  }
+  try {
+    const byLayer: Record<string, BusinessFeature[]> = {};
+    for (const layer of intelLayers) {
+      byLayer[layer.layerId] = await layerRepository.listFeatures(layer.layerId);
+      if (generation !== overlayGeneration) return;
+    }
+    if (generation !== overlayGeneration) return;
+    const bundle = buildIntelBundleFromLayerFeatures(byLayer);
+    if (!bundle) {
+      clearIntelLayers();
+      return;
+    }
+    intelBundle = bundle;
+    updateIntelUi();
+    if (styleReady) installIntelLayers();
+  } catch (error) {
+    if (generation !== overlayGeneration) return;
+    console.warn('[opportunity-map] production intel layers unavailable', error);
+  }
+}
+
 async function refreshBusinessLayers(): Promise<void> {
   if (!liveMode) return;
   const generation = ++overlayGeneration;
@@ -1865,11 +2332,19 @@ async function refreshBusinessLayers(): Promise<void> {
   try {
     const catalog = await layerRepository.listLayers();
     if (generation !== overlayGeneration) return;
-    businessCatalog = catalog;
+    const businessLayers = catalog.filter((layer) => !isIntelProductionLayerId(layer.layerId));
+    const intelLayers = catalog.filter((layer) => isIntelProductionLayerId(layer.layerId));
+    businessCatalog = businessLayers;
     container.replaceChildren();
-    if (!catalog.length) { container.textContent = '当前账号暂无可用业务图层。'; return; }
+    container.hidden = false;
+    void loadProductionIntelLayers(layerRepository, catalog, generation);
+    if (!businessLayers.length) {
+      if (intelLayers.length) container.hidden = true;
+      else container.textContent = '当前账号暂无可用业务图层。';
+      return;
+    }
     const title = document.createElement('p'); title.className = 'om-label'; title.textContent = '业务图层'; container.appendChild(title);
-    for (const layer of catalog) {
+    for (const layer of businessLayers) {
       businessEnabled.set(layer.layerId, Boolean(layer.defaultVisible));
       const label = document.createElement('label'); label.className = 'flex cursor-pointer items-start gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200';
       const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = Boolean(layer.defaultVisible); checkbox.dataset.businessLayer = layer.layerId;
@@ -1906,6 +2381,7 @@ function clearLiveData(): void {
   closeOpportunity({ silent: true, restoreFocus: false });
   for (const id of ['om-country-title', 'om-country-body', 'om-opportunity-title', 'om-opportunity-body']) el<HTMLElement>(id).replaceChildren();
   clearBusinessLayers();
+  clearIntelLayers();
   hideTooltip();
   repository = null;
   dataset = { countries: [], opportunities: [], organizations: [], presence: [], intel: [], sources: [] };
@@ -2040,6 +2516,7 @@ async function boot(shell: HTMLElement): Promise<void> {
       : '内部预览 · 暂无机会';
   }
   indexLoadedDataset();
+  await loadIntelBundleForMode();
   currentTheme = resolveTheme();
 
   populateCountrySelect();

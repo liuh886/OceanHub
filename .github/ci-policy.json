@@ -4,6 +4,7 @@
   "default_branch": "main",
   "package_manager": "npm",
   "governed_workflows": [
+    ".github/workflows/ais-collect.yml",
     ".github/workflows/ci-governance.yml",
     ".github/workflows/ci.yml",
     ".github/workflows/deploy.yml"
