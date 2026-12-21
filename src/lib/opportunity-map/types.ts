@@ -39,6 +39,55 @@ export type SizeSource = 'published' | 'estimated' | 'unknown';
 export type LocationConfidence = 'exact' | 'approx' | 'country';
 export type RecordType = 'tender' | 'pre_tender' | 'lead' | 'framework' | 'award';
 
+/** Lightweight BD view taxonomy layered on top of the existing map/list records. */
+export type BdRecordType = 'early_signal' | 'opportunity' | 'framework' | 'award_record';
+
+export type BdStage =
+  | 'PIN'
+  | 'RFI'
+  | 'EOI'
+  | 'ITT_Open'
+  | 'Clarification'
+  | 'Submitted'
+  | 'Awarded'
+  | 'Lost'
+  | 'No_Bid'
+  | 'Cancelled'
+  | 'Expired';
+
+export type BdDomain =
+  | 'geophysical'
+  | 'geotechnical'
+  | 'uxo'
+  | 'cable_pipeline_route'
+  | 'offshore_wind'
+  | 'ccus_monitoring'
+  | 'metocean_env'
+  | 'usv_rov_inspection';
+
+export interface EcosystemInfo {
+  capability_gaps?: string[];
+  /** Internal-only note; stripped by the partner share view/exports. */
+  notes?: string | null;
+}
+
+export interface OpportunityLinks {
+  geotech_cmp_id?: string | null;
+  related_pub_id?: string | null;
+  [key: string]: unknown;
+}
+
+export interface AwardInfo {
+  winner?: string | null;
+  awarded_on?: string | null;
+  spread?: string | null;
+  valueAmount?: number | null;
+  valueCurrency?: string | null;
+  sourceUrl?: string | null;
+  sourceName?: string | null;
+  [key: string]: unknown;
+}
+
 export type OrgType =
   | 'client'
   | 'competitor'
@@ -153,6 +202,8 @@ export interface MapIndexRecord {
   valueUsdEst: number | null;
   visibility: Visibility;
   updatedAt: string;
+  /** Optional canonical BD taxonomy for report buckets (falls back to recordType). */
+  record_type?: BdRecordType;
 }
 
 export interface OpportunityOrganizationLink {
@@ -183,6 +234,15 @@ export interface OpportunityDetail extends MapIndexRecord {
   reviewStatus: ReviewStatus;
   isSample: boolean;
   organizations: OpportunityOrganizationLink[];
+  /** Optional BD metadata; existing rows fall back to recordType/lifecycle/category. */
+  record_type?: BdRecordType;
+  stage?: BdStage | string;
+  domains?: string[];
+  area?: string | null;
+  owner?: string | null;
+  ecosystem?: EcosystemInfo | null;
+  links?: OpportunityLinks | null;
+  award?: AwardInfo | null;
 }
 
 export interface MarketIntelCard {

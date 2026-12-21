@@ -1,0 +1,82 @@
+# 内部情报地图生产通道（Supabase 现有图层通道）
+
+内部三图层情报数据复用现有 `om_layers` / `om_map_features` 与审核工作流，**不新增数据库表**。只新增一条保护约束迁移：
+
+- `supabase/migrations/20261222090000_oceanhub_intel_layers_internal_only.sql`
+  - 保留图层前缀 `oc-intel-*` 只能为 `internal`，禁止 `public` / `partner`。
+  - `om_review_layer(..., 'public')` 会被数据库约束拒绝；RLS 继续保证只有 `om_private.is_member()` 的登录成员可读，匿名与普通注册用户不可读。
+
+## 1. 保留图层 ID
+
+| 图层 ID | 内容 | 几何类型 | 预计要素 |
+| --- | --- | --- | --- |
+| `oc-intel-company-events` | Layer 1 公司事件卡 | `point` | 46 |
+| `oc-intel-fleet-activity` | Layer 1 船队活动 | `point` | 26 |
+| `oc-intel-ais-tracks` | Layer 1 AIS 近 30 天轨迹（含 standby 状态属性） | `line` | 37 |
+| `oc-intel-ais-latest` | Layer 1 AIS 最新船位 | `point` | 37 |
+| `oc-intel-market` | Layer 2 市场机会 | `point` | 29 |
+
+前端 `src/lib/opportunity-map/client.ts` 在 `?data=supabase` 实时模式下只通过授权 REST 读取已审核的上述保留图层，自动重建与本地私有 bundle 相同的 `IntelMapBundle`；这些保留图层不会出现在普通“业务图层”勾选列表中。`?intel=` 仅保留在 `?data=local` 本地预览模式，生产模式不再从 URL 加载 bundle。
+
+## 2. 本机生成导入文件
+
+先确认私有 bundle 已刷新（KB / AIS）：
+
+```powershell
+cd D:\Documents\GitHub\OceanHub
+python scripts/ais_tracker.py export
+npm run intel:prepare-import
+```
+
+- 默认读取 `.private/itt-extraction/intel-map-bundle.json`，输出到 `.private/itt-extraction/intel-map-import/`。
+- 只做校验、不写文件：`node scripts/build-intel-map-import.mjs --check`。
+- 生成脚本调用与 Edge Function 相同的 `cleanLayer` / `cleanFeatures` 校验坐标、几何类型、属性大小（<=10000 字符）和 1000 要素/批上限。
+- 输出目录整体被 `.gitignore` 忽略（位于 `.private/` 下），**禁止**复制到仓库公开目录或 CI artifact。
+
+当前本机已生成并校验：**5 个图层 / 175 个要素**（46 + 26 + 37 + 37 + 29）。
+
+输出结构：
+
+```text
+.private/itt-extraction/intel-map-import/
+  manifest.json
+  layers/<layerId>.layer.json
+  features/<layerId>.geojson（或 <layerId>-part-001.geojson ...）
+```
+
+## 3. 上传到生产 Supabase
+
+前提：已将新迁移 `20261222090000_oceanhub_intel_layers_internal_only.sql` 应用到生产项目
+（任何现有迁移流程均可；本机未保存生产写凭证，不自动部署）。
+
+1. 用具备 `analyst` 或管理员权限的账号登录 OceanHub `/manage/` 数据工作台。
+2. 对 5 个保留图层，按 `layers/<layerId>.layer.json` 在“创建/编辑图层”表单填写 `layerId`、中英文标题、几何类型、颜色、默认可见性（建议不勾选）；提交后均为内部待审核草稿。
+3. 在“导入要素”区选择对应图层，上传 `features/<layerId>.geojson`（如分片则逐片上传）；服务端会将图层重置为 `pending_review / internal`。
+4. 由管理员在审核队列逐一审核 5 个图层为 **reviewed + internal**（不要选择 public；数据库会拒绝保留图层公开）。
+5. 用内部成员账号打开 `?data=supabase`：左侧应出现三图层开关与计数：
+   - 船舶动态：事件卡 46 + 船队活动 26 + AIS 37 艘（近 30 天）；
+   - 市场机会：29；
+   - 跟踪项目 / ITT：当前账号有权查看的 ITT 数量；
+   - 元信息显示快照时间与 `>28 天未更新` standby 规则。
+6. 用匿名 / 普通注册账号验证：看不到任何 `oc-intel-*` 数据；静态样例模式不请求内部数据。
+
+## 4. 自动化验证
+
+```powershell
+npm run test:intel-import      # 合成 bundle -> 导入 Payload -> 还原计数 / 字段契约
+npm run test:supabase-local    # 6 个迁移 + 3 份 SQL 测试（含 oc-intel 仅对内约束与 RLS）
+npm run test:intel-map         # 浏览器：本地 bundle + 静态防泄漏 + 模拟实时 oc-intel 通道
+npm run ci
+```
+
+以上测试均使用合成/模拟数据，不访问生产、不写入真实内部数据。
+
+## 5. 上线状态（2026-12-22）
+
+- [x] 迁移 `20261222090000_oceanhub_intel_layers_internal_only.sql` 已应用到生产 Supabase，并写入 `supabase_migrations.schema_migrations`；`om_layers_intel_internal_only` 与 `om_map_features_intel_internal_only` 约束已生效。
+- [x] 通过生产服务端 RPC 流程 `om_write_layer` → `om_write_features` → `om_review_layer` 导入 5 个保留图层、175 个要素，均为 `reviewed / internal`；`om_admin_events` 记录 `upsert_layer=5`、`import_features=5`、`review_layer=5`。
+- [x] 生产 RLS 验证：匿名角色 0 层、普通登录非成员 0 层、owner 成员 5 层 / 175 要素；匿名 REST `GET /rest/v1/om_layers?layer_id=like.oc-intel-*` 返回 `[]`。
+- [ ] GitHub Pages 部署完成后，用真实内部成员浏览器打开生产 `?data=supabase` 做一次页面验收。
+- 后续刷新数据：重新执行 `python scripts/ais_tracker.py export` → `npm run intel:prepare-import`，再按相同 `om_write_layer` / `om_write_features` / `om_review_layer`（或 `/manage/`）流程提交并审核为 `internal / reviewed`。
+
+相关：`docs/prd/intel-map-v1.md`、`docs/ops/ais-collection.md`、`docs/supabase-setup.md`。

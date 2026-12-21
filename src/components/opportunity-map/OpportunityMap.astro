@@ -75,7 +75,68 @@ const familyLegend = [
     </svg>
     汇报视图
   </button>
+  <button id="om-bd-open" type="button" aria-controls="om-bd-panel" aria-expanded="false">BD 视图</button>
   <MapReport />
+
+  <section
+    id="om-bd-panel"
+    class="om-bd-panel glass-panel"
+    data-open="false"
+    aria-hidden="true"
+    inert
+    aria-labelledby="om-bd-title"
+  >
+    <header class="om-bd-head">
+      <div class="min-w-0">
+        <p class="om-label">Lightweight BD Views</p>
+        <h2 id="om-bd-title">轻量 BD 视图</h2>
+      </div>
+      <button id="om-bd-close" type="button" class="om-icon-button" aria-label="关闭 BD 视图" title="关闭 BD 视图">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </header>
+    <div class="om-bd-tabs" role="tablist" aria-label="BD 视图切换">
+      <button type="button" role="tab" data-bd-tab="timeline" data-active="true" aria-selected="true">早期窗口雷达</button>
+      <button type="button" role="tab" data-bd-tab="partner" data-active="false" aria-selected="false">伙伴定向清单</button>
+    </div>
+    <div class="om-bd-body">
+      <section data-bd-view="timeline" class="om-bd-view">
+        <div class="om-bd-filters">
+          <label>
+            <span class="om-label">海域</span>
+            <select id="om-bd-tl-area"><option value="">全部海域</option></select>
+          </label>
+          <label>
+            <span class="om-label">业务域</span>
+            <select id="om-bd-tl-domain"><option value="">全部业务域</option></select>
+          </label>
+        </div>
+        <div id="om-bd-timeline" class="space-y-3" aria-live="polite"></div>
+      </section>
+      <section data-bd-view="partner" class="om-bd-view" hidden>
+        <div class="om-bd-filters om-bd-filters-3">
+          <label>
+            <span class="om-label">领域</span>
+            <select id="om-bd-pp-domain"><option value="">全部领域</option></select>
+          </label>
+          <label>
+            <span class="om-label">能力缺口</span>
+            <select id="om-bd-pp-gap"><option value="">全部能力缺口</option></select>
+          </label>
+          <label>
+            <span class="om-label">海域</span>
+            <select id="om-bd-pp-area"><option value="">全部海域</option></select>
+          </label>
+        </div>
+        <label class="om-bd-share-toggle">
+          <input id="om-bd-pp-share" type="checkbox" />
+          <span>只读分享视图（隐藏内部备注）</span>
+        </label>
+        <p id="om-bd-pp-share-hint" class="om-bd-share-hint"></p>
+        <div id="om-bd-partner" class="space-y-3" aria-live="polite"></div>
+      </section>
+    </div>
+  </section>
 
   <!-- Left rail: search, filters, layers, dynamic feed, opportunity/country lists -->
   <aside id="om-left-rail" class="om-rail glass-panel" data-open="false" aria-label={ui.filtersLabel}>
@@ -209,6 +270,29 @@ const familyLegend = [
         <p id="om-business-feature-info" class="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-400" hidden></p>
       </section>
 
+      <section class="om-rail-section" id="om-intel-layers" hidden aria-labelledby="om-intel-layers-label">
+        <p id="om-intel-layers-label" class="om-label">情报图层 · 完全对内</p>
+        <div class="space-y-2">
+          <label class="om-intel-toggle">
+            <input id="om-intel-fleet-toggle" type="checkbox" checked />
+            <span>1 · 船舶与公司动态</span>
+            <b id="om-intel-fleet-count">0</b>
+          </label>
+          <p id="om-intel-fleet-meta" class="om-intel-meta"></p>
+          <label class="om-intel-toggle">
+            <input id="om-intel-market-toggle" type="checkbox" checked />
+            <span>2 · 市场信息（机会地图）</span>
+            <b id="om-intel-market-count">0</b>
+          </label>
+          <label class="om-intel-toggle">
+            <input id="om-intel-itt-toggle" type="checkbox" checked />
+            <span>3 · 跟踪项目（ITT）</span>
+            <b id="om-intel-itt-count">0</b>
+          </label>
+        </div>
+        <p id="om-intel-note" class="om-intel-meta"></p>
+      </section>
+
       <button id="om-clear-filters" type="button" class="om-secondary-button w-full">{ui.clearFilters}</button>
 
       <section class="om-rail-section" aria-labelledby="om-feed-label">
@@ -324,6 +408,12 @@ const familyLegend = [
             <span class="om-legend-item"><span class="om-swatch" style={`background:${item.color};border:1px solid var(--theme-border)`}></span>{item.label}</span>
           ))}
         </div>
+      </div>
+
+      <div id="om-intel-legend" hidden>
+        <p class="om-label">内部情报图层</p>
+        <div id="om-intel-legend-items" class="om-legend-items"></div>
+        <p class="om-legend-note" id="om-intel-legend-note"></p>
       </div>
 
       <div>

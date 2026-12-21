@@ -34,9 +34,12 @@ Boundaries:
 - It never deletes rows. Cross-bundle conflicts (for example a `dedupe_key`
   already used by another import) are reported as database errors when the SQL
   runs, not silently overwritten.
-- Actual ingestion is done by an operator through the Supabase SQL editor or
-  the Supabase CLI, or later by an Edge Function. The tool itself is always a
-  dry run against the database.
+- Current business ingestion uses the deployed `/manage/` workbench and its
+  authenticated Edge Function. The service forces `internal / pending_review`
+  and requires a separate admin review, regardless of the bundle's old review
+  flags. See [operations](../oceanhub-operations.md). The CLI itself never writes
+  to the database; its SQL output is a maintenance artifact, not the routine
+  business intake path.
 
 Requirements: Node.js built-ins only (`node:fs`, `node:path`, `node:crypto`,
 `node:process`). No new npm dependencies.

@@ -7,7 +7,16 @@
       OCEANHUB
     </div>
     <h2 id="om-report-title">全球海洋业务机会</h2>
-    <div class="om-report-meta"><span id="om-report-mode"></span><time id="om-report-time"></time></div>
+    <div class="om-report-meta">
+      <span id="om-report-mode"></span>
+      <time id="om-report-time"></time>
+      <span id="om-report-rt" class="om-report-rt" aria-label="按 record_type 分列">
+        <span>early_signal <b id="om-report-rt-early_signal">0</b></span>
+        <span>opportunity <b id="om-report-rt-opportunity">0</b></span>
+        <span>framework <b id="om-report-rt-framework">0</b></span>
+        <span>award_record <b id="om-report-rt-award_record">0</b></span>
+      </span>
+    </div>
     <button id="om-report-close" type="button" title="退出汇报 (Esc)" aria-label="退出汇报">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 5L5 19M5 5l14 14"/></svg>
       <span>退出汇报</span>
@@ -25,7 +34,12 @@
     <div><h3>业务领域</h3><ol id="om-report-fields"></ol></div>
   </section>
   <footer>
-    <div><span>按国家汇总 · 标记不代表作业位置</span><span class="om-report-urgent">含 14 天内截止项目</span></div>
+    <div class="om-report-legend">
+      <span><i class="om-report-swatch om-report-swatch-accent"></i>国家机会聚合</span>
+      <span><i class="om-report-swatch om-report-swatch-warn"></i>14 天内截止</span>
+      <span>标记不代表作业位置</span>
+    </div>
+    <span class="om-report-urgent">含 14 天内截止项目</span>
     <span id="om-report-deadlines"></span>
   </footer>
 </section>
@@ -75,7 +89,14 @@
   .om-report-brand {gap:10px;letter-spacing:.14em;color:#6ee7da;font-weight:800;font-size:clamp(13px,1vw,22px)}
   #om-report h2 {font-size:clamp(23px,2vw,54px);font-weight:750;line-height:1.25;letter-spacing:.04em;margin:0;color:white;padding-left:clamp(14px,1.6vw,38px);border-left:1px solid #ffffff40}
   .om-report-meta {margin-left:auto;display:grid;gap:2px;text-align:right;color:#c5d9e8;font-size:clamp(12px,.85vw,18px)}
+  .om-report-rt {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 10px;font-family:var(--font-mono);font-size:clamp(9px,.62vw,12px);letter-spacing:.02em;color:#9ed8e8;white-space:nowrap}
+  .om-report-rt b {color:#6ee7da;font-weight:800}
   #om-report-mode {font-weight:650;color:#ffce8a}
+  .om-report-legend {align-items:center;gap:14px;flex-wrap:wrap}
+  .om-report-swatch {display:inline-block;width:.65em;height:.65em;margin-right:4px;border-radius:50%;vertical-align:middle}
+  .om-report-swatch-accent {background:#007575}
+  .om-report-swatch-warn {background:#ef9d28}
+  html:not([data-theme='light']) .om-report-swatch-accent {background:#57dfd7}
   #om-report-close {pointer-events:auto;border:1px solid #ffffff38;color:#deeffa}
   #om-report-close:hover {color:white;border-color:currentColor}
   @media (min-width:821px) and (hover:hover) and (pointer:fine) and (not (any-pointer:coarse)) {
