@@ -1,6 +1,6 @@
 # OceanHub 内部情报地图 v1（三图层 + AIS 长效跟踪）
 
-Status: 生产 Supabase 通道已上线并验证；待 Pages 部署与真实成员页面验收
+Status: 已上线并完成生产验证（2026-12-22）
 Date: 2026-12-22
 Owner: OceanHub 产品 / 技术文档
 Scope: 内部情报地图（完全对内）
@@ -228,6 +228,8 @@ src/lib/opportunity-map/client.ts（?data=supabase）
 | 生产通道代码 | `npm run intel:prepare-import` 对本机真实 bundle 校验产出 5 层 / 175 要素（46+26+37+37+29）；`npm run test:intel-import` 覆盖导入 Payload 与还原契约；保留图层 `oc-intel-*` 受数据库 CHECK 约束禁止 public/partner |
 | 生产通道上线 | 迁移 `20261222090000_oceanhub_intel_layers_internal_only` 已应用生产；5 层 175 要素经 `om_write_layer`/`om_write_features`/`om_review_layer` 导入为 `reviewed/internal`；生产 RLS 验证匿名 0、普通用户 0、成员 5/175；匿名 REST 返回 `[]` |
 | 生产 ITT | 15 条新包已对账导入为 `reviewed/internal`（预检 5 新增 / 10 更新 / 0 冲突）；旧拆分重复记录 1 条标记 `rejected/internal` 保留审计；生产旧编号 opportunityId 已绑定回 ITTer 台账 |
+| 生产页面验收 | main `7635fde` 经 `Validate OceanHub`（PR #54 与 main）→ `Deploy validated OceanHub artifact` 部署并验证 Pages；真实 owner 会话生产 `?data=supabase` 显示 72 船队/26 事件卡+37 AIS 船、29 市场机会、15 ITT，六类图层齐全、无控制台错误；匿名实时模式情报区隐藏且不创建情报图层；`npm run test:deployed` 通过 |
+| AIS 自动化 | `.github/workflows/ais-collect.yml` 已合并到 main，私有数据仓 `liuh886/OceanHub-intel-data` 已配置（private）并预置 KB/历史 DB；手动触发 run `50864394929` 成功，私有仓更新提交 `216047a` |
 | AIS 单元测试 | `python -m unittest discover -s tests -p "test_ais_tracker.py" -v` 10 tests OK（含二进制解码、断段、30 天窗口、28 天 standby 边界） |
 | Supabase 本地 SQL CI | `npm run test:supabase-local`：6 个迁移 + `oceanhub_access.sql` + `oceanhub_incremental_import.sql` + `oceanhub_intel_layers.sql` 全部通过（本机 PostgreSQL 16，无 Docker） |
 | 可见性 | 完全对内；私有 bundle 不被 Git 跟踪、不进入公开静态构建；静态模式不请求内部 bundle、不创建内部图层；实时模式仅认证成员经 RLS 读取 reviewed/internal 保留图层；伙伴分享走独立授权 |
@@ -240,4 +242,4 @@ src/lib/opportunity-map/client.ts（?data=supabase）
 - **定时任务**：GitHub Actions 定时工作流已落地（`.github/workflows/ais-collect.yml`，配置与私有数据仓说明见 `docs/ops/ais-collection.md`），当前尚未配置 Secrets 故为安全跳过；启用后需验证 runner 对公开源的可达性与失败告警。本机仍可手动或 Task Scheduler 运行 `sync-kb` / `collect` / `export`。
 - **数据保留与备份**：明确 SQLite 与私有 bundle 的保留周期、清理策略和本机备份方式。
 - **跨层关联**：`related_opp_id`（Layer 1 事件 → Layer 2 机会）与 ITT 的关联展示可按需增强，避免自动推断造成误关联。
-- **上线前剩余**：GitHub Pages 部署后用真实内部成员浏览器验证生产 `?data=supabase`；配置 GitHub Secrets 并实跑 `Scheduled AIS fleet collection`；完成提交推送后的远端 CI / Deploy / Pages 验证。
+- **后续运维**：按 12 小时 cron 持续采集并根据需要刷新内部情报图层；将当前 GitHub Secret token 轮换为仅私有数据仓权限的细粒度 PAT；按需更新私有仓 `ais/oceanhub_map_layers.json` 知识库快照。核心上线阻塞项已全部关闭。

@@ -55,12 +55,12 @@
 
 ## 待办
 
-### 上线准备（详见 `docs/prd/intel-map-v1.md` §9 / 交付说明）
+### 上线准备（已完成，详见 `docs/prd/intel-map-v1.md` §9 / 交付说明）
 
-- [ ] 配置 GitHub Secrets：`OCEANHUB_AIS_DATA_REPO`、`OCEANHUB_AIS_DATA_TOKEN`、`OCEANHUB_AIS_KB_JSON_B64`，手动触发 `Scheduled AIS fleet collection` 验证 runner 可达公开源（当前工作流尚未推送）。
-- [ ] 提交/推送并在 Pages 部署后用真实内部成员浏览器验收生产 `?data=supabase`（迁移/图层/ITT 生产数据与 RLS 已就绪）。
-- [ ] 跑通远端 `Validate OceanHub`、`Deploy validated OceanHub artifact` 与 Pages 验证。
-- [ ] 确认 Vault 知识库源文件（`_竞争对手/`、`_区域市场/`）更新流程与 `oceanhub_map_layers.json` 重新导出节奏。
+- [x] 配置 GitHub Secrets：`OCEANHUB_AIS_DATA_REPO`（`liuh886/OceanHub-intel-data`，private）与 `OCEANHUB_AIS_DATA_TOKEN`；KB 快照存入私有仓 `ais/oceanhub_map_layers.json`（因 95 KB 超过 Secret 大小限制）；手动触发 `Scheduled AIS fleet collection` run `50864394929` 成功，私有仓更新提交 `216047a`。
+- [x] 提交/推送（PR #54 → main `7635fde`）并在 Pages 部署后用真实 owner 会话验收生产 `?data=supabase`：Layer 1 72 条 + AIS 37 船/6685 点、Layer 2 29、Layer 3 15；匿名实时模式隐藏情报区；`npm run test:deployed` 通过。
+- [x] 跑通远端 `Validate OceanHub`（PR + main）、`Deploy validated OceanHub artifact` 与 Pages `build-info.json` revision 校验。
+- [ ] 确认 Vault 知识库源文件（`_竞争对手/`、`_区域市场/`）更新流程与 `oceanhub_map_layers.json` 重新导出节奏；后续将临时使用的 GitHub token 轮换为仅私有数据仓权限的细粒度 PAT。
 
 ### 后续优化
 
