@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "preview": {
+    "width": 1200,
+    "height": 675,
+    "format": "jpeg",
+    "quality": 82
+  },
+  "assets": {
+    "atlas-projection-worker.bf625c936d566725.js": {
+      "bytes": 2290,
+      "sha256": "bf625c936d56672500ee3d8440896153229ecb22d8be6c76d26d7fe9c86c2fa9"
+    },
+    "engine.2dc9bc4e2c16bbdc.css": {
+      "bytes": 101215,
+      "sha256": "2dc9bc4e2c16bbdc16e431228092913cd5f651961dc64ed809b34ffdf4f6a8a6"
+    },
+    "engine.f42ff5fa1a7e78bc.js": {
+      "bytes": 1176014,
+      "sha256": "f42ff5fa1a7e78bca6e2c5c4c558d344233b5263a6971c40533cb6cc98a3d6f2"
+    },
+    "maplibre-gl-worker.14531afed0d916ee.mjs": {
+      "bytes": 524620,
+      "sha256": "14531afed0d916ee11ae33d6be255a0ed815e705f4215cf7bf742c871290f850"
+    }
+  },
+  "maps": {
+    "cee-ukraine": {
+      "sourceDir": "cee-ukraine-energy",
+      "source": {
+        "files": {
+          "web/assets/atlas-projection-worker.bf625c936d566725.js": "bf625c936d56672500ee3d8440896153229ecb22d8be6c76d26d7fe9c86c2fa9",
+          "web/assets/engine.2dc9bc4e2c16bbdc.css": "2dc9bc4e2c16bbdc16e431228092913cd5f651961dc64ed809b34ffdf4f6a8a6",
+          "web/assets/engine.f42ff5fa1a7e78bc.js": "f42ff5fa1a7e78bca6e2c5c4c558d344233b5263a6971c40533cb6cc98a3d6f2",
+          "web/assets/maplibre-gl-worker.14531afed0d916ee.mjs": "14531afed0d916ee11ae33d6be255a0ed815e705f4215cf7bf742c871290f850",
+          "web/data/map.json": "b066bd7dec3cf6132594d422a14750976fe4ab6b84afeff94c2764c23a34ef07",
+          "web/index.html": "437661ff3e1348443c7f72428d642508c84290517167adb66507133eb1300218",
+          "cee-ukraine-energy/exports/cee-ukraine-energy.png": "f75c1ee1e4245cf9f3f1761b6c3947d5d98732543e7a42bd6c705444ba371d70"
+        },
+        "indexSha256": "437661ff3e1348443c7f72428d642508c84290517167adb66507133eb1300218",
+        "mapJsonSha256": "b066bd7dec3cf6132594d422a14750976fe4ab6b84afeff94c2764c23a34ef07",
+        "previewSource": {
+          "kind": "exports",
+          "path": "cee-ukraine-energy/exports/cee-ukraine-energy.png",
+          "sha256": "f75c1ee1e4245cf9f3f1761b6c3947d5d98732543e7a42bd6c705444ba371d70",
+          "bytes": 443753
+        }
+      },
+      "staged": {
+        "index": {
+          "path": "cee-ukraine/index.html",
+          "bytes": 3386,
+          "sha256": "98d3d7c550a23b6402afcabac25f9b2b4d851dc23f95bcf48453d9a0c1ca01a1"
+        },
+        "data": {
+          "map.json": {
+            "bytes": 349152,
+            "sha256": "b066bd7dec3cf6132594d422a14750976fe4ab6b84afeff94c2764c23a34ef07"
+          }
+        },
+        "preview": {
+          "path": "cee-ukraine.jpg",
+          "bytes": 76101,
+          "sha256": "bf81bd353fe2ac796c9a9d5a87017c6181e1bc06853d849fa73a6395f41ea4d9",
+          "sourceKind": "exports",
+          "sourcePath": "cee-ukraine-energy/exports/cee-ukraine-energy.png"
+        }
+      }
+    },
+    "geothermal": {
+      "sourceDir": "europe-geothermal",
+      "source": {
+        "files": {
+          "web/assets/atlas-projection-worker.bf625c936d566725.js": "bf625c936d56672500ee3d8440896153229ecb22d8be6c76d26d7fe9c86c2fa9",
+          "web/assets/engine.2dc9bc4e2c16bbdc.css": "2dc9bc4e2c16bbdc16e431228092913cd5f651961dc64ed809b34ffdf4f6a8a6",
+          "web/assets/engine.f42ff5fa1a7e78bc.js": "f42ff5fa1a7e78bca6e2c5c4c558d344233b5263a6971c40533cb6cc98a3d6f2",
+          "web/assets/maplibre-gl-worker.14531afed0d916ee.mjs": "14531afed0d916ee11ae33d6be255a0ed815e705f4215cf7bf742c871290f850",
+          "web/data/heatflow.021606a3149b4a63.equirectangular.webp": "021606a3149b4a63bec34f832ef269ad64b061b21d348d25a5f63842970f5e53",
+          "web/data/heatflow.40188732d9d20381.webp": "40188732d9d203811a0e2cc9899c73956da9a9d6aa32b7bf94e9759c1a5d7475",
+          "web/data/heatflow.c031fd55170878b9.equal-area.webp": "c031fd55170878b9ab93e5017aeb2f7e4c8f6438bf7fef46dc8afa0440f57377",
+          "web/data/map.json": "72200efbb0d5198bf0bd17ed2a71ba3b573ce2e8ec4387ef38d902246dcb7032",
+          "web/index.html": "73b74533b8e7a9563fe37409d3f55a884ce335e977afa667789768bdc27085a3",
+          "europe-geothermal/exports/europe-geothermal.png": "c1acd2afcf93d8c747cd4c4ede013fe42d6dcddadb7f5869bd7e1ba996520cdf"
+        },
+        "indexSha256": "73b74533b8e7a9563fe37409d3f55a884ce335e977afa667789768bdc27085a3",
+        "mapJsonSha256": "72200efbb0d5198bf0bd17ed2a71ba3b573ce2e8ec4387ef38d902246dcb7032",
+        "previewSource": {
+          "kind": "exports",
+          "path": "europe-geothermal/exports/europe-geothermal.png",
+          "sha256": "c1acd2afcf93d8c747cd4c4ede013fe42d6dcddadb7f5869bd7e1ba996520cdf",
+          "bytes": 1651079
+        }
+      },
+      "staged": {
+        "index": {
+          "path": "geothermal/index.html",
+          "bytes": 3368,
+          "sha256": "d183aa5192a01b91e000a494d146e81fc89d050726dae92d4e4e4cc171cffad7"
+        },
+        "data": {
+          "heatflow.021606a3149b4a63.equirectangular.webp": {
+            "bytes": 141768,
+            "sha256": "021606a3149b4a63bec34f832ef269ad64b061b21d348d25a5f63842970f5e53"
+          },
+          "heatflow.40188732d9d20381.webp": {
+            "bytes": 168478,
+            "sha256": "40188732d9d203811a0e2cc9899c73956da9a9d6aa32b7bf94e9759c1a5d7475"
+          },
+          "heatflow.c031fd55170878b9.equal-area.webp": {
+            "bytes": 154774,
+            "sha256": "c031fd55170878b9ab93e5017aeb2f7e4c8f6438bf7fef46dc8afa0440f57377"
+          },
+          "map.json": {
+            "bytes": 342958,
+            "sha256": "72200efbb0d5198bf0bd17ed2a71ba3b573ce2e8ec4387ef38d902246dcb7032"
+          }
+        },
+        "preview": {
+          "path": "geothermal.jpg",
+          "bytes": 122315,
+          "sha256": "7f779a8c5a180a87a86595f5f5c21e7126629e4e2440d9c8f8b60eb3337a2226",
+          "sourceKind": "exports",
+          "sourcePath": "europe-geothermal/exports/europe-geothermal.png"
+        }
+      }
+    },
+    "tz": {
+      "sourceDir": "europe-tz",
+      "source": {
+        "files": {
+          "web/assets/atlas-projection-worker.bf625c936d566725.js": "bf625c936d56672500ee3d8440896153229ecb22d8be6c76d26d7fe9c86c2fa9",
+          "web/assets/engine.2dc9bc4e2c16bbdc.css": "2dc9bc4e2c16bbdc16e431228092913cd5f651961dc64ed809b34ffdf4f6a8a6",
+          "web/assets/engine.f42ff5fa1a7e78bc.js": "f42ff5fa1a7e78bca6e2c5c4c558d344233b5263a6971c40533cb6cc98a3d6f2",
+          "web/assets/maplibre-gl-worker.14531afed0d916ee.mjs": "14531afed0d916ee11ae33d6be255a0ed815e705f4215cf7bf742c871290f850",
+          "web/data/bathymetry.4d4a307d5e62b5d9.equirectangular.webp": "4d4a307d5e62b5d991e7a9c59bb8b0edce1e820f6d31e2a9e6e3c309d78c1ff7",
+          "web/data/bathymetry.563c6959b8f7f69f.equal-area.webp": "563c6959b8f7f69f8f40e1252bd6d42409b0fbb3cd87e21a95a21fc64b8b408b",
+          "web/data/bathymetry.8ab3bca9b05fef1a.webp": "8ab3bca9b05fef1a406ac48606737d67e329a6e6007dbbbe9b4a88521163899e",
+          "web/data/map.json": "3c237a8c8a1634e30fda7efa83294fcc26027e68559a64682aac99e1ef5b98e6",
+          "web/index.html": "57dd8d8c647a996c7c63f7f1a74e92bc02c4735e711ef4620fcc660816c11722",
+          "europe-tz/exports/europe-tz.png": "a24aeaa67e32f36efa2d4b338d977beb16687e9e4eea7fd9b0970d0982c77ad2"
+        },
+        "indexSha256": "57dd8d8c647a996c7c63f7f1a74e92bc02c4735e711ef4620fcc660816c11722",
+        "mapJsonSha256": "3c237a8c8a1634e30fda7efa83294fcc26027e68559a64682aac99e1ef5b98e6",
+        "previewSource": {
+          "kind": "exports",
+          "path": "europe-tz/exports/europe-tz.png",
+          "sha256": "a24aeaa67e32f36efa2d4b338d977beb16687e9e4eea7fd9b0970d0982c77ad2",
+          "bytes": 1123037
+        }
+      },
+      "staged": {
+        "index": {
+          "path": "tz/index.html",
+          "bytes": 3390,
+          "sha256": "ce91f3fe19a38f5a097b2c3b033ef53f4b5226610d38c2b9b9816979b95d0df5"
+        },
+        "data": {
+          "bathymetry.4d4a307d5e62b5d9.equirectangular.webp": {
+            "bytes": 296260,
+            "sha256": "4d4a307d5e62b5d991e7a9c59bb8b0edce1e820f6d31e2a9e6e3c309d78c1ff7"
+          },
+          "bathymetry.563c6959b8f7f69f.equal-area.webp": {
+            "bytes": 336044,
+            "sha256": "563c6959b8f7f69f8f40e1252bd6d42409b0fbb3cd87e21a95a21fc64b8b408b"
+          },
+          "bathymetry.8ab3bca9b05fef1a.webp": {
+            "bytes": 377744,
+            "sha256": "8ab3bca9b05fef1a406ac48606737d67e329a6e6007dbbbe9b4a88521163899e"
+          },
+          "map.json": {
+            "bytes": 789975,
+            "sha256": "3c237a8c8a1634e30fda7efa83294fcc26027e68559a64682aac99e1ef5b98e6"
+          }
+        },
+        "preview": {
+          "path": "tz.jpg",
+          "bytes": 105000,
+          "sha256": "3104f80d73ef87b3543b2888366a7886dc7cc8967e6226b4cde0c87e930b8069",
+          "sourceKind": "exports",
+          "sourcePath": "europe-tz/exports/europe-tz.png"
+        }
+      }
+    }
+  }
+}

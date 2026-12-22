@@ -1,0 +1,305 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="个人 ITT 汇报 | OceanHub"
+  description="个人 ITT 跟踪：本周汇报、未来 7 天到期、逾期未关闭与里程碑变更。仅向被指派的本人账号开放。"
+  lang="zh-CN"
+>
+  <section id="itt-report" class="itt-shell mx-auto max-w-6xl px-4 py-6 text-slate-200 sm:px-6 md:py-10">
+    <header class="itt-header flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <p class="font-mono text-xs font-semibold tracking-[0.16em] text-cyan-300">ITT TRACKING · 个人工作台</p>
+        <h1 class="mt-2 text-3xl font-black text-white sm:text-4xl">本周汇报</h1>
+        <p class="itt-header-sub mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+          仅显示归属当前统一账号的 ITT。按截止时间排列，未来 7 天窗口为 [截至时刻, +168 小时)，已关闭项目不计入清单。
+        </p>
+        <p id="itt-internal-note" class="mt-2 text-xs text-amber-200/80">
+          内部资料 · 默认禁止打印、下载与外发 · 不写入本地缓存
+        </p>
+      </div>
+      <div id="itt-top-actions" class="flex flex-wrap items-center gap-2">
+        <button id="itt-login" type="button" class="itt-button">登录 / 账户</button>
+        <button id="itt-refresh" type="button" class="itt-button" hidden>刷新</button>
+        <button id="itt-present" type="button" class="itt-button itt-button-primary" hidden>16:9 汇报模式</button>
+      </div>
+    </header>
+
+    <button id="itt-exit-present" type="button" class="itt-exit-present itt-button" hidden>退出汇报模式</button>
+
+    <div id="itt-state-wrap" class="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+      <p id="itt-state" role="status" aria-live="polite" class="text-sm leading-relaxed text-slate-300">正在检查统一账号…</p>
+      <div class="mt-3">
+        <button id="itt-login-primary" type="button" class="itt-button itt-button-primary" hidden>使用统一账号登录</button>
+      </div>
+    </div>
+
+    <div id="itt-meta" class="itt-meta mt-5 rounded-xl border border-cyan-300/20 bg-cyan-300/[0.04] px-4 py-3 text-sm" hidden>
+      <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <p class="text-slate-100">
+          截至（Asia/Shanghai）：<time id="itt-as-of" class="font-mono font-semibold text-cyan-200">—</time>
+        </p>
+        <p id="itt-asof-original" class="font-mono text-[11px] text-slate-400"></p>
+      </div>
+      <p id="itt-version" class="mt-1 break-all font-mono text-[11px] text-slate-500"></p>
+    </div>
+
+    <div id="itt-content" class="mt-5 space-y-6" data-itt-private hidden>
+      <section aria-labelledby="itt-summary-heading">
+        <h2 id="itt-summary-heading" class="sr-only">汇报摘要</h2>
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <article class="itt-card" data-summary-card="future_7d">
+            <p class="itt-card-label">未来 7 天到期</p>
+            <strong id="itt-card-future7d" class="itt-card-value">—</strong>
+            <p class="itt-card-hint">[截至时刻, +168 小时)</p>
+          </article>
+          <article class="itt-card" data-summary-card="overdue_open">
+            <p class="itt-card-label">逾期未关闭</p>
+            <strong id="itt-card-overdue" class="itt-card-value itt-value-risk">—</strong>
+            <p class="itt-card-hint">截止时间早于截至时刻且未关闭</p>
+          </article>
+          <article class="itt-card" data-summary-card="needs_decision">
+            <p class="itt-card-label">需要决策</p>
+            <strong id="itt-card-decision" class="itt-card-value">—</strong>
+            <p class="itt-card-hint">最新记录标记需决策</p>
+          </article>
+          <article class="itt-card" data-summary-card="missing_deadline">
+            <p class="itt-card-label">缺日期</p>
+            <strong id="itt-card-missing" class="itt-card-value">—</strong>
+            <p class="itt-card-hint">未提供截止时间，单列不计入窗口</p>
+          </article>
+        </div>
+        <p id="itt-summary-note" class="mt-3 text-xs text-slate-400"></p>
+      </section>
+
+      <section class="itt-amounts rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3" aria-label="金额汇总">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-white">金额（按原始币种）</h2>
+          <p id="itt-amounts-note" class="text-xs text-slate-400">未披露金额不计为 0。</p>
+        </div>
+        <div id="itt-amounts" class="mt-2 flex flex-wrap gap-2" data-sensitive="true" hidden></div>
+      </section>
+
+      <section id="itt-rows-section" aria-labelledby="itt-rows-heading">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="itt-rows-heading" class="text-xl font-bold text-white">按截止时间排列</h2>
+          <p class="text-xs text-slate-400">点击一行查看里程碑与变更依据</p>
+        </div>
+        <div id="itt-rows" class="mt-3 space-y-3"></div>
+        <div id="itt-empty" class="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-sm text-slate-400" hidden></div>
+      </section>
+
+      <p class="text-[11px] leading-relaxed text-slate-500">
+        本页没有历史快照，因此不显示周环比。没有历史数据就不推断增减。
+      </p>
+    </div>
+
+    <aside
+      id="itt-detail"
+      class="itt-detail mt-6 rounded-2xl border border-cyan-300/20 bg-slate-950/70 p-4 sm:p-5"
+      aria-label="ITT 里程碑与变更依据"
+      data-itt-private
+      hidden
+    >
+      <div class="flex items-start justify-between gap-3">
+        <span class="itt-detail-kicker font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-cyan-300">详情</span>
+        <button id="itt-detail-close" type="button" class="itt-button text-xs">关闭</button>
+      </div>
+      <div id="itt-detail-body" class="mt-3"></div>
+    </aside>
+
+    <div id="itt-print-notice" class="itt-print-notice hidden rounded-xl border border-amber-300/40 p-6 text-sm text-amber-100">
+      内部资料：个人 ITT 汇报默认禁止打印、下载或外发。如需受控分享，请使用演示模式并由账号本人确认。
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { initIttReport } from '../../../scripts/itt-report-client.mjs';
+  initIttReport();
+</script>
+
+<style is:global>
+  #itt-report { overflow-wrap: anywhere; }
+  .itt-header { scroll-margin-top: 5rem; }
+  .itt-button {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 0.65rem;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: rgb(226 232 240);
+    background: rgba(255, 255, 255, 0.03);
+    cursor: pointer;
+  }
+  .itt-button:hover, .itt-button:focus-visible {
+    border-color: rgba(34, 211, 238, 0.6);
+    color: white;
+  }
+  .itt-button-primary {
+    border-color: rgba(34, 211, 238, 0.55);
+    background: rgba(34, 211, 238, 0.12);
+    color: rgb(165 243 252);
+  }
+  .itt-meta { line-height: 1.5; }
+  .itt-card {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 0.9rem;
+    background: rgba(24, 48, 77, 0.24);
+    padding: 0.85rem 1rem;
+  }
+  .itt-card-label { font-size: 0.75rem; color: rgb(148 163 184); }
+  .itt-card-value { display: block; margin-top: 0.25rem; font-size: 1.8rem; font-weight: 800; color: white; font-variant-numeric: tabular-nums; }
+  .itt-value-risk { color: rgb(252 165 165); }
+  .itt-card-hint { margin-top: 0.25rem; font-size: 0.68rem; line-height: 1.35; color: rgb(100 116 139); }
+  .itt-amount-chip {
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 999px;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: rgb(207 250 254);
+  }
+  .itt-row {
+    display: block;
+    width: 100%;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 0.9rem;
+    background: rgba(24, 48, 77, 0.22);
+    padding: 0.85rem 1rem;
+    text-align: left;
+    color: rgb(226 232 240);
+    cursor: pointer;
+  }
+  .itt-row:hover, .itt-row:focus-visible {
+    border-color: rgba(34, 211, 238, 0.5);
+    background: rgba(24, 48, 77, 0.38);
+  }
+  .itt-row-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+  .itt-row-title-wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; min-width: 0; }
+  .itt-row-title { font-size: 1rem; font-weight: 700; color: white; }
+  .itt-row-ref { font-family: var(--font-mono), monospace; font-size: 0.68rem; color: rgb(125 211 252); }
+  .itt-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin-top: 0.45rem; font-size: 0.78rem; color: rgb(203 213 225); }
+  .itt-row-deadline { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin-top: 0.4rem; font-size: 0.76rem; color: rgb(148 163 184); }
+  .itt-original-tz { font-family: var(--font-mono), monospace; font-size: 0.68rem; color: rgb(100 116 139); }
+  .itt-row-line { margin-top: 0.35rem; font-size: 0.78rem; line-height: 1.45; color: rgb(186 230 253); }
+  .itt-blocker { color: rgb(253 186 116); }
+  .itt-row-amount { color: rgb(203 213 225); font-variant-numeric: tabular-nums; }
+  .itt-time { font-family: var(--font-mono), monospace; font-variant-numeric: tabular-nums; }
+  .itt-badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    padding: 0.15rem 0.55rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .itt-badge-overdue { border-color: rgba(252 165 165, 0.55); background: rgba(163, 57, 33, 0.3); color: rgb(254 202 202); }
+  .itt-badge-soon { border-color: rgba(34, 211, 238, 0.45); background: rgba(21, 89, 183, 0.25); color: rgb(186 230 253); }
+  .itt-badge-missing { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.1); color: rgb(253 230 138); }
+  .itt-badge-later { color: rgb(203 213 225); }
+  .itt-badge-closed { color: rgb(148 163 184); }
+  .itt-badge-decision { border-color: rgba(167, 139, 250, 0.45); background: rgba(167, 139, 250, 0.14); color: rgb(221 214 254); }
+  .itt-detail-header { display: flex; flex-direction: column; gap: 0.25rem; }
+  .itt-detail-title { font-size: 1.35rem; font-weight: 800; color: white; }
+  .itt-detail-kicker { font-size: 0.7rem; letter-spacing: 0.08em; color: rgb(103 232 249); }
+  .itt-detail-facts { display: grid; grid-template-columns: minmax(6.5rem, auto) 1fr; gap: 0.35rem 0.75rem; margin-top: 0.85rem; font-size: 0.8rem; }
+  .itt-detail-facts dt { color: rgb(148 163 184); }
+  .itt-detail-facts dd { color: rgb(226 232 240); }
+  .itt-detail-subtitle { margin-top: 1rem; font-size: 0.9rem; font-weight: 700; color: white; }
+  .itt-event-list { margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  .itt-event { border-top: 1px solid rgba(148, 163, 184, 0.16); padding-top: 0.5rem; font-size: 0.78rem; }
+  .itt-event-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+  .itt-event-time { font-family: var(--font-mono), monospace; font-size: 0.68rem; color: rgb(148 163 184); }
+  .itt-event-payload {
+    margin-top: 0.35rem;
+    max-height: 10rem;
+    overflow: auto;
+    border-radius: 0.5rem;
+    background: rgba(2, 6, 23, 0.7);
+    padding: 0.5rem 0.65rem;
+    font-family: var(--font-mono), monospace;
+    font-size: 0.68rem;
+    line-height: 1.5;
+    color: rgb(191 219 254);
+    white-space: pre-wrap;
+  }
+  .itt-exit-present { display: none; }
+  .itt-print-notice { display: none; }
+
+  /* Default print is disabled; only an explicit notice prints instead. */
+  @media print {
+    [data-itt-private],
+    #main-nav,
+    .site-footer,
+    .skip-link,
+    #itt-state-wrap,
+    #itt-top-actions { display: none !important; }
+    .itt-print-notice { display: block !important; }
+  }
+
+  /* 16:9 frozen report / presentation mode */
+  body.itt-presenting { overflow: hidden; background: #040812; }
+  body.itt-presenting #main-nav,
+  body.itt-presenting footer.site-footer,
+  body.itt-presenting .skip-link,
+  body.itt-presenting #itt-top-actions,
+  body.itt-presenting #itt-state-wrap,
+  body.itt-presenting #itt-internal-note,
+  body.itt-presenting .itt-header-sub,
+  body.itt-presenting .itt-detail { display: none !important; }
+  body.itt-presenting main { padding-top: 0 !important; }
+  body.itt-presenting [data-sensitive="true"] { display: none !important; }
+  body.itt-presenting #itt-report {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    max-width: none;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 1.1rem 1.6rem 0.8rem;
+    border: 1px solid rgba(34, 211, 238, 0.25);
+    border-radius: 0;
+    background: #040812;
+  }
+  body.itt-presenting #itt-report .itt-header { flex: 0 0 auto; }
+  body.itt-presenting #itt-report h1 { font-size: 1.35rem; margin-top: 0.1rem; }
+  body.itt-presenting #itt-exit-present {
+    display: inline-flex;
+    position: absolute;
+    top: 0.75rem;
+    right: 0.9rem;
+    z-index: 5;
+    min-height: 36px;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.72rem;
+  }
+  body.itt-presenting #itt-meta { margin-top: 0.4rem; padding: 0.4rem 0.6rem; font-size: 0.72rem; }
+  body.itt-presenting #itt-version { display: none; }
+  body.itt-presenting #itt-content { margin-top: 0.55rem; flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.65rem; }
+  body.itt-presenting #itt-report .itt-card { padding: 0.5rem 0.7rem; }
+  body.itt-presenting #itt-report .itt-card-value { font-size: 1.3rem; }
+  body.itt-presenting #itt-report .itt-card-hint,
+  body.itt-presenting #itt-report #itt-summary-note,
+  body.itt-presenting #itt-report .itt-amounts,
+  body.itt-presenting #itt-report > div:last-child,
+  body.itt-presenting #itt-rows-section > div > p { display: none !important; }
+  body.itt-presenting #itt-report .itt-row { padding: 0.55rem 0.75rem; }
+  body.itt-presenting #itt-report .itt-row-title { font-size: 0.9rem; }
+  body.itt-presenting #itt-report .itt-row-line { display: none !important; }
+
+  @media (max-width: 480px) {
+    .itt-detail-facts { grid-template-columns: 1fr; gap: 0.15rem; }
+    .itt-detail-facts dt { margin-top: 0.35rem; }
+  }
+</style>

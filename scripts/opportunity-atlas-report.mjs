@@ -19,6 +19,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import module from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -58,6 +59,38 @@ function parseArgs(argv) {
   return opts;
 }
 
+let tsResolverRegistered = false;
+
+/**
+ * Node 24 strips TypeScript types when importing .ts files directly, but its
+ * ESM resolver does not add the .ts extension to extensionless relative
+ * imports (seed.ts imports '../../lib/opportunity-map/bdViews'). Register a
+ * small resolve hook so the default public seed works without a bundler.
+ */
+function registerTypeScriptResolver() {
+  if (tsResolverRegistered || typeof module.registerHooks !== 'function') return;
+  tsResolverRegistered = true;
+  module.registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (!context.parentURL || !specifier.startsWith('.')) return nextResolve(specifier, context);
+      try {
+        return nextResolve(specifier, context);
+      } catch (error) {
+        if (error?.code !== 'ERR_MODULE_NOT_FOUND') throw error;
+        const base = new URL(specifier, context.parentURL);
+        if (base.protocol !== 'file:') throw error;
+        for (const ext of ['.ts', '.mts', '.js', '.mjs']) {
+          const candidate = new URL(`${base.href}${ext}`);
+          if (fs.existsSync(fileURLToPath(candidate))) {
+            return nextResolve(`${specifier}${ext}`, context);
+          }
+        }
+        throw error;
+      }
+    },
+  });
+}
+
 async function loadDataset(bundlePath) {
   if (bundlePath) {
     const parsed = JSON.parse(fs.readFileSync(bundlePath, 'utf8'));
@@ -67,7 +100,19 @@ async function loadDataset(bundlePath) {
     }
     return { dataset, source: `bundle:${path.basename(bundlePath)}` };
   }
-  const seedModule = await import(pathToFileURL(path.join(OCEANHUB_ROOT, 'src/data/opportunity-map/seed.ts')).href);
+  registerTypeScriptResolver();
+  let seedModule;
+  try {
+    seedModule = await import(pathToFileURL(path.join(OCEANHUB_ROOT, 'src/data/opportunity-map/seed.ts')).href);
+  } catch (error) {
+    if (error?.code === 'ERR_MODULE_NOT_FOUND') {
+      throw new Error(
+        `could not import src/data/opportunity-map/seed.ts (${error.message}); ` +
+          'run with Node 24+ or pass an explicit public bundle with --bundle <path>'
+      );
+    }
+    throw error;
+  }
   if (!seedModule.seedDataset) throw new Error('seedDataset export not found in src/data/opportunity-map/seed.ts');
   return { dataset: seedModule.seedDataset, source: 'public seed:src/data/opportunity-map/seed.ts' };
 }
@@ -118,6 +163,40 @@ async function buildPptx(pngPath, pptxPath, workRoot) {
   await pptx.writeFile({ fileName: pptxPath });
 }
 
+/**
+ * The adapter emits the v0.1 spec shape used when the report integration was
+ * authored. Newer Map Atlas engines require an explicit bilingual i18n block;
+ * fill that default on the generated temporary spec without mutating the
+ * OceanHub adapter or widening the public data surface.
+ */
+function ensureEngineSpecCompatibility(specPath) {
+  const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'));
+  let changed = false;
+  if (!spec.i18n) {
+    spec.i18n = {
+      default: 'zh',
+      locales: ['zh', 'en'],
+      labels: { zh: '中', en: 'EN' },
+    };
+    changed = true;
+  }
+  if (typeof spec.title === 'string') {
+    spec.title = { zh: spec.title, en: 'Global Ocean Business Opportunity Map' };
+    changed = true;
+  }
+  if (typeof spec.subtitle === 'string') {
+    spec.subtitle = {
+      zh: spec.subtitle,
+      en: Array.isArray(spec.tags) && spec.tags.includes('sample')
+        ? 'OceanHub public sample data · illustrative weekly report'
+        : 'OceanHub public data · weekly opportunity report',
+    };
+    changed = true;
+  }
+  if (changed) fs.writeFileSync(specPath, `${JSON.stringify(spec, null, 2)}\n`, 'utf8');
+  return spec;
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const atlasBin = path.join(opts.mapAtlasRoot, 'atlas-engine/bin/atlas.mjs');
@@ -145,6 +224,7 @@ async function main() {
       naturalEarthPath,
       workRoot,
     });
+    ensureEngineSpecCompatibility(artifacts.specPath);
     const { stats } = artifacts;
     console.log(
       `  public rows: countries ${stats.countries} opportunities ${stats.opportunities}; matched geometry ${stats.matchedCountries}; points ${stats.coordinatePoints} (value ${stats.numericValuePoints})`
@@ -181,7 +261,7 @@ async function main() {
         [atlasBin, 'qa', artifacts.specPath, ...common, '--json'],
         { cwd: OCEANHUB_ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
       );
-      if (qa.status !== 0) throw new Error(`atlas qa failed (exit ${qa.status}):\n${qa.stderr}`);
+      if (qa.status !== 0) throw new Error(`atlas qa failed (exit ${qa.status}):\n${qa.stdout}\n${qa.stderr}`);
       const report = JSON.parse(qa.stdout);
       const archived = path.join(opts.out, `${opts.name}-qa-report.json`);
       fs.writeFileSync(archived, `${JSON.stringify(report, null, 2)}\n`, 'utf8');

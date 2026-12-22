@@ -1,0 +1,598 @@
+---
+import { getCollection, render } from 'astro:content';
+import Layout from '../../../layouts/Layout.astro';
+import { capabilities } from '../../../data/capabilities';
+import { referenceCases } from '../../../data/referenceCases';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('capability-topics');
+  return entries.map((entry) => ({
+    params: { slug: entry.data.slug },
+    props: { entry },
+  }));
+}
+
+const base = import.meta.env.BASE_URL;
+const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
+const formatDate = (value: Date) => value.toISOString().slice(0, 10);
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const topic = entry.data;
+
+const capabilityById = new Map(capabilities.map((capability) => [capability.id, capability]));
+const linkedCapabilities = topic.relatedCapabilityIds.map((id) => {
+  const capability = capabilityById.get(id);
+  if (!capability) throw new Error(`Unknown capability ID ${id} in capability topic ${topic.slug}`);
+  return capability;
+});
+
+const caseById = new Map(referenceCases.map((referenceCase) => [referenceCase.id, referenceCase]));
+const linkedCases = topic.relatedCaseIds.map((id) => {
+  const referenceCase = caseById.get(id);
+  if (!referenceCase) throw new Error(`Unknown reference case ID ${id} in capability topic ${topic.slug}`);
+  return referenceCase;
+});
+
+const allTopics = await getCollection('capability-topics');
+const topicBySlug = new Map(allTopics.map((item) => [item.data.slug, item.data]));
+const relatedTopics = topic.relatedTopicIds.map((slug) => {
+  const related = topicBySlug.get(slug);
+  if (!related) throw new Error(`Unknown related capability topic ${slug} in capability topic ${topic.slug}`);
+  return related;
+});
+
+const allAtlasTopics = await getCollection('atlas-topics');
+const atlasBySlug = new Map(allAtlasTopics.map((item) => [item.data.slug, item.data]));
+const relatedAtlas = topic.relatedAtlasIds.map((slug) => {
+  const related = atlasBySlug.get(slug);
+  if (!related) throw new Error(`Unknown related atlas topic ${slug} in capability topic ${topic.slug}`);
+  return related;
+});
+
+const tocItems = [
+  { id: 'problem', label: '适用问题' },
+  { id: 'inputs', label: '输入条件' },
+  { id: 'methods', label: '实施方法' },
+  { id: 'deliverables', label: '交付物' },
+  { id: 'acceptance', label: '验收方式' },
+  { id: 'not-applicable', label: '不适用情况' },
+  { id: 'linked-capabilities', label: '关联能力' },
+  { id: 'linked-cases', label: '关联案例' },
+  { id: 'sources', label: '来源与许可' },
+];
+
+const oldAnchorItems = topic.oldAnchors.map((anchor) => ({
+  anchor,
+  isPath: anchor.includes('/'),
+  hubHref: anchor.includes('/') ? url(anchor) : `${url('capabilities/')}#${anchor}`,
+}));
+---
+
+<Layout
+  title={`${topic.titleZh} | 能力专题`}
+  description={topic.description}
+  lang={topic.lang}
+>
+  <article class="cap-topic">
+    <header class="cap-topic-header">
+      <a href={url('capabilities/')} class="topic-back">← 返回能力库目录</a>
+      <p class="conv-kicker">Capability topic · 能力专题</p>
+      <h1 class="topic-title">{topic.titleZh}</h1>
+      <p class="topic-title-en" lang="en">{topic.title}</p>
+      <p class="topic-description">{topic.description}</p>
+      <dl class="topic-meta">
+        <div><dt>负责人</dt><dd>{topic.owner}</dd></div>
+        <div><dt>审阅</dt><dd>{topic.reviewer}</dd></div>
+        <div><dt>审阅日期</dt><dd><time datetime={formatDate(topic.reviewedOn)}>{formatDate(topic.reviewedOn)}</time></dd></div>
+        <div><dt>更新日期</dt><dd><time datetime={formatDate(topic.updatedOn)}>{formatDate(topic.updatedOn)}</time></dd></div>
+        <div><dt>语言</dt><dd>{topic.lang}</dd></div>
+      </dl>
+    </header>
+
+    <div class="cap-topic-layout">
+      <nav class="cap-topic-toc conv-surface" aria-label="专题目录">
+        <p class="conv-kicker">本页目录</p>
+        <ol>
+          {tocItems.map((item) => (
+            <li><a href={`#${item.id}`}>{item.label}</a></li>
+          ))}
+        </ol>
+        {oldAnchorItems.length > 0 && (
+          <div class="legacy-list">
+            <p class="legacy-title">旧锚点 / 兼容入口</p>
+            {oldAnchorItems.map((item) => (
+              <a href={item.hubHref} class="conv-inline-link">/{item.anchor}</a>
+            ))}
+          </div>
+        )}
+      </nav>
+
+      <div class="cap-topic-main">
+        <section id="problem" class="cap-section conv-surface" aria-labelledby="problem-heading">
+          <p class="conv-kicker">01 · Problem</p>
+          <h2 id="problem-heading">适用问题</h2>
+          <p>{topic.problem}</p>
+          <p class="question-line">{topic.question}</p>
+        </section>
+
+        <section id="inputs" class="cap-section conv-surface" aria-labelledby="inputs-heading">
+          <p class="conv-kicker">02 · Inputs</p>
+          <h2 id="inputs-heading">输入条件</h2>
+          <ul class="cap-list">
+            {topic.inputs.map((item) => <li>{item}</li>)}
+          </ul>
+        </section>
+
+        <section id="methods" class="cap-section conv-surface" aria-labelledby="methods-heading">
+          <p class="conv-kicker">03 · Methods</p>
+          <h2 id="methods-heading">实施方法</h2>
+          <ul class="cap-list">
+            {topic.methods.map((item) => <li>{item}</li>)}
+          </ul>
+        </section>
+
+        <section id="deliverables" class="cap-section conv-surface" aria-labelledby="deliverables-heading">
+          <p class="conv-kicker">04 · Deliverables</p>
+          <h2 id="deliverables-heading">交付物</h2>
+          <ul class="cap-list">
+            {topic.deliverables.map((item) => <li>{item}</li>)}
+          </ul>
+        </section>
+
+        <section id="acceptance" class="cap-section conv-surface" aria-labelledby="acceptance-heading">
+          <p class="conv-kicker">05 · Acceptance</p>
+          <h2 id="acceptance-heading">验收方式</h2>
+          <ul class="cap-list">
+            {topic.acceptance.map((item) => <li>{item}</li>)}
+          </ul>
+        </section>
+
+        <section id="not-applicable" class="cap-section conv-surface" aria-labelledby="not-applicable-heading">
+          <p class="conv-kicker">06 · Boundaries</p>
+          <h2 id="not-applicable-heading">不适用情况</h2>
+          <ul class="cap-list">
+            {topic.notApplicable.map((item) => <li>{item}</li>)}
+          </ul>
+        </section>
+
+        <section id="linked-capabilities" class="cap-section conv-surface" aria-labelledby="linked-capabilities-heading">
+          <p class="conv-kicker">07 · Canonical capabilities</p>
+          <h2 id="linked-capabilities-heading">关联能力（稳定 ID）</h2>
+          <ul class="capability-list">
+            {linkedCapabilities.map((capability) => (
+              <li>
+                <a href={`${url('capabilities/')}#${capability.id}`} class="capability-link">
+                  <span class="capability-id">{capability.id}</span>
+                  <span class="capability-label">{capability.label}</span>
+                </a>
+                <p>{capability.summary}</p>
+                <p class="capability-methods">方法示例：{capability.methodExamples.join(' · ')}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="linked-cases" class="cap-section conv-surface" aria-labelledby="linked-cases-heading">
+          <p class="conv-kicker">08 · Reference cases</p>
+          <h2 id="linked-cases-heading">关联案例</h2>
+          {linkedCases.length === 0 ? (
+            <p>当前没有已关联的公开参考案例。</p>
+          ) : (
+            <ol class="case-list">
+              {linkedCases.map((referenceCase) => (
+                <li id={`case-${referenceCase.id}`} class="case-item">
+                  <p class="case-kicker">{referenceCase.id}</p>
+                  <h3>{referenceCase.title}</h3>
+                  <p>{referenceCase.projectContext}</p>
+                  <p><strong>决策问题：</strong>{referenceCase.decision}</p>
+                  <p><strong>结果与证据用途：</strong>{referenceCase.outcome}</p>
+                  <p class="case-meta">
+                    阶段：{referenceCase.lifecycleStages.join(' · ')} · 证据需求 {referenceCase.evidence.length} 项
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <section id="sources" class="cap-section conv-surface" aria-labelledby="sources-heading">
+          <p class="conv-kicker">09 · Sources &amp; licence</p>
+          <h2 id="sources-heading">来源与许可</h2>
+          <ul class="source-list">
+            {topic.sources.map((source) => (
+              <li>
+                <a href={source.url} target="_blank" rel="noopener noreferrer" class="conv-inline-link">{source.name}</a>
+                <span class="source-meta">{source.license} · 访问 {formatDate(source.accessed)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section class="cap-section conv-surface cap-markdown" aria-labelledby="extended-heading">
+          <p class="conv-kicker">10 · Extended note</p>
+          <h2 id="extended-heading">补充说明</h2>
+          <Content />
+        </section>
+      </div>
+
+      <aside class="cap-topic-aside">
+        <nav class="aside-card conv-surface" aria-label="本页提纲">
+          <p class="conv-kicker">本页提纲</p>
+          <ol class="outline-list">
+            {tocItems.slice(0, 6).map((item) => (
+              <li><a href={`#${item.id}`}>{item.label}</a></li>
+            ))}
+          </ol>
+        </nav>
+
+        <section class="aside-card conv-surface" aria-labelledby="aside-capabilities-heading">
+          <p class="conv-kicker">Linked capabilities</p>
+          <h2 id="aside-capabilities-heading">关联能力</h2>
+          <ul class="conv-chip-list">
+            {linkedCapabilities.map((capability) => (
+              <li>
+                <a href={`${url('capabilities/')}#${capability.id}`} class="conv-chip">{capability.label}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section class="aside-card conv-surface" aria-labelledby="aside-cases-heading">
+          <p class="conv-kicker">Linked cases</p>
+          <h2 id="aside-cases-heading">关联案例</h2>
+          {linkedCases.length === 0 ? (
+            <p class="aside-note">暂无关联案例。</p>
+          ) : (
+            <ul class="aside-case-list">
+              {linkedCases.map((referenceCase) => (
+                <li><a href={`#case-${referenceCase.id}`} class="conv-inline-link">{referenceCase.title}</a></li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {(relatedTopics.length > 0 || relatedAtlas.length > 0) && (
+          <section class="aside-card conv-surface" aria-labelledby="aside-related-heading">
+            <p class="conv-kicker">Related reading</p>
+            <h2 id="aside-related-heading">延伸阅读</h2>
+            {relatedTopics.length > 0 && (
+              <ul class="aside-case-list">
+                {relatedTopics.map((related) => (
+                  <li><a href={url(`capabilities/topics/${related.slug}/`)} class="conv-inline-link">{related.titleZh}</a></li>
+                ))}
+              </ul>
+            )}
+            {relatedAtlas.length > 0 && (
+              <ul class="aside-case-list">
+                {relatedAtlas.map((related) => (
+                  <li><a href={url(`atlas/${related.slug}/`)} class="conv-inline-link">{related.titleZh}</a></li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </aside>
+    </div>
+  </article>
+
+  {oldAnchorItems.map((item) => (
+    <span id={item.isPath ? undefined : item.anchor} data-old-anchor={item.anchor} class="anchor-alias" aria-hidden="true"></span>
+  ))}
+
+  <script is:inline>
+    (() => {
+      if (!location.hash) return;
+      const id = decodeURIComponent(location.hash.slice(1));
+      const alias = Array.from(document.querySelectorAll('[data-old-anchor]')).find(
+        (element) => element.getAttribute('data-old-anchor') === id
+      );
+      if (alias instanceof HTMLElement) alias.scrollIntoView({ block: 'start' });
+    })();
+  </script>
+</Layout>
+
+<style>
+  .cap-topic {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+    color: var(--oh-body);
+  }
+  .cap-topic-header {
+    max-width: 60rem;
+    margin-bottom: 2rem;
+  }
+  .topic-back {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    color: var(--oh-market);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+  }
+  .topic-back:hover {
+    text-decoration: underline;
+  }
+  .topic-title {
+    margin: 0.75rem 0 0;
+    color: var(--oh-ink);
+    font-family: var(--font-display, inherit);
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    font-weight: 900;
+    line-height: 1.08;
+  }
+  .topic-title-en {
+    margin: 0.75rem 0 0;
+    color: var(--oh-muted);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.875rem;
+  }
+  .topic-description {
+    margin: 1rem 0 0;
+    font-size: 1.05rem;
+    line-height: 1.7;
+  }
+  .topic-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    margin: 1.25rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--oh-border);
+    font-size: 0.75rem;
+  }
+  .topic-meta div {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .topic-meta dt {
+    color: var(--oh-muted);
+  }
+  .topic-meta dd {
+    margin: 0;
+    color: var(--oh-ink);
+    font-weight: 600;
+  }
+  .cap-topic-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .cap-topic-main {
+    display: grid;
+    gap: 1.25rem;
+    order: 1;
+  }
+  .cap-topic-toc {
+    padding: 1.25rem;
+    order: 2;
+  }
+  .cap-topic-aside {
+    display: grid;
+    gap: 1.25rem;
+    order: 3;
+  }
+  .cap-topic-toc ol,
+  .outline-list {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0.75rem 0 0;
+    padding-left: 1.1rem;
+    font-size: 0.82rem;
+  }
+  .cap-topic-toc a,
+  .outline-list a {
+    color: var(--oh-ink);
+    text-decoration: none;
+  }
+  .cap-topic-toc a:hover,
+  .outline-list a:hover {
+    color: var(--oh-market);
+    text-decoration: underline;
+  }
+  .legacy-list {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--oh-border);
+    font-size: 0.75rem;
+  }
+  .legacy-title {
+    margin: 0;
+    color: var(--oh-muted);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .cap-section {
+    padding: 1.25rem;
+  }
+  .cap-section h2 {
+    margin: 0.35rem 0 0.85rem;
+    color: var(--oh-ink);
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+  .cap-section p {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+  .question-line {
+    border-left: 3px solid var(--oh-market);
+    padding-left: 0.85rem;
+    color: var(--oh-ink);
+    font-weight: 600;
+  }
+  .cap-list {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+    padding-left: 1.2rem;
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+  .capability-list,
+  .case-list {
+    display: grid;
+    gap: 0.85rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .capability-list li {
+    padding: 0.85rem;
+    border: 1px solid var(--oh-border);
+    border-radius: 0.75rem;
+    background: var(--oh-surface-soft);
+  }
+  .capability-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-height: 44px;
+    color: var(--oh-ink);
+    text-decoration: none;
+  }
+  .capability-link:hover .capability-label {
+    color: var(--oh-market);
+    text-decoration: underline;
+  }
+  .capability-id {
+    color: var(--oh-muted);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.7rem;
+  }
+  .capability-label {
+    font-weight: 700;
+  }
+  .capability-list p {
+    margin: 0.35rem 0 0;
+    font-size: 0.82rem;
+  }
+  .capability-methods {
+    color: var(--oh-muted);
+  }
+  .case-list {
+    counter-reset: cases;
+  }
+  .case-item {
+    padding: 0.9rem;
+    border: 1px solid var(--oh-border);
+    border-radius: 0.75rem;
+    background: var(--oh-surface-soft);
+    scroll-margin-top: 6rem;
+  }
+  .case-kicker {
+    margin: 0 0 0.25rem;
+    color: var(--oh-muted);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.68rem;
+  }
+  .case-item h3 {
+    margin: 0 0 0.5rem;
+    color: var(--oh-ink);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .case-item p {
+    margin: 0 0 0.4rem;
+    font-size: 0.84rem;
+    line-height: 1.65;
+  }
+  .case-meta {
+    color: var(--oh-muted);
+    font-size: 0.74rem !important;
+  }
+  .source-list {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.84rem;
+    line-height: 1.6;
+  }
+  .source-meta {
+    display: block;
+    color: var(--oh-muted);
+    font-size: 0.72rem;
+  }
+  .cap-markdown :global(h2) {
+    margin: 1.4rem 0 0.5rem;
+    color: var(--oh-ink);
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+  .cap-markdown :global(h3) {
+    margin: 1rem 0 0.35rem;
+    color: var(--oh-ink);
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+  .cap-markdown :global(p) {
+    margin: 0.5rem 0;
+    font-size: 0.88rem;
+    line-height: 1.75;
+  }
+  .aside-card {
+    padding: 1.1rem;
+  }
+  .aside-card h2 {
+    margin: 0.35rem 0 0.75rem;
+    color: var(--oh-ink);
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .aside-note {
+    margin: 0;
+    color: var(--oh-muted);
+    font-size: 0.8rem;
+  }
+  .aside-case-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding-left: 1rem;
+    font-size: 0.8rem;
+    line-height: 1.55;
+  }
+  .anchor-alias {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  @media (min-width: 1180px) {
+    .cap-topic {
+      padding: 3.5rem 3rem 5rem;
+    }
+    .cap-topic-layout {
+      grid-template-columns: 13rem minmax(0, 1fr) 18rem;
+      grid-template-areas: "toc main aside";
+      gap: 1.75rem;
+    }
+    .cap-topic-toc {
+      grid-area: toc;
+      position: sticky;
+      top: 5.5rem;
+      order: 0;
+    }
+    .cap-topic-main {
+      grid-area: main;
+      order: 0;
+    }
+    .cap-topic-aside {
+      grid-area: aside;
+      position: sticky;
+      top: 5.5rem;
+      order: 0;
+    }
+  }
+</style>

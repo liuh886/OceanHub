@@ -80,8 +80,19 @@ import {
   intelBundleCounts,
   isIntelLayerId,
   isIntelProductionLayerId,
+  type FleetTrackVessel,
   type IntelMapBundle
 } from './intelLayers';
+import {
+  VESSEL_NO_IDLE_INFERENCE_NOTE,
+  VESSEL_NO_SIGNAL_NOTICE,
+  buildVesselTimeline,
+  formatVesselBounds,
+  formatVesselGapSummary,
+  isVesselTimelineRange,
+  type VesselTimelineModel,
+  type VesselTimelineRange
+} from './vesselTimeline';
 import { ui } from './i18n';
 import { createFamilyIconImages } from './icons';
 import { resolveTheme, type MapTheme } from './mapStyle';
@@ -515,11 +526,204 @@ function intelTooltipMarkup(feature: MapGeoJSONFeature): string {
     <p class="om-tooltip-meta">${escapeHtml(String(p.company ?? ''))} · ${escapeHtml(String(p.point_count ?? 0))} 点 · 近 30 天${p.activity_status === 'suspected_standby' ? ' · 疑似 standby' : ''}</p>`;
 }
 
+function findIntelVessel(feature: MapGeoJSONFeature, p: QueryProperties): FleetTrackVessel | null {
+  const vesselKey = String(p.vessel_key ?? '');
+  const fromBundle = (intelBundle?.fleet_tracks_30d?.vessels ?? []).find(
+    (vessel) => vessel.vessel_key === vesselKey
+  );
+  if (fromBundle) return fromBundle;
+  // Fallback for a feature without the bundle record: only use real geometry
+  // already attached to the clicked feature; never synthesize positions.
+  const geometry = feature.geometry;
+  let latestPosition: FleetTrackVessel['latest_position'] = null;
+  if (geometry?.type === 'Point' && Array.isArray(geometry.coordinates)) {
+    const [lon, lat] = geometry.coordinates;
+    if (typeof lon === 'number' && typeof lat === 'number' && Number.isFinite(lon) && Number.isFinite(lat)) {
+      latestPosition = {
+        observed_at: String(p.observed_at ?? p.last_seen ?? ''),
+        lat,
+        lon,
+        sog: typeof p.sog === 'number' ? p.sog : null,
+        cog: typeof p.cog === 'number' ? p.cog : null,
+        source_provider: String(p.source_provider ?? ''),
+        source_url: typeof p.source_url === 'string' && p.source_url ? p.source_url : null
+      };
+    }
+  }
+  let track: FleetTrackVessel['track'] = null;
+  if (geometry?.type === 'MultiLineString' && Array.isArray(geometry.coordinates)) {
+    track = { type: 'MultiLineString', coordinates: geometry.coordinates as number[][][] };
+  } else if (geometry?.type === 'LineString' && Array.isArray(geometry.coordinates)) {
+    track = { type: 'MultiLineString', coordinates: [geometry.coordinates as number[][]] };
+  }
+  if (!vesselKey && !latestPosition && !track) return null;
+  return {
+    vessel_key: vesselKey,
+    name: String(p.name ?? ''),
+    company: String(p.company ?? ''),
+    entity_role: String(p.entity_role ?? ''),
+    vessel_role: String(p.vessel_role ?? ''),
+    status: String(p.status ?? ''),
+    activity_status: String(p.activity_status ?? ''),
+    last_seen_age_days: typeof p.last_seen_age_days === 'number' ? p.last_seen_age_days : null,
+    latest_position: latestPosition,
+    track,
+    window_point_count: typeof p.point_count === 'number' ? p.point_count : undefined,
+    first_seen_in_window: typeof p.first_seen === 'string' && p.first_seen ? p.first_seen : null,
+    last_seen_in_window:
+      typeof p.last_seen === 'string' && p.last_seen
+        ? p.last_seen
+        : typeof p.observed_at === 'string' && p.observed_at
+          ? p.observed_at
+          : null
+  };
+}
+
+function vesselTimelineStateText(model: VesselTimelineModel): string {
+  const staleText = model.stale
+    ? `；观测已过期（>${model.staleThresholdDays} 天阈值或超出窗口），不等同于闲置、停租或退出市场`
+    : '';
+  if (model.status === 'no-signal') {
+    return `无信号：${VESSEL_NO_SIGNAL_NOTICE}`;
+  }
+  if (model.status === 'out-of-window') {
+    return `窗口外：所选 ${model.range} 范围内无观测；最后观测 ${model.observedAt ?? '未标注'}（窗口外仅列最后记录，不补造位置）${staleText}`;
+  }
+  if (model.status === 'partial') {
+    return `部分覆盖：${model.slice.note}${staleText}`;
+  }
+  return `窗口内：所选 ${model.range} 范围内有观测（${model.observedAt ?? model.lastSeenAt ?? '未标注'}）${staleText}`;
+}
+
+function vesselTimelineMarkup(vessel: FleetTrackVessel): string {
+  const buttons = (['24h', '7d', '30d'] as const)
+    .map(
+      (range) =>
+        `<button type="button" class="om-vessel-range-button" id="om-vessel-range-${range}" data-om-vessel-range="${range}" aria-pressed="false">${range}</button>`
+    )
+    .join('');
+  return `<section class="om-vessel-timeline" id="om-vessel-timeline" data-vessel-key="${escapeHtml(vessel.vessel_key)}" data-range="30d" aria-label="船舶观测时间轴">
+    <div class="om-vessel-timeline-head">
+      <h4>船舶时间轴</h4>
+      <div class="om-vessel-range-group" role="group" aria-label="时间范围">${buttons}</div>
+    </div>
+    <label class="om-vessel-timeline-label" for="om-vessel-timeline-slider">时间轴截止位置</label>
+    <input id="om-vessel-timeline-slider" class="om-vessel-timeline-slider" type="range" min="0" max="1000" step="1" value="1000" aria-label="时间轴截止位置" />
+    <div class="om-vessel-timeline-meta">
+      <span>截止：<b id="om-vessel-timeline-cutoff"></b></span>
+      <span>位置：<b id="om-vessel-timeline-position"></b></span>
+    </div>
+    <div class="om-vessel-timeline-meta">
+      <span>原始观测时刻：<b id="om-vessel-observed-at"></b></span>
+      <span>最后观测距当前：<b id="om-vessel-last-seen-age"></b></span>
+    </div>
+    <p id="om-vessel-timeline-state" class="om-vessel-timeline-state" aria-live="polite"></p>
+    <p id="om-vessel-timeline-gaps" class="om-vessel-timeline-gaps"></p>
+    <p id="om-vessel-timeline-bounds" class="om-vessel-timeline-bounds"></p>
+    <p id="om-vessel-timeline-cutoff-message" class="om-vessel-timeline-message"></p>
+    <p class="om-provenance">${escapeHtml(VESSEL_NO_IDLE_INFERENCE_NOTE)}</p>
+  </section>`;
+}
+
+function bindVesselTimelineControls(vessel: FleetTrackVessel): void {
+  const root = document.getElementById('om-vessel-timeline');
+  if (!root) return;
+  const now = Date.now();
+  const slider = document.getElementById('om-vessel-timeline-slider') as HTMLInputElement | null;
+  const cutoffNode = document.getElementById('om-vessel-timeline-cutoff');
+  const positionNode = document.getElementById('om-vessel-timeline-position');
+  const observedNode = document.getElementById('om-vessel-observed-at');
+  const ageNode = document.getElementById('om-vessel-last-seen-age');
+  const stateNode = document.getElementById('om-vessel-timeline-state');
+  const gapsNode = document.getElementById('om-vessel-timeline-gaps');
+  const boundsNode = document.getElementById('om-vessel-timeline-bounds');
+  const cutoffMessageNode = document.getElementById('om-vessel-timeline-cutoff-message');
+  const rangeButtons = Array.from(
+    root.querySelectorAll<HTMLButtonElement>('[data-om-vessel-range]')
+  );
+  let range: VesselTimelineRange = '30d';
+  let ratio = 1;
+  const render = (): void => {
+    const model = buildVesselTimeline(vessel, {
+      now,
+      range,
+      cutoffRatio: ratio,
+      staleThresholdDays: intelStandbyThresholdDays(),
+      windowDays: Number(intelBundle?.fleet_tracks_30d?.window_days) || 30
+    });
+    root.dataset.range = model.range;
+    root.dataset.status = model.status;
+    root.dataset.stale = String(model.stale);
+    root.dataset.noSignal = String(model.noSignal);
+    root.dataset.inWindow = String(model.inWindow);
+    root.dataset.outOfWindow = String(model.outOfWindow);
+    root.dataset.segmentCount = String(model.segmentCount);
+    root.dataset.gapCount = String(model.gapCount);
+    root.dataset.pointCount = String(model.pointCount);
+    root.dataset.cutoffRatio = String(model.cutoff.ratio);
+    root.dataset.cutoffPhase = model.cutoff.phase;
+    for (const button of rangeButtons) {
+      const buttonRange = button.dataset.omVesselRange;
+      button.setAttribute('aria-pressed', String(buttonRange === model.range));
+    }
+    if (slider) {
+      const sliderValue = String(Math.round(model.cutoff.ratio * 1000));
+      if (slider.value !== sliderValue) slider.value = sliderValue;
+      slider.setAttribute('aria-valuetext', model.cutoff.at);
+    }
+    if (cutoffNode) cutoffNode.textContent = model.cutoff.at;
+    if (positionNode) {
+      positionNode.textContent = `${Math.round(model.cutoff.ratio * 100)}%（${model.range} 窗口内）`;
+    }
+    if (observedNode) observedNode.textContent = model.observedAt ?? '未提供';
+    if (ageNode) {
+      ageNode.textContent =
+        model.observedAgeDays == null
+          ? '未提供'
+          : `${model.observedAgeDays} 天（${model.observedAgeHours} 小时）`;
+    }
+    if (stateNode) stateNode.textContent = vesselTimelineStateText(model);
+    if (gapsNode) {
+      const gapList = model.gaps.length
+        ? `（${model.gaps.map((gap) => `段 ${gap.afterSegmentIndex + 1}→段 ${gap.beforeSegmentIndex + 1}`).join('、')}）`
+        : '';
+      gapsNode.textContent = `轨迹分段：${formatVesselGapSummary(model)}${gapList}`;
+    }
+    if (boundsNode) {
+      const boundsText = formatVesselBounds(model.bounds);
+      const lastRecord = model.lastRecord;
+      const lastRecordText =
+        model.status === 'out-of-window' && lastRecord
+          ? ` · 最后记录坐标：${lastRecord.lat}, ${lastRecord.lon}`
+          : '';
+      boundsNode.textContent = `坐标范围：${boundsText}${lastRecordText}`;
+    }
+    if (cutoffMessageNode) cutoffMessageNode.textContent = model.cutoff.message;
+  };
+  for (const button of rangeButtons) {
+    button.addEventListener('click', () => {
+      const next = button.dataset.omVesselRange;
+      if (!isVesselTimelineRange(next)) return;
+      range = next;
+      ratio = 1;
+      if (slider) slider.value = '1000';
+      render();
+    });
+  }
+  slider?.addEventListener('input', () => {
+    const value = Number(slider.value);
+    ratio = Number.isFinite(value) ? Math.min(1, Math.max(0, value / 1000)) : 1;
+    render();
+  });
+  render();
+}
+
 function openIntelDetail(feature: MapGeoJSONFeature): void {
   const p = feature.properties as QueryProperties;
   const kind = String(p.intelKind ?? '');
   let title = '内部情报详情';
   let markup = '';
+  let vesselTimelineVessel: FleetTrackVessel | null = null;
   if (kind === 'company_event') {
     title = String(p.title ?? '公司事件');
     markup = `<div class="om-intel-detail">
@@ -617,12 +821,14 @@ function openIntelDetail(feature: MapGeoJSONFeature): void {
         ['窗口结束', p.last_seen]
       );
     }
+    vesselTimelineVessel = findIntelVessel(feature, p);
     markup = `<div class="om-intel-detail">
       <div class="om-dossier-badges">
         <span class="om-chip-inline">Layer 1 · AIS ${kind === 'ais_track' ? '近 30 天轨迹' : '最新船位'}</span>
         <span class="om-chip-inline">完全对内</span>
       </div>
       ${intelDetailSection('船舶信息', rows)}
+      ${vesselTimelineVessel ? vesselTimelineMarkup(vesselTimelineVessel) : ''}
       ${p.activity_status === 'suspected_standby' ? `<p class="om-provenance">该船最近一次 AIS 位置更新已超过 ${intelStandbyThresholdDays()} 天，按规则标记为“疑似 standby / 非活动”；不等同于确认停租或退出市场。</p>` : ''}
       ${kind === 'ais_track' ? '<p class="om-provenance">轨迹点来自公开船舶页面近 24 小时回传；AIS 中断超过 12 小时断开轨迹段。仅展示最近 30 天；更早数据保留在本地 mini DB。</p>' : ''}
     </div>`;
@@ -639,6 +845,7 @@ function openIntelDetail(feature: MapGeoJSONFeature): void {
   panel.inert = false;
   panel.dataset.open = 'true';
   panel.setAttribute('aria-hidden', 'false');
+  if (vesselTimelineVessel) bindVesselTimelineControls(vesselTimelineVessel);
   if (isMobileViewport()) setRail(false);
 }
 
