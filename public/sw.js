@@ -1,8 +1,8 @@
-/* OceanHub PWA Service Worker - v1.2.0 */
-const VERSION = 'v1.2.0';
+/* OceanHub PWA Service Worker - v1.3.0 */
+const VERSION = 'v1.3.0';
 const PRECACHE = `oceanhub-precache-${VERSION}`;
 const RUNTIME = `oceanhub-runtime-${VERSION}`;
-const CONTENT = 'oceanhub-content-v1';
+const CONTENT = 'oceanhub-content-v2';
 const CORE_ASSETS = [
   './',
   './offline/',
@@ -47,6 +47,32 @@ function normalizeScopedUrl(input) {
     throw new Error('Only OceanHub pages can be saved offline.');
   }
   return requested.href;
+}
+
+function isPrivateRequest(input, scopeUrl = new URL(self.registration.scope)) {
+  const requested = input instanceof URL ? input : new URL(input, scopeUrl);
+  const dataMode = (requested.searchParams.get('data') ?? '').trim().toLowerCase();
+  if (dataMode === 'supabase' || dataMode === 'local') return true;
+
+  const scopePath = scopeUrl.pathname.endsWith('/') ? scopeUrl.pathname : `${scopeUrl.pathname}/`;
+  const relativePath = requested.pathname.startsWith(scopePath)
+    ? `/${requested.pathname.slice(scopePath.length)}`
+    : requested.pathname;
+
+  if (relativePath === '/manage' || relativePath.startsWith('/manage/')) return true;
+  if (relativePath === '/review' || relativePath.startsWith('/review/')) return true;
+
+  if (
+    requested.origin === scopeUrl.origin &&
+    (relativePath === '/rest/v1' ||
+      relativePath.startsWith('/rest/v1/') ||
+      relativePath === '/functions/v1' ||
+      relativePath.startsWith('/functions/v1/'))
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 function reply(event, payload) {
@@ -102,6 +128,8 @@ self.addEventListener('fetch', (event) => {
   const requestUrl = new URL(request.url);
   const scopeUrl = new URL(self.registration.scope);
 
+  if (isPrivateRequest(requestUrl, scopeUrl)) return;
+
   if (requestUrl.origin !== scopeUrl.origin || !requestUrl.pathname.startsWith(scopeUrl.pathname)) return;
 
   if (request.mode === 'navigate') {
@@ -126,6 +154,9 @@ self.addEventListener('message', (event) => {
     event.waitUntil((async () => {
       try {
         const url = normalizeScopedUrl(event.data?.url);
+        if (isPrivateRequest(new URL(url), new URL(self.registration.scope))) {
+          throw new Error('Private OceanHub pages and data cannot be saved offline.');
+        }
         const response = await fetch(url, { cache: 'reload' });
         if (!isCacheable(response)) throw new Error(`Download failed with status ${response.status}.`);
         const cache = await caches.open(CONTENT);

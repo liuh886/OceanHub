@@ -52,8 +52,8 @@ const page = await browser.newPage();
 try {
   await page.goto(base, { waitUntil: 'networkidle' });
   assert((await page.locator('[data-open-alliance-modal]').count()) === 0, 'Superseded generic alliance trigger remains on the homepage.');
-  const partnersHref = await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Partners' }).getAttribute('href');
-  assert(partnersHref?.endsWith('/partners/'), 'Primary Partners navigation does not route to the capability evidence surface.');
+  const partnersHref = await page.locator('footer').getByRole('link', { name: 'Partner Capability Evidence' }).getAttribute('href');
+  assert(partnersHref?.endsWith('/partners/'), 'Footer Partner Capability Evidence link does not route to the capability evidence surface.');
 
   const partnerTrigger = page.getByRole('button', { name: 'Join as a Partner' });
   await partnerTrigger.focus();

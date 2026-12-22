@@ -21,6 +21,7 @@
     "test:eoi": "node scripts/test-eoi-studio.mjs",
     "test:opportunity-map": "node scripts/test-opportunity-map.mjs",
     "test:intel-map": "node scripts/test-intel-map.mjs",
+    "test:convergence": "node scripts/test-convergence-shell.mjs",
     "test:intel-import": "node --test scripts/test-intel-import.mjs",
     "intel:prepare-import": "node scripts/build-intel-map-import.mjs",
     "test:opportunity-map-import": "node scripts/test-import-opportunity-map.mjs",

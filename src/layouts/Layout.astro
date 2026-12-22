@@ -120,22 +120,13 @@ const accountConfig = {
           <Image src={logo} alt="OceanHub" width={220} class="oceanhub-logo w-36 opacity-95 sm:w-40" />
         </a>
 
-        <div class="hidden min-w-0 items-center gap-2 lg:flex">
+        <div class="hidden min-w-0 items-center gap-4 lg:flex">
           <div class="flex items-center gap-6 border-r border-white/10 pr-5">
-            <a href={url('opportunity-map/')} class="text-xs font-semibold text-slate-300 transition-colors hover:text-white">Opportunity Map</a>
-            <a href={url('europe-atlas/')} class="text-xs font-semibold text-slate-300 transition-colors hover:text-white">Europe Atlas</a>
-            <a href={url('capabilities/')} class="text-xs font-semibold text-slate-300 transition-colors hover:text-white">Solutions / Capabilities</a>
-            <a href={url('jips/')} class="text-xs font-semibold text-slate-300 transition-colors hover:text-white">JIPs</a>
-            <a href={url('partners/')} class="text-xs font-semibold text-slate-300 transition-colors hover:text-white">Partners</a>
-            <a href={url('about/')} class="text-xs font-semibold text-slate-300 transition-colors hover:text-white">About</a>
+            <a href={url('opportunity-map/')} class="inline-flex min-h-11 items-center text-xs font-semibold text-slate-300 transition-colors hover:text-white">机会地图</a>
+            <a href={url('atlas/')} class="inline-flex min-h-11 items-center text-xs font-semibold text-slate-300 transition-colors hover:text-white">Atlas 专题图</a>
+            <a href={url('capabilities/')} class="inline-flex min-h-11 items-center text-xs font-semibold text-slate-300 transition-colors hover:text-white">Solutions and Capabilities</a>
           </div>
           <ThemeToggle />
-          <a
-            href={url('scope/')}
-            class="ml-1 inline-flex min-h-9 items-center justify-center rounded-lg border border-cyan-300/40 bg-cyan-300 px-3.5 text-xs font-bold text-slate-950 shadow-[0_8px_24px_rgba(34,211,238,0.12)] transition hover:bg-cyan-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-          >
-            Scope a Project
-          </a>
         </div>
 
         <div data-oceanhub-account-slot class="shrink-0"></div>
@@ -156,12 +147,16 @@ const accountConfig = {
 
       <div id="mobile-drawer" class="mobile-drawer-surface hidden border-t border-white/10 px-5 py-5 lg:hidden" aria-hidden="true">
         <div class="mx-auto flex max-w-7xl flex-col">
-          <a href={url('opportunity-map/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Opportunity Map</a>
+          <a href={url('opportunity-map/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">机会地图</a>
+          <a href={url('atlas/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Atlas 专题图</a>
+          <a href={url('capabilities/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Solutions and Capabilities</a>
+          <p class="pt-4 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">More</p>
           <a href={url('europe-atlas/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Europe Atlas</a>
-          <a href={url('capabilities/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Solutions / Capabilities</a>
           <a href={url('jips/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">JIPs</a>
           <a href={url('partners/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Partners</a>
           <a href={url('about/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">About</a>
+          <a href={url('insights/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Engineering Intelligence</a>
+          <a href={url('status/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Status</a>
           <div class="mt-4">
             <ThemeToggle variant="row" />
           </div>
@@ -196,7 +191,8 @@ const accountConfig = {
             <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Product</p>
             <div class="mt-4 flex flex-col gap-3 text-sm">
               <a href={url('scope/')} class="hover:text-white">Scope a Project</a>
-              <a href={url('capabilities/')} class="hover:text-white">Solutions / Capabilities</a>
+              <a href={url('capabilities/')} class="hover:text-white">Solutions and Capabilities</a>
+              <a href={url('europe-atlas/')} class="hover:text-white">Europe Atlas</a>
               <a href={url('insights/')} class="hover:text-white">Engineering Intelligence</a>
             </div>
           </div>
@@ -206,6 +202,7 @@ const accountConfig = {
               <a href={url('jips/')} class="hover:text-white">Proposed JIPs</a>
               <a href={url('partners/')} class="hover:text-white">Partner Capability Evidence</a>
               <a href={url('about/')} class="hover:text-white">About OceanHub</a>
+              <a href={url('status/')} class="hover:text-white">System Status</a>
             </div>
           </div>
         </div>
