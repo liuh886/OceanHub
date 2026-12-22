@@ -230,4 +230,5 @@ node scripts/test-itt-report.mjs
 2. [x] `.github/workflows/ci.yml`: browser-contract invocation and changed-file trigger added.
 3. [x] `public/sw.js`: `/itt/` added to `isPrivateRequest` (SW bumped to v1.4.0).
 4. [x] Entry: footer adds `ITT 周报（登录）` linking to `/itt/`; the page itself enforces account/RPC isolation. Primary nav remains three entries.
-5. [x] Deployment migration: `20261224091000_personal_itt_report.sql` applied to production Supabase on 2026-12-24 (migration record verified; RPC returns a safe empty report for an owner with no assignments). Owner assignment remains a manual administrator step via service-role `om_assign_itt_owner`; no real assignment or browser-side write was performed.
+5. [x] Deployment migration: `20261224091000_personal_itt_report.sql` applied to production Supabase on 2026-12-24 (migration record verified; RPC returns a safe empty report for an owner with no assignments).
+6. [x] Production ownership (2026-12-23): all 15 `reviewed/internal` ITT records were individually assigned to the active owner via service-role `om_assign_itt_owner` (15 active assignments, 15 audit events; 1 rejected/internal legacy merge record excluded). Production owner report returned `unique_itt=15`; a second account returned `unique_itt=0`. See `docs/prd/convergence-license-and-ownership.md`.
