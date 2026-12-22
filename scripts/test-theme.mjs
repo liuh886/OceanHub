@@ -15,13 +15,14 @@ function assert(condition, message) {
 const origin = process.env.OCEANHUB_TEST_ORIGIN ?? 'http://127.0.0.1:4321';
 const base = normalizeBaseUrl(process.env.OCEANHUB_TEST_BASE_URL ?? `${origin.replace(/\/+$/, '')}/OceanHub/`);
 const scopeUrl = new URL('scope/', base).href;
+const overviewUrl = new URL('overview/', base).href;
 
 const browser = await chromium.launch();
 
 try {
   const lightContext = await browser.newContext({ colorScheme: 'light', viewport: { width: 1280, height: 800 } });
   const page = await lightContext.newPage();
-  await page.goto(base, { waitUntil: 'networkidle' });
+  await page.goto(overviewUrl, { waitUntil: 'networkidle' });
 
   assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'First visit did not follow the OS light preference.');
   assert(await page.evaluate(() => localStorage.getItem('oceanhub-theme')) === null, 'System-derived theme was incorrectly persisted as an explicit user choice.');
@@ -60,7 +61,7 @@ try {
 
   const mobileContext = await browser.newContext({ colorScheme: 'dark', viewport: { width: 390, height: 844 } });
   const mobilePage = await mobileContext.newPage();
-  await mobilePage.goto(base, { waitUntil: 'networkidle' });
+  await mobilePage.goto(overviewUrl, { waitUntil: 'networkidle' });
   await mobilePage.locator('#mobile-menu-toggle').click();
   const mobileToggle = mobilePage.locator('[data-theme-toggle][data-theme-variant="row"]');
   await mobileToggle.waitFor({ state: 'visible' });

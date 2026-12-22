@@ -50,7 +50,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 
 try {
-  await page.goto(base, { waitUntil: 'networkidle' });
+  await page.goto(route('overview/'), { waitUntil: 'networkidle' });
   assert((await page.locator('[data-open-alliance-modal]').count()) === 0, 'Superseded generic alliance trigger remains on the homepage.');
   const partnersHref = await page.locator('footer').getByRole('link', { name: 'Partner Capability Evidence' }).getAttribute('href');
   assert(partnersHref?.endsWith('/partners/'), 'Footer Partner Capability Evidence link does not route to the capability evidence surface.');

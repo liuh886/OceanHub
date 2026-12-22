@@ -93,3 +93,17 @@ copying private business details or withdrawal reasons.
   (`om_market_events.is_public_visible`) shared by RLS and both public views.
 - Existing migrations, tests and frontend remain unchanged, keeping the change
   additive, low-risk, and independently reversible.
+
+## UI preview and production status
+
+- Preview route: `/market/` uses `src/lib/opportunity-map/publicMarket.ts` to
+  read `om_public_market_events`. It separates located / region-only / undated
+  events, renders explicit empty and error states (never silently falling back
+  to samples), and links safe related topic IDs to existing Atlas/capability
+  pages. `?sample=1` is a clearly-labelled synthetic preview only.
+- Production migration `20261223090000_public_market_read_model.sql` has been
+  applied; anonymous REST read currently returns `[]` (zero approved real
+  public events). The root `/` map home and `/opportunity-map/` share the same
+  map component; `/overview/` retains the previous homepage fallback.
+- Real public event publication remains gated on source-license approval and
+  editorial review per event.

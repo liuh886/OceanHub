@@ -62,7 +62,10 @@
 
 - [x] PR-04 公开市场读模型迁移/视图/RLS/许可/撤回与本地 SQL 测试：`supabase/migrations/20261223090000_public_market_read_model.sql`、`supabase/tests/public_market_read_model.sql`（7 migrations / 4 tests 通过；视图为 `om_public_market_events` / `om_public_market_detail`，未覆盖旧表、未写生产）。
 - [x] 公开市场只读适配器：`src/lib/opportunity-map/publicMarket.ts` + `scripts/test-public-market.mjs`（10/10：白名单字段、未知日期/缺坐标、不补造位置、拒绝内部/撤回行、REST 安全约束）；尚未接入公开 UI（当前无已批准真实事件）。
-- [ ] 公开市场事件界面/地图事件视图与地图首页切换评审（需先完成 P0 来源许可与 P2 真实样本审核）。
+- [x] 公开市场界面预览：新增 `/market/`，使用 `createPublicMarketFetcher` 读取 `om_public_market_events`，分别展示已定位 / 仅区域 / 未知日期，来源与关联专题可点击，读取失败显式报错且不静默切样例；`?sample=1` 仅展示明确标注的合成样例（北海水深/过渡带 → Atlas TZ 专题 → 过渡带能力专题跨产品路径）。
+- [x] 地图首页切换：根 `/` 已渲染机会地图组件，`/opportunity-map/` 兼容并统一 canonical；旧首页完整保留于 `/overview/` 回退入口；`test:convergence` 已断言根地图、overview 回退与 `/market/` 200。
+- [x] 公开市场读模型迁移 `20261223090000` 已应用到生产 Supabase（仅白名单视图结构，当前真实公开事件 0 条）；生产匿名读取返回 `[]`。
+- [ ] 首批真实公开事件来源许可与编辑审核发布（需负责人确认；当前仅合成样例与空状态）。
 
 ## P3 · 船位情报
 
@@ -80,7 +83,8 @@
 
 - [x] 内容集合与构建校验：`src/content.config.ts` 新增 `atlasTopics` / `capabilityTopics` schema；`scripts/check-content-contracts.mjs` 校验 slug/语言/负责人/审阅日期/来源/关联 ID/旧锚点/禁止私有字段，已接入 `npm run ci`。
 - [x] 首批 3 篇 Atlas 专题与 3 篇能力专题样稿及独立路由（`/atlas/<slug>/`、`/capabilities/topics/<slug>/`）；`/atlas/` 与 `/capabilities/` 已加专题入口，原有锚点和搜索保留。
-- [ ] 专业编辑对 6 篇样稿的事实/判断/边界做正式审阅签字；跨产品合成验收故事与关联补全后续进行。
+- [x] 跨产品合成验收路径：`/market/?sample=1` 合成北海浅水事件链接 `/atlas/europe-tz-shallow-water/` 与 `/capabilities/topics/transition-zone-survey/`；`test:public-market-ui` 覆盖样例/空态/错误态与关联链接。
+- [ ] 专业编辑对 6 篇样稿的事实/判断/边界做正式审阅签字（内容契约与样稿已完成）。
 
 ## 当前验证命令
 
