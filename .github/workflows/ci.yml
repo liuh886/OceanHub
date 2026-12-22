@@ -102,6 +102,9 @@ jobs:
       - name: Test public market read adapter
         run: npm run test:public-market
 
+      - name: Test Python AIS collectors (offline unit tests)
+        run: python3 -m unittest discover -s tests -p "test_ais*.py" -v
+
       - name: Test Federal Register public market draft collector
         run: npm run test:federal-register
 
