@@ -42,7 +42,7 @@ jobs:
 
           git diff --name-only "$BASE_SHA" "$GITHUB_SHA" > changed-files.txt
           cat changed-files.txt
-          if grep -Eq '^(src/|public/|scripts/(import-opportunity-map|build-intel-map-import|test-import-opportunity-map|test-(briefcase|deployed-pwa|theme|decision-scoper|eoi-studio|jip-capabilities|engineering-references|capability-library|conversion-paths|opportunity-map|intel-map|intel-import|convergence|review-queue|oceanhub-data-ui))\.mjs$|scripts/(serve-private-opportunity-bundle\.mjs|test-supabase-local\.mjs)$|astro\.config\.mjs$|package(-lock)?\.json$|tsconfig\.json$|\.github/workflows/(ci|deploy)\.yml$)' changed-files.txt; then
+          if grep -Eq '^(src/|public/|scripts/(import-opportunity-map|build-intel-map-import|stage-europe-atlas|check-content-contracts|test-import-opportunity-map|test-(briefcase|deployed-pwa|theme|decision-scoper|eoi-studio|jip-capabilities|engineering-references|capability-library|conversion-paths|opportunity-map|intel-map|intel-import|convergence|atlas-assets|atlas-interactive|public-market|itt-report|review-queue|oceanhub-data-ui))\.mjs$|scripts/(serve-private-opportunity-bundle\.mjs|test-supabase-local\.mjs)$|astro\.config\.mjs$|package(-lock)?\.json$|tsconfig\.json$|\.github/workflows/(ci|deploy)\.yml$)' changed-files.txt; then
             echo "browser=true" >> "$GITHUB_OUTPUT"
           else
             echo "browser=false" >> "$GITHUB_OUTPUT"
@@ -68,6 +68,9 @@ jobs:
 
       - name: Type-check and build
         run: npm run ci
+
+      - name: Test Atlas static assets
+        run: npm run test:atlas-assets
 
       - name: Enforce current product semantics
         shell: bash
@@ -95,6 +98,9 @@ jobs:
 
       - name: Test internal intel production import contract
         run: npm run test:intel-import
+
+      - name: Test public market read adapter
+        run: npm run test:public-market
 
       - name: Install PostgreSQL 16 for local SQL CI
         run: |
@@ -141,6 +147,8 @@ jobs:
           npm run test:opportunity-map
           npm run test:intel-map
           npm run test:convergence
+          npm run test:atlas-interactive
+          npm run test:itt-report
           npm run test:oceanhub-data-ui
           npm run test:briefcase
 

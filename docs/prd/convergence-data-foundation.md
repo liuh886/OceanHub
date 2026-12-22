@@ -69,7 +69,7 @@
 
 - [x] 明确实体/来源/历史/内容标准（本文件）。
 - [x] 公开市场事件表/白名单视图/RLS/可撤回测试（本轮 PR-04；物理对象 `om_market_events` 与 `om_public_market_events` / `om_public_market_detail` 视图，旧表未改动）。
-- [ ] 实体注册表与别名（company/vessel/basin 最小表 + 来源/置信度），先与 AIS `vessel_identifiers`、`om_organizations` 对齐。
+- [x] 实体注册表、别名与来源批次最小迁移（`20261224090000_entity_source_foundation.sql`：`om_entities`/`om_entity_aliases`/`om_source_batches`，服务端 RPC + 审计 + 白名单视图；见 `docs/prd/entity-source-foundation.md`）；真实数据回填/与 AIS `vessel_identifiers`、`om_organizations` 的合并待后续。
 - [ ] 统一导入批次/版本记录与隔离策略；回填来源版本。
-- [ ] 内容集合 schema 与构建校验（Atlas/能力专题）。
-- [ ] 个人 ITT 归属/行级权限与历史 API（P4，先核归属清单）。
+- [x] 内容集合 schema 与构建校验（`src/content.config.ts` 的 `atlasTopics`/`capabilityTopics` + `scripts/check-content-contracts.mjs`，首批 3+3 样稿；编辑签字待完成）。
+- [x] 个人 ITT 归属/行级权限与周报 API/UI 实现与本地 SQL/浏览器测试（`20261224091000_personal_itt_report.sql`、`/itt/`；待生产迁移、真实归属清单与第二账号实测）。

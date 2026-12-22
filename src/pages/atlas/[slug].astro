@@ -1,0 +1,468 @@
+---
+import { getCollection, render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import { capabilities } from '../../data/capabilities';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('atlas-topics');
+  return entries.map((entry) => ({
+    params: { slug: entry.data.slug },
+    props: { entry },
+  }));
+}
+
+const base = import.meta.env.BASE_URL;
+const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
+const formatDate = (value: Date) => value.toISOString().slice(0, 10);
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const topic = entry.data;
+const mapSlug = topic.mapSlug ?? topic.slug;
+
+const capabilityById = new Map(capabilities.map((capability) => [capability.id, capability]));
+const relatedCapabilities = topic.relatedCapabilityIds.map((id) => {
+  const capability = capabilityById.get(id);
+  if (!capability) throw new Error(`Unknown capability ID ${id} in atlas topic ${topic.slug}`);
+  return capability;
+});
+
+const allAtlasTopics = await getCollection('atlas-topics');
+const atlasBySlug = new Map(allAtlasTopics.map((item) => [item.data.slug, item.data]));
+const relatedAtlasTopics = topic.relatedAtlasIds.map((slug) => {
+  const related = atlasBySlug.get(slug);
+  if (!related) throw new Error(`Unknown related atlas topic ${slug} in atlas topic ${topic.slug}`);
+  return related;
+});
+
+const allCapabilityTopics = await getCollection('capability-topics');
+const capabilityTopicBySlug = new Map(allCapabilityTopics.map((item) => [item.data.slug, item.data]));
+const relatedCapabilityTopics = topic.relatedTopicIds.map((slug) => {
+  const related = capabilityTopicBySlug.get(slug);
+  if (!related) throw new Error(`Unknown related capability topic ${slug} in atlas topic ${topic.slug}`);
+  return related;
+});
+
+const legacyLinks = topic.oldAnchors.map((anchor) => ({
+  anchor,
+  href: anchor.includes('/') ? url(anchor) : `${url('capabilities/')}#${anchor}`,
+}));
+---
+
+<Layout
+  title={`${topic.titleZh} | Atlas 专题`}
+  description={topic.description}
+  lang={topic.lang}
+>
+  <article class="atlas-topic">
+    <header class="topic-header">
+      <a href={url('atlas/')} class="topic-back">← 返回 Atlas 专题图</a>
+      <p class="conv-kicker">Atlas 专题文章 · {mapSlug}</p>
+      <h1 class="topic-title">{topic.titleZh}</h1>
+      <p class="topic-title-en" lang="en">{topic.title}</p>
+      <p class="topic-description">{topic.description}</p>
+      <dl class="topic-meta">
+        <div><dt>负责人</dt><dd>{topic.owner}</dd></div>
+        <div><dt>审阅</dt><dd>{topic.reviewer}</dd></div>
+        <div><dt>审阅日期</dt><dd><time datetime={formatDate(topic.reviewedOn)}>{formatDate(topic.reviewedOn)}</time></dd></div>
+        <div><dt>更新日期</dt><dd><time datetime={formatDate(topic.updatedOn)}>{formatDate(topic.updatedOn)}</time></dd></div>
+        <div><dt>语言</dt><dd>{topic.lang}</dd></div>
+      </dl>
+    </header>
+
+    <div class="atlas-topic-grid">
+      <section class="atlas-visual conv-surface" aria-labelledby="atlas-visual-heading">
+        <h2 id="atlas-visual-heading" class="sr-only">专题主图</h2>
+        {topic.heroImage && (
+          <figure class="atlas-figure">
+            <img
+              src={url(topic.heroImage)}
+              alt={topic.heroAlt ?? `${topic.titleZh}静态预览`}
+              width="1600"
+              height="900"
+              loading="eager"
+              decoding="async"
+            />
+            <figcaption>
+              {topic.titleZh} · 静态预览；交互地图保留原地址 /europe-atlas/{mapSlug}/。
+            </figcaption>
+          </figure>
+        )}
+        <div class="atlas-visual-body">
+          <p class="conv-kicker">Interactive map</p>
+          <h3 class="visual-heading">{topic.titleZh}</h3>
+          <p class="visual-note">
+            交互页支持图层开关、缩放与中 / EN 切换，需要 JavaScript。无脚本时可阅读本页静态图、定位观察、方法与来源。
+          </p>
+          <div class="topic-actions">
+            <a href={url(`europe-atlas/${mapSlug}/`)} class="conv-button">
+              打开交互地图 <span aria-hidden="true">→</span>
+            </a>
+            {topic.heroImage && (
+              <a href={url(topic.heroImage)} target="_blank" rel="noopener" class="conv-button-secondary">
+                查看导出图
+              </a>
+            )}
+          </div>
+          {legacyLinks.length > 0 && (
+            <p class="legacy-links">
+              旧入口仍可用：
+              {legacyLinks.map((link, index) => (
+                <>
+                  {index > 0 && <span aria-hidden="true"> · </span>}
+                  <a href={link.href} class="conv-inline-link">/{link.anchor.replace(/^\/+/, '')}</a>
+                </>
+              ))}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <aside class="atlas-reading conv-surface" aria-labelledby="atlas-reading-heading">
+        <p class="conv-kicker">Reading column</p>
+        <h2 id="atlas-reading-heading" class="reading-heading">读图与边界</h2>
+
+        <section class="reading-block" aria-labelledby="question-heading">
+          <h3 id="question-heading">主问题</h3>
+          <p>{topic.question}</p>
+        </section>
+
+        <section class="reading-block" aria-labelledby="observations-heading">
+          <h3 id="observations-heading">定位观察</h3>
+          <ol class="observation-list">
+            {topic.observations.map((observation, index) => (
+              <li id={`observation-${index + 1}`} class="observation">
+                <p class="observation-heading">{observation.heading}</p>
+                <p class="observation-location">{observation.location}</p>
+                <p class="observation-conclusion">{observation.conclusion}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section class="reading-block" aria-labelledby="boundaries-heading">
+          <h3 id="boundaries-heading">边界与不适用</h3>
+          <ul class="reading-list">
+            {topic.boundaries.map((item) => <li>{item}</li>)}
+          </ul>
+        </section>
+
+        <section class="reading-block" aria-labelledby="methods-heading">
+          <h3 id="methods-heading">方法与数据局限</h3>
+          <ul class="reading-list">
+            {topic.methodLimits.map((item) => <li>{item}</li>)}
+          </ul>
+        </section>
+
+        <section class="reading-block" aria-labelledby="sources-heading">
+          <h3 id="sources-heading">来源与许可</h3>
+          <ul class="source-list">
+            {topic.sources.map((source) => (
+              <li>
+                <a href={source.url} target="_blank" rel="noopener noreferrer" class="conv-inline-link">{source.name}</a>
+                <span class="source-meta">{source.license} · 访问 {formatDate(source.accessed)}</span>
+              </li>
+            ))}
+          </ul>
+          <p class="reading-note">{topic.sourceNote}</p>
+        </section>
+
+        <section class="reading-block" aria-labelledby="related-heading">
+          <h3 id="related-heading">关联内容</h3>
+          <div class="related-group">
+            <p class="related-label">能力专题</p>
+            <ul class="conv-chip-list">
+              {relatedCapabilityTopics.map((related) => (
+                <li>
+                  <a href={url(`capabilities/topics/${related.slug}/`)} class="conv-chip">{related.titleZh}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div class="related-group">
+            <p class="related-label">能力词汇（稳定锚点）</p>
+            <ul class="conv-chip-list">
+              {relatedCapabilities.map((capability) => (
+                <li>
+                  <a href={`${url('capabilities/')}#${capability.id}`} class="conv-chip">{capability.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {relatedAtlasTopics.length > 0 && (
+            <div class="related-group">
+              <p class="related-label">相关 Atlas 专题</p>
+              <ul class="conv-chip-list">
+                {relatedAtlasTopics.map((related) => (
+                  <li>
+                    <a href={url(`atlas/${related.slug}/`)} class="conv-chip">{related.titleZh}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      </aside>
+    </div>
+
+    <section class="topic-body conv-surface" aria-labelledby="topic-body-heading">
+      <p class="conv-kicker">Extended reading</p>
+      <h2 id="topic-body-heading" class="body-heading">延伸解读</h2>
+      <div class="topic-markdown">
+        <Content />
+      </div>
+    </section>
+  </article>
+
+  <script is:inline>
+    (() => {
+      if (!location.hash) return;
+      const id = decodeURIComponent(location.hash.slice(1));
+      const alias = Array.from(document.querySelectorAll('[data-old-anchor]')).find(
+        (element) => element.getAttribute('data-old-anchor') === id
+      );
+      if (alias instanceof HTMLElement) alias.scrollIntoView({ block: 'start' });
+    })();
+  </script>
+</Layout>
+
+<style>
+  .atlas-topic {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+    color: var(--oh-body);
+  }
+  .topic-header {
+    max-width: 56rem;
+    margin-bottom: 2rem;
+  }
+  .topic-back {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    color: var(--oh-market);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+  }
+  .topic-back:hover {
+    text-decoration: underline;
+  }
+  .topic-title {
+    margin: 0.75rem 0 0;
+    color: var(--oh-ink);
+    font-family: var(--font-display, inherit);
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-weight: 900;
+    line-height: 1.08;
+  }
+  .topic-title-en {
+    margin: 0.75rem 0 0;
+    color: var(--oh-muted);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.875rem;
+  }
+  .topic-description {
+    margin: 1rem 0 0;
+    color: var(--oh-body);
+    font-size: 1.05rem;
+    line-height: 1.7;
+  }
+  .topic-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    margin: 1.25rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--oh-border);
+    font-size: 0.75rem;
+  }
+  .topic-meta div {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .topic-meta dt {
+    color: var(--oh-muted);
+  }
+  .topic-meta dd {
+    margin: 0;
+    color: var(--oh-ink);
+    font-weight: 600;
+  }
+  .atlas-topic-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .atlas-visual {
+    overflow: hidden;
+  }
+  .atlas-figure {
+    margin: 0;
+    border-bottom: 1px solid var(--oh-border);
+  }
+  .atlas-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: var(--oh-sea);
+  }
+  .atlas-figure figcaption {
+    padding: 0.75rem 1.25rem;
+    color: var(--oh-muted);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+  .atlas-visual-body {
+    padding: 1.25rem;
+  }
+  .visual-heading {
+    margin: 0.4rem 0 0;
+    color: var(--oh-ink);
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  .visual-note {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+  .topic-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  .legacy-links {
+    margin: 0.75rem 0 0;
+    color: var(--oh-muted);
+    font-size: 0.75rem;
+    line-height: 1.6;
+  }
+  .atlas-reading {
+    padding: 1.25rem;
+  }
+  .reading-heading {
+    margin: 0.4rem 0 1rem;
+    color: var(--oh-ink);
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+  .reading-block {
+    padding: 1rem 0;
+    border-top: 1px solid var(--oh-border);
+  }
+  .reading-block h3 {
+    margin: 0 0 0.6rem;
+    color: var(--oh-ink);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .reading-block p {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.65;
+  }
+  .observation-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding-left: 1.1rem;
+  }
+  .observation {
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--oh-border);
+    border-radius: 0.75rem;
+    background: var(--oh-surface-soft);
+  }
+  .observation-heading {
+    color: var(--oh-ink);
+    font-weight: 700;
+  }
+  .observation-location {
+    margin-top: 0.25rem !important;
+    color: var(--oh-market);
+    font-size: 0.75rem !important;
+  }
+  .observation-conclusion {
+    margin-top: 0.35rem !important;
+  }
+  .reading-list,
+  .source-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+  .source-meta {
+    display: block;
+    color: var(--oh-muted);
+    font-size: 0.72rem;
+  }
+  .reading-note {
+    margin-top: 0.65rem !important;
+    color: var(--oh-muted);
+    font-size: 0.75rem !important;
+  }
+  .related-group + .related-group {
+    margin-top: 0.85rem;
+  }
+  .related-label {
+    margin-bottom: 0.4rem !important;
+    color: var(--oh-muted);
+    font-size: 0.72rem !important;
+  }
+  .topic-body {
+    margin-top: 1.5rem;
+    padding: 1.5rem;
+  }
+  .body-heading {
+    margin: 0.4rem 0 1rem;
+    color: var(--oh-ink);
+    font-size: 1.5rem;
+    font-weight: 800;
+  }
+  .topic-markdown :global(h2) {
+    margin: 1.75rem 0 0.6rem;
+    color: var(--oh-ink);
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+  .topic-markdown :global(h3) {
+    margin: 1.25rem 0 0.4rem;
+    color: var(--oh-ink);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .topic-markdown :global(p) {
+    margin: 0.5rem 0;
+    font-size: 0.92rem;
+    line-height: 1.75;
+  }
+  .topic-markdown :global(ul) {
+    margin: 0.5rem 0 0.75rem;
+    padding-left: 1.25rem;
+    font-size: 0.9rem;
+    line-height: 1.75;
+  }
+  @media (min-width: 1024px) {
+    .atlas-topic {
+      padding: 3.5rem 3rem 5rem;
+    }
+    .atlas-topic-grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+      gap: 2rem;
+    }
+  }
+</style>

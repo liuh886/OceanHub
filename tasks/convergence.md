@@ -17,8 +17,8 @@
 ## 三个时间积累型基础（越早越好）
 
 - [x] **历史数据起点**：AIS 定时采集已积累 SQLite/私有仓历史（2026-12-22 快照 8,230 点，持续增长）；生产内部图层已可刷新。
-- [ ] **统一行业实体体系**：定义 company / vessel / project / country / basin / capability 的稳定 ID、别名、来源与版本契约；先在文档/迁移中落地最小实体注册表，再接入市场/船位/ITT。
-- [ ] **高质量专题内容标准**：Atlas 与能力专题统一“来源、更新时间、负责人/审阅、专业判断、适用边界”字段，并在构建时校验；现有 Atlas/能力内容先补规范化元数据。
+- [x] **统一行业实体体系（最小基础）**：`20261224090000_entity_source_foundation.sql` 落地 `om_entities`/`om_entity_aliases`/`om_source_batches`、审批与审计 RPC、公开白名单视图及 SQL 测试（`docs/prd/entity-source-foundation.md`）；真实数据回填/跨源合并仍待后续。
+- [x] **高质量专题内容标准（首批）**：新增 `atlasTopics`/`capabilityTopics` 内容集合与构建时 schema 校验、3 篇 Atlas + 3 篇能力专题样稿、`scripts/check-content-contracts.mjs`；已接入 `npm run ci`。正式发布前仍需专业编辑审阅签字。
 
 ## P0 · 基线、库存与发布边界
 
@@ -49,36 +49,37 @@
 任务：
 
 - [x] **A0 诊断**：核对 vendored 组件哈希一致；本地构建/线上检查 Europe Atlas、`/atlas/`、`/opportunity-map/`；运行 `test:opportunity-map`、`test:intel-map`、`test:opportunity-atlas-report` 并记录上述结论。
-- [ ] **A1 Staging 脚本**：在 OceanHub 新增 `scripts/stage-europe-atlas.mjs`：从 storytelling-map 的 `atlas-output/{europe-tz,europe-geothermal,cee-ukraine-energy}` 读取新构建；统一复制 hashed `assets/` 到 `public/europe-atlas/assets/`；把 HTML 的 `./assets/` 改写为 `../assets/`；保留 OceanHub 返回合集链接；复制 `data/`（含 `map.json`、带 hash 栅格/投影变体与按需 JSON）；刷新 `europe-atlas/*.jpg`；提供 `--check` 供 CI 检测展示页漂移。
-- [ ] **A2 重新构建并发布三图**：用当前 storytelling-map 引擎重新 build/export `europe-geothermal`、`europe-tz`、`cee-ukraine-energy`，运行 staging 脚本更新 `public/europe-atlas/`，保持旧路由与原子页 URL 不变。
-- [ ] **A3 文案与界面同步**：更新 `/atlas/` 与 `/europe-atlas/` 的交互提示，使其匹配新版设置面板、投影、风格和图层开关；保留“问题 → 地图 → 结论 → 方法/许可/边界”的结构。
-- [ ] **A4 Atlas 浏览器回归**：新增（或并入现有测试）Playwright 检查：三张静态图 HTTP 200、`window.__atlas.ready === true`、预期图层数、图例开关改变 MapLibre layer visibility、0 page/console error、无外部请求/瓦片；保留 `/europe-atlas/{tz,geothermal,cee-ukraine}/` 与 `/atlas/` 路由检查。
-- [ ] **A5 纳入 CI**：把 staging `--check`、Atlas 浏览器回归接入 `npm run ci`；确认 `/atlas/` 预览图、静态链接与 PWA 缓存版本（必要时 bump SW/缓存名使新资源生效）。
-- [ ] **A6 线上复验**：收敛分支合并部署后复验 `https://liuh886.github.io/OceanHub/atlas/`、`/europe-atlas/` 及三张交互页均 200 且图层正常。
-- [ ] **A7 周报链路修复与验证**：修复 `report:atlas` 默认 seed 的 Node 24 TS 模块解析（补 `.ts` 扩展名/改用构建产物/文档要求 `--bundle`），跑通一次 `npm run report:atlas -- --qa`，确认与新版 storytelling-map CLI 兼容。
-- [ ] **A8 文档收口**：更新 `docs/prd/opportunity-atlas-report.md` 中 deck.gl 旧表述、组件同步边界与 Europe Atlas 升级/验证记录；本次不改变 Supabase/RLS、业务数据边界与静态公开包范围。
+- [x] **A1 Staging 脚本**：新增 `scripts/stage-europe-atlas.mjs`，支持源/展示漂移检查、manifest-only 回退与 `staging-manifest.json`；`--check` 已通过。
+- [x] **A2 重新构建并发布三图（静态资源已 staged）**：已从 storytelling-map 最新 `atlas-output/{europe-tz,europe-geothermal,cee-ukraine-energy}` 更新 `public/europe-atlas/`（hashed assets、投影/栅格变体、预览图、数据），旧路由保持；待合并部署后线上复验（A6）。
+- [x] **A3 文案与界面同步**：`/atlas/` 与 `/europe-atlas/` 提示已更新为 4 投影 / 9 风格 / 设置面板 / 图层开关。
+- [x] **A4 Atlas 浏览器回归**：新增 `scripts/test-atlas-interactive.mjs`（三图 ready、4 projections、9 styles、图层开关与 0 错误）和 `scripts/test-atlas-assets.mjs`；均已通过。
+- [x] **A5 纳入 CI**：`check:content`/`check:atlas-staging` 接入 `npm run ci`；`test:atlas-assets`、`test:atlas-interactive`、`test:public-market`、`test:itt-report` 接入 `ci.yml`；Service Worker 升级 `v1.4.0` 并覆盖 `/itt/` 私有路径。
+- [ ] **A6 线上复验**：收敛第二分支合并部署后复验 `https://liuh886.github.io/OceanHub/atlas/`、`/europe-atlas/` 及三张交互页均 200 且图层正常。
+- [x] **A7 周报链路修复与验证**：修复 `report:atlas` 默认 seed 的 Node 24 TS 模块解析；`npm run report:atlas -- --as-of 2026-12-04 --qa` QA 33/33，`test:opportunity-atlas-report` 3/3 通过。
+- [x] **A8 文档收口**：更新 `docs/prd/opportunity-atlas-report.md` 的组件同步边界、新版引擎设置与 Europe Atlas staging 说明；未改变 Supabase/RLS 与数据边界。
 
 ## P2 · 市场情报（公开白名单）
 
 - [x] PR-04 公开市场读模型迁移/视图/RLS/许可/撤回与本地 SQL 测试：`supabase/migrations/20261223090000_public_market_read_model.sql`、`supabase/tests/public_market_read_model.sql`（7 migrations / 4 tests 通过；视图为 `om_public_market_events` / `om_public_market_detail`，未覆盖旧表、未写生产）。
-- [ ] 公开市场事件 repository/详情与地图事件视图（待 P0 来源许可与 UI 评审后再接真实数据）。
-- [ ] 地图首页切换评审（先原地图灰度，达到 P2 门槛后再切根首页）。
+- [x] 公开市场只读适配器：`src/lib/opportunity-map/publicMarket.ts` + `scripts/test-public-market.mjs`（10/10：白名单字段、未知日期/缺坐标、不补造位置、拒绝内部/撤回行、REST 安全约束）；尚未接入公开 UI（当前无已批准真实事件）。
+- [ ] 公开市场事件界面/地图事件视图与地图首页切换评审（需先完成 P0 来源许可与 P2 真实样本审核）。
 
 ## P3 · 船位情报
 
-- [ ] 最新船位/单船轨迹/时间轴/缺口/跨经线/过期语义；逐源许可与授权范围确认。
-- [ ] 与现有私有 AIS mini DB 及生产内部图层对接；保持公开/内部边界。
+- [x] 前端船位时间轴：`src/lib/opportunity-map/vesselTimeline.ts` + 既有 AIS 详情面板集成（24h/7d/30d、截止滑块、缺口段、越界/过期/无信号、明确不可据此判断闲置/停租/未来运力）；`test:intel-map` 合成回归通过。
+- [ ] 逐源公开/再分发许可与 PostGIS/受控单船历史查询接入；公开船位视图与比较模式待后续评估。
 
 ## P4 · ITT 跟踪
 
-- [ ] `my_itt_report` / `my_itt_detail` 本人归属与行级权限、版本/历史、第二账号与撤权测试。
-- [ ] 周汇报（截至时刻、7 天窗口、未来到期、逾期未关闭、需要决策、里程碑与变更依据）与 16:9 冻结。
+- [x] 个人归属基础：`20261224091000_personal_itt_report.sql`（`om_itt_assignments`、仅本人 RLS、服务端管理员分配/撤销、`om_my_itt_report` / `om_my_itt_detail` 本人隔离与 7 天窗口/逾期/缺日期/币种口径、审计）及 SQL 测试；尚未应用到生产、尚未分配真实 owner。
+- [x] `/itt/` 周汇报页：统一账号登录、未来 7 天/逾期/需决策/缺日期、里程碑与变更详情、16:9 冻结演示、退出清理与无私有缓存；`scripts/test-itt-report.mjs` 通过。
+- [ ] 生产迁移、真实 owner 归属清单与第二账号实测（需负责人确认归属；归属不清先隔离）。
 
 ## P5 · Atlas / 能力内容
 
-- [ ] 三篇 Atlas 专题文章与三篇能力专题按“问题 → 定位观察 → 边界/方法/来源”完成编辑审阅。
-- [ ] 内容集合/构建校验（slug、语言、负责人、审阅日期、来源、关联 ID、旧锚点、反向链接）。
-- [ ] 跨产品合成验收故事：公开事件 → Atlas → 能力/案例 → 返回原筛选与视口。
+- [x] 内容集合与构建校验：`src/content.config.ts` 新增 `atlasTopics` / `capabilityTopics` schema；`scripts/check-content-contracts.mjs` 校验 slug/语言/负责人/审阅日期/来源/关联 ID/旧锚点/禁止私有字段，已接入 `npm run ci`。
+- [x] 首批 3 篇 Atlas 专题与 3 篇能力专题样稿及独立路由（`/atlas/<slug>/`、`/capabilities/topics/<slug>/`）；`/atlas/` 与 `/capabilities/` 已加专题入口，原有锚点和搜索保留。
+- [ ] 专业编辑对 6 篇样稿的事实/判断/边界做正式审阅签字；跨产品合成验收故事与关联补全后续进行。
 
 ## 当前验证命令
 

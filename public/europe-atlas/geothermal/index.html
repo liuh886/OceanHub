@@ -6,7 +6,7 @@
 <link rel="icon" href="data:,">
 <title>欧洲地热资源与项目分布 · Map Atlas</title>
 <style>:root{--atlas-bg:#f4f0e6;--atlas-surface:#fffdf7;--atlas-surface-alt:#f2ecdd;--atlas-ink:#22313a;--atlas-muted:#5c686e;--atlas-line:#d3c9b5;--atlas-accent:#1f6f8a;--atlas-accent-text:#175a72;--atlas-sea:#d9e7ee;--atlas-land:#f2ede1;--atlas-no-data:#ddd5c3;--atlas-font-serif:"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;--atlas-font-sans:"Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;}</style>
-<link rel="stylesheet" href="../assets/engine.css">
+<link rel="stylesheet" href="../assets/engine.2dc9bc4e2c16bbdc.css">
 </head>
 <body>
 <div id="atlas-app" class="atlas-app">
@@ -18,19 +18,27 @@
   </header>
   <div class="atlas-bottom">
     <aside id="atlas-legend" class="atlas-legend" aria-label="图例"></aside>
-    <footer class="atlas-source-card">
-      <p id="atlas-source" class="atlas-source"></p>
-      <p id="atlas-source-links" class="atlas-source-links"></p>
-      <p id="atlas-notes" class="atlas-notes"></p>
-      <p id="atlas-asof" class="atlas-asof"></p>
-      <p id="atlas-disclaimer" class="atlas-disclaimer"></p>
+    <footer class="atlas-source-card" id="atlas-source-card" data-collapsed="false">
+      <div class="atlas-source-summary">
+        <span id="atlas-disclaimer" class="atlas-disclaimer"></span>
+        <button type="button" class="atlas-source-toggle" id="atlas-source-toggle" aria-expanded="true" aria-controls="atlas-source-detail">
+          <span class="atlas-source-toggle-label" id="atlas-source-toggle-label"></span>
+          <svg class="atlas-source-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div id="atlas-source-detail" class="atlas-source-detail">
+        <p id="atlas-source" class="atlas-source"></p>
+        <p id="atlas-source-links" class="atlas-source-links"></p>
+        <p id="atlas-notes" class="atlas-notes"></p>
+        <p id="atlas-asof" class="atlas-asof"></p>
+      </div>
     </footer>
   </div>
   <p id="atlas-loading" class="atlas-loading" role="status">地图载入中…</p>
 </div>
 <noscript>此地图需要启用 JavaScript。</noscript>
-<script>window.__ATLAS_BOOT__ = "./data/map.json";</script>
-<script type="module" src="../assets/engine.js"></script>
+<script>window.__ATLAS_BOOT__ = "./data/map.json"; window.__ATLAS_WORKERS__ = {"map":"../assets/maplibre-gl-worker.14531afed0d916ee.mjs","projection":"../assets/atlas-projection-worker.bf625c936d566725.js"};</script>
+<script type="module" src="../assets/engine.f42ff5fa1a7e78bc.js"></script>
 <a href="../" class="atlas-back-link" aria-label="返回欧洲图集 / Back to Europe Atlas">← 欧洲图集</a>
 <style>.atlas-back-link{position:fixed;top:16px;right:16px;z-index:7;display:none;align-items:center;min-height:36px;padding:6px 12px;background:var(--atlas-surface,#fff);color:var(--atlas-ink,#222);border:1px solid var(--atlas-line,#ccc);border-left:3px solid var(--atlas-accent,#1f6f8a);text-decoration:none;font:600 12px/1.3 var(--atlas-font-sans,sans-serif);box-shadow:0 2px 8px rgba(15,23,32,.14)}.atlas-back-link:hover{color:var(--atlas-accent-text,#175a72)}@media(min-width:760px){.atlas-back-link{display:inline-flex}}</style>
 </body>
