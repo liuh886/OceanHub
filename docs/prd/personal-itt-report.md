@@ -230,4 +230,4 @@ node scripts/test-itt-report.mjs
 2. [x] `.github/workflows/ci.yml`: browser-contract invocation and changed-file trigger added.
 3. [x] `public/sw.js`: `/itt/` added to `isPrivateRequest` (SW bumped to v1.4.0).
 4. [x] Entry: footer adds `ITT 周报（登录）` linking to `/itt/`; the page itself enforces account/RPC isolation. Primary nav remains three entries.
-5. [ ] Deployment: apply the migration through the existing migration process; no production access was touched in this task. Owner assignment is done by an administrator through the service-role `om_assign_itt_owner` RPC, never by browser clients.
+5. [x] Deployment migration: `20261224091000_personal_itt_report.sql` applied to production Supabase on 2026-12-24 (migration record verified; RPC returns a safe empty report for an owner with no assignments). Owner assignment remains a manual administrator step via service-role `om_assign_itt_owner`; no real assignment or browser-side write was performed.

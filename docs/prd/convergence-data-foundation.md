@@ -72,4 +72,4 @@
 - [x] 实体注册表、别名与来源批次最小迁移（`20261224090000_entity_source_foundation.sql`：`om_entities`/`om_entity_aliases`/`om_source_batches`，服务端 RPC + 审计 + 白名单视图；见 `docs/prd/entity-source-foundation.md`）；真实数据回填/与 AIS `vessel_identifiers`、`om_organizations` 的合并待后续。
 - [ ] 统一导入批次/版本记录与隔离策略；回填来源版本。
 - [x] 内容集合 schema 与构建校验（`src/content.config.ts` 的 `atlasTopics`/`capabilityTopics` + `scripts/check-content-contracts.mjs`，首批 3+3 样稿；编辑签字待完成）。
-- [x] 个人 ITT 归属/行级权限与周报 API/UI 实现与本地 SQL/浏览器测试（`20261224091000_personal_itt_report.sql`、`/itt/`；待生产迁移、真实归属清单与第二账号实测）。
+- [x] 个人 ITT 归属/行级权限与周报 API/UI 实现与本地 SQL/浏览器测试（`20261224091000_personal_itt_report.sql`、`/itt/`；迁移已应用到生产，owner 无归属返回安全空报告；真实归属清单与第二账号实测待负责人确认）。
