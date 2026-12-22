@@ -147,9 +147,10 @@ async function main() {
   let started = false;
   try {
     run(pgBin, 'initdb', ['-D', dataDir, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C']);
+    const socketOption = isWindows ? '' : ` -c unix_socket_directories=${root}`;
     const start = spawnSync(
       path.join(pgBin, exe('pg_ctl')),
-      ['-D', dataDir, '-o', `-p ${port} -c listen_addresses=127.0.0.1`, '-l', logFile, 'start'],
+      ['-D', dataDir, '-o', `-p ${port} -c listen_addresses=127.0.0.1${socketOption}`, '-l', logFile, 'start'],
       {
         cwd: repoRoot,
         encoding: 'utf8',
