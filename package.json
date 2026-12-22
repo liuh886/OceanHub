@@ -27,6 +27,7 @@
     "test:atlas-assets": "node scripts/test-atlas-assets.mjs",
     "test:atlas-interactive": "node scripts/test-atlas-interactive.mjs",
     "test:public-market": "node --test scripts/test-public-market.mjs",
+    "test:federal-register": "node --test scripts/test-federal-register-events.mjs",
     "test:public-market-ui": "node scripts/test-public-market-ui.mjs",
     "test:itt-report": "node scripts/test-itt-report.mjs",
     "test:intel-import": "node --test scripts/test-intel-import.mjs",

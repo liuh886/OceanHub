@@ -102,6 +102,9 @@ jobs:
       - name: Test public market read adapter
         run: npm run test:public-market
 
+      - name: Test Federal Register public market draft collector
+        run: npm run test:federal-register
+
       - name: Install PostgreSQL 16 for local SQL CI
         run: |
           if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then

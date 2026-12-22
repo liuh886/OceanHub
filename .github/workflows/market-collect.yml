@@ -1,0 +1,90 @@
+name: Scheduled public market draft collection
+
+on:
+  schedule:
+    # Twice daily after the official Federal Register update window.
+    - cron: '30 2,14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oceanhub-market-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: Collect Federal Register drafts into private data repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout public OceanHub repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Check private intel data configuration
+        id: config
+        env:
+          INTEL_DATA_REPO: ${{ secrets.OCEANHUB_AIS_DATA_REPO }}
+          INTEL_DATA_SSH_KEY: ${{ secrets.OCEANHUB_AIS_DATA_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$INTEL_DATA_REPO" || -z "$INTEL_DATA_SSH_KEY" ]]; then
+            echo "::notice::Private intel data repository secrets are not configured; skipping public market draft collection."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout private intel data repository
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ secrets.OCEANHUB_AIS_DATA_REPO }}
+          ssh-key: ${{ secrets.OCEANHUB_AIS_DATA_SSH_KEY }}
+          path: .private-data
+
+      - name: Collect Federal Register public market drafts (no auto-publish)
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .private/market
+          if [[ -f .private-data/market/federal_register_seen.json ]]; then
+            cp .private-data/market/federal_register_seen.json .private/market/federal_register_seen.json
+          fi
+          node scripts/federal-register-market-events.mjs \
+            --out .private/market/federal_register_drafts.json \
+            --seen-file .private/market/federal_register_seen.json \
+            --max 50
+
+      - name: Publish drafts to private data repository
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .private-data/market
+          cp .private/market/federal_register_seen.json .private-data/market/federal_register_seen.json
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          has_drafts="$(node --input-type=module -e "import fs from 'node:fs'; const d=JSON.parse(fs.readFileSync('.private/market/federal_register_drafts.json','utf8')); console.log(d.draft_count > 0 ? 'yes' : 'no');")"
+          if [[ "$has_drafts" == "yes" ]]; then
+            cp .private/market/federal_register_drafts.json ".private-data/market/federal_register_drafts_${stamp}.json"
+            cp .private/market/federal_register_drafts.json .private-data/market/federal_register_drafts_latest.json
+          fi
+          cd .private-data
+          git config user.name "oceanhub-market-bot"
+          git config user.email "oceanhub-market-bot@users.noreply.github.com"
+          git add market/
+          if git diff --cached --quiet; then
+            echo "No new Federal Register drafts."
+          else
+            git commit -m "chore(market): Federal Register draft batch ${stamp}"
+            git push
+          fi
+
+      - name: Cleanup temporary private data
+        if: always()
+        run: rm -rf .private .private-data
