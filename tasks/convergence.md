@@ -54,7 +54,7 @@
 - [x] **A3 文案与界面同步**：`/atlas/` 与 `/europe-atlas/` 提示已更新为 4 投影 / 9 风格 / 设置面板 / 图层开关。
 - [x] **A4 Atlas 浏览器回归**：新增 `scripts/test-atlas-interactive.mjs`（三图 ready、4 projections、9 styles、图层开关与 0 错误）和 `scripts/test-atlas-assets.mjs`；均已通过。
 - [x] **A5 纳入 CI**：`check:content`/`check:atlas-staging` 接入 `npm run ci`；`test:atlas-assets`、`test:atlas-interactive`、`test:public-market`、`test:itt-report` 接入 `ci.yml`；Service Worker 升级 `v1.4.0` 并覆盖 `/itt/` 私有路径。
-- [ ] **A6 线上复验**：收敛第二分支合并部署后复验 `https://liuh886.github.io/OceanHub/atlas/`、`/europe-atlas/` 及三张交互页均 200 且图层正常。
+- [x] **A6 线上复验**：第二分支合并部署 main `7b19d10` 后，生产 `/atlas/`、`/europe-atlas/` 及三张交互页均 200；生产运行 `test:convergence`、`test:atlas-assets`、`test:atlas-interactive` 均通过（4 投影/9 风格/图层开关正常）。
 - [x] **A7 周报链路修复与验证**：修复 `report:atlas` 默认 seed 的 Node 24 TS 模块解析；`npm run report:atlas -- --as-of 2026-12-04 --qa` QA 33/33，`test:opportunity-atlas-report` 3/3 通过。
 - [x] **A8 文档收口**：更新 `docs/prd/opportunity-atlas-report.md` 的组件同步边界、新版引擎设置与 Europe Atlas staging 说明；未改变 Supabase/RLS 与数据边界。
 
@@ -71,9 +71,10 @@
 
 ## P4 · ITT 跟踪
 
-- [x] 个人归属基础：`20261224091000_personal_itt_report.sql`（`om_itt_assignments`、仅本人 RLS、服务端管理员分配/撤销、`om_my_itt_report` / `om_my_itt_detail` 本人隔离与 7 天窗口/逾期/缺日期/币种口径、审计）及 SQL 测试；尚未应用到生产、尚未分配真实 owner。
+- [x] 个人归属基础：`20261224091000_personal_itt_report.sql`（`om_itt_assignments`、仅本人 RLS、服务端管理员分配/撤销、`om_my_itt_report` / `om_my_itt_detail` 本人隔离与 7 天窗口/逾期/缺日期/币种口径、审计）及 SQL 测试；迁移已应用到生产，尚未分配真实 owner。
 - [x] `/itt/` 周汇报页：统一账号登录、未来 7 天/逾期/需决策/缺日期、里程碑与变更详情、16:9 冻结演示、退出清理与无私有缓存；`scripts/test-itt-report.mjs` 通过。
-- [ ] 生产迁移、真实 owner 归属清单与第二账号实测（需负责人确认归属；归属不清先隔离）。
+- [x] `20261224091000_personal_itt_report.sql` 已应用到生产 Supabase（迁移记录与函数/表已核对；owner 无归属时返回安全空报告）。
+- [ ] 真实 owner 归属清单、分配与第二账号实测（需负责人确认归属；归属不清先隔离）。
 
 ## P5 · Atlas / 能力内容
 
