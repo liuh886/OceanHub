@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { capabilities } from '../../data/capabilities';
+import { convergenceCapabilityTopics } from '../../data/convergenceTopics';
 import { resolveEngineeringReferences } from '../../data/engineeringReferences';
 import { proposedJips } from '../../data/proposedJips';
 import { referenceCases } from '../../data/referenceCases';
@@ -54,25 +55,139 @@ const capabilityViews = capabilities.map((capability) => {
     caseCount: entry.caseIds.size,
     jipCount: entry.jipIds.size,
     evidenceCount: entry.evidenceCount,
-    references: resolveEngineeringReferences([...entry.referenceIds])
+    references: resolveEngineeringReferences([...entry.referenceIds]),
+    searchText: [
+      capability.id,
+      capability.label,
+      capability.summary,
+      ...capability.methodExamples,
+      ...capability.providerTypes
+    ].join(' ')
+  };
+});
+
+const familyCounts = familyOrder.map((family) => ({
+  family,
+  label: familyLabels[family],
+  count: capabilityViews.filter((capability) => capability.family === family).length
+}));
+
+const topicViews = convergenceCapabilityTopics.map((topic, index) => {
+  const linkedCapabilities = topic.capabilityIds.map((capabilityId) => {
+    const capability = capabilityViews.find((item) => item.id === capabilityId);
+    if (!capability) throw new Error(`Unknown capability ID ${capabilityId} in convergence topic ${topic.id}`);
+    return capability;
+  });
+  const caseIds = new Set<string>();
+  const jipIds = new Set<string>();
+  for (const capabilityId of topic.capabilityIds) {
+    const entry = usage.get(capabilityId);
+    if (!entry) throw new Error(`Unknown capability ID ${capabilityId} in convergence topic ${topic.id}`);
+    entry.caseIds.forEach((caseId) => caseIds.add(caseId));
+    entry.jipIds.forEach((jipId) => jipIds.add(jipId));
+  }
+  return {
+    ...topic,
+    index: index + 1,
+    capabilities: linkedCapabilities,
+    caseCount: caseIds.size,
+    jipCount: jipIds.size
   };
 });
 ---
 
 <Layout title="Capability Library | OceanHub" description="Canonical offshore delivery capabilities linked to evidence requirements, engineering references, project precedents and proposed JIPs.">
+  <a href="#capability-directory" class="capability-skip-link">Skip to capability directory</a>
+
   <section class="border-b border-white/10 py-20 md:py-28">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="max-w-4xl">
         <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">Capability Registry</p>
         <h1 class="mt-5 font-display text-4xl font-black leading-tight text-white sm:text-6xl">Delivery capabilities, not vendor labels.</h1>
         <p class="mt-6 max-w-3xl text-lg leading-relaxed text-slate-300">OceanHub uses one canonical capability vocabulary across evidence plans and proposed JIPs. Methods stay attached to engineering work; capabilities describe reusable delivery competence that a partner can actually provide.</p>
-        <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div class="border-t border-white/10 pt-4"><strong class="font-display text-2xl text-white">{capabilities.length}</strong><span class="mt-1 block text-xs text-slate-500">canonical capabilities</span></div>
-          <div class="border-t border-white/10 pt-4"><strong class="font-display text-2xl text-white">{referenceCases.length}</strong><span class="mt-1 block text-xs text-slate-500">reference cases</span></div>
-          <div class="border-t border-white/10 pt-4"><strong class="font-display text-2xl text-white">{proposedJips.length}</strong><span class="mt-1 block text-xs text-slate-500">proposed JIPs</span></div>
-          <div class="border-t border-white/10 pt-4"><strong class="font-display text-2xl text-white">{familyOrder.length}</strong><span class="mt-1 block text-xs text-slate-500">capability families</span></div>
-        </div>
       </div>
+
+      <form id="capability-search-form" class="conv-search-panel mt-8 max-w-4xl" role="search" aria-label="Search capabilities">
+        <label for="capability-search" class="conv-search-label">Ask a project question, or search a capability</label>
+        <p id="capability-search-hint" class="conv-search-hint">Filters capability name, ID, summary, method examples and provider types.</p>
+        <div class="conv-search-row">
+          <input
+            id="capability-search"
+            name="q"
+            type="search"
+            class="conv-input"
+            placeholder="e.g. How do I monitor a subsea pipeline?"
+            autocomplete="off"
+            aria-describedby="capability-search-hint capability-search-status"
+          />
+          <button type="button" id="capability-search-clear" class="conv-button-secondary" hidden>Clear search</button>
+        </div>
+        <p id="capability-search-status" class="conv-search-status" role="status" aria-live="polite"></p>
+      </form>
+
+      <div id="capability-empty" class="conv-empty mt-6 max-w-4xl" hidden>
+        <h2 class="font-display text-xl font-black text-white">No capabilities match that question.</h2>
+        <p class="mt-2 text-sm leading-relaxed text-slate-300">Try a broader or different term, or clear the search to browse every capability by family.</p>
+        <button type="button" class="conv-button mt-4" data-clear-capability-search>Clear search and show all capabilities</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-b border-white/10 py-16 md:py-20" aria-labelledby="core-topics-heading">
+    <div class="mx-auto max-w-7xl px-6 sm:px-8">
+      <div class="max-w-3xl">
+        <p class="conv-kicker">Core topics</p>
+        <h2 id="core-topics-heading" class="mt-2 font-display text-3xl font-black tracking-tight text-white sm:text-4xl">Start from a core problem</h2>
+        <p class="mt-4 text-base leading-relaxed text-slate-300">Three entry points grouped from existing canonical capabilities and their evidence mappings.</p>
+      </div>
+      <div class="conv-topic-grid mt-8">
+        {topicViews.map((topic) => (
+          <article id={`topic-${topic.id}`} class="conv-surface conv-topic-card scroll-mt-28">
+            <p class="conv-kicker">Core topic {String(topic.index).padStart(2, '0')}</p>
+            <h3 class="mt-2 font-display text-xl font-black leading-tight text-white">
+              <a href={`#${topic.capabilityIds[0]}`} class="conv-topic-title">
+                {topic.title} <span aria-hidden="true">→</span>
+              </a>
+            </h3>
+            <p class="mt-1 font-mono text-[11px] tracking-wide text-slate-400">{topic.titleZh}</p>
+            <p class="mt-3 text-sm leading-relaxed text-slate-300">{topic.question}</p>
+            <p class="mt-4 text-xs leading-relaxed text-slate-400">
+              {topic.capabilities.length} capabilities · {topic.caseCount} reference cases{topic.jipCount > 0 ? ` · ${topic.jipCount} proposed JIPs` : ''}
+            </p>
+            <ul class="conv-chip-list mt-4" aria-label={`Linked capabilities for ${topic.title}`}>
+              {topic.capabilities.map((capability) => (
+                <li>
+                  <a href={`#${capability.id}`} class="conv-chip">{capability.label}</a>
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="capability-directory" class="border-b border-white/10 py-16 md:py-20" aria-labelledby="capability-directory-heading" tabindex="-1">
+    <div class="mx-auto max-w-7xl px-6 sm:px-8">
+      <div class="max-w-2xl">
+        <p class="conv-kicker">Capability directory</p>
+        <h2 id="capability-directory-heading" class="mt-2 font-display text-3xl font-black tracking-tight text-white sm:text-4xl">Browse by family</h2>
+        <p class="mt-4 text-sm leading-relaxed text-slate-400">
+          {capabilities.length} canonical capabilities · {referenceCases.length} reference cases · {proposedJips.length} proposed JIPs · {familyOrder.length} capability families
+        </p>
+      </div>
+      <nav class="mt-8" aria-label="Capability families">
+        <ul class="conv-family-grid">
+          {familyCounts.map((item) => (
+            <li>
+              <a href={`#family-${item.family}`} class="conv-family-link">
+                <span>{item.label}</span>
+                <span class="font-mono text-xs text-slate-400">{item.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   </section>
 
@@ -81,14 +196,14 @@ const capabilityViews = capabilities.map((capability) => {
       {familyOrder.map((family) => {
         const items = capabilityViews.filter((capability) => capability.family === family);
         return (
-          <section aria-labelledby={`family-${family}`}>
+          <section aria-labelledby={`family-${family}`} data-capability-family-section={family}>
             <header class="mb-7 border-b border-white/10 pb-5">
               <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Capability family</p>
               <h2 id={`family-${family}`} class="mt-2 font-display text-2xl font-black text-white sm:text-3xl">{familyLabels[family]}</h2>
             </header>
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {items.map((capability) => (
-                <article id={capability.id} data-capability={capability.id} data-case-count={capability.caseCount} data-jip-count={capability.jipCount} class="scroll-mt-28 border border-white/10 bg-[#060D1E]/55 p-5 sm:p-7">
+                <article id={capability.id} data-capability={capability.id} data-case-count={capability.caseCount} data-jip-count={capability.jipCount} data-search={capability.searchText} class="scroll-mt-28 border border-white/10 bg-[#060D1E]/55 p-5 sm:p-7">
                   <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-cyan-400">{capability.id}</p>
@@ -129,4 +244,91 @@ const capabilityViews = capabilities.map((capability) => {
       })}
     </div>
   </section>
+
+  <script>
+    const searchForm = document.getElementById('capability-search-form');
+    const searchInput = document.getElementById('capability-search') as HTMLInputElement | null;
+    const searchStatus = document.getElementById('capability-search-status');
+    const searchClear = document.getElementById('capability-search-clear');
+    const emptyState = document.getElementById('capability-empty');
+    const clearButtons = document.querySelectorAll<HTMLButtonElement>('[data-clear-capability-search]');
+    const capabilityCards = Array.from(document.querySelectorAll<HTMLElement>('[data-capability]'));
+    const familySections = Array.from(document.querySelectorAll<HTMLElement>('[data-capability-family-section]'));
+
+    const stopWords = new Set([
+      'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'can', 'do', 'does', 'for', 'from',
+      'how', 'i', 'in', 'is', 'it', 'need', 'of', 'on', 'or', 'that', 'the', 'to', 'we',
+      'what', 'when', 'where', 'which', 'who', 'why', 'with', 'you', 'your'
+    ]);
+
+    function normalize(value: string) {
+      return value.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    }
+
+    function tokenMatches(text: string, token: string) {
+      if (text.includes(token)) return true;
+      if (token.length > 3 && token.endsWith('s')) {
+        const stem = token.slice(0, -1);
+        if (stem.length >= 3 && text.includes(stem)) return true;
+      }
+      return false;
+    }
+
+    function getQueryTokens(query: string) {
+      const rawTokens = normalize(query).split(' ').filter(Boolean);
+      const meaningfulTokens = rawTokens.filter((token) => token.length > 1 && !stopWords.has(token));
+      return meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
+    }
+
+    function filterCapabilities() {
+      if (!searchInput) return;
+      const query = searchInput.value.trim();
+      const tokens = query ? getQueryTokens(query) : [];
+      let visibleCount = 0;
+
+      for (const card of capabilityCards) {
+        const haystack = normalize(card.dataset.search ?? '');
+        const matches = tokens.length === 0 || tokens.some((token) => tokenMatches(haystack, token));
+        card.hidden = !matches;
+        if (matches) visibleCount += 1;
+      }
+
+      for (const section of familySections) {
+        const hasVisibleCapability = Array.from(section.querySelectorAll<HTMLElement>('[data-capability]'))
+          .some((card) => !card.hidden);
+        section.hidden = !hasVisibleCapability;
+      }
+
+      if (emptyState) emptyState.hidden = visibleCount !== 0;
+      if (searchClear) searchClear.hidden = query.length === 0;
+      if (searchStatus) {
+        if (!query) {
+          searchStatus.textContent = `Showing all ${capabilityCards.length} capabilities.`;
+        } else if (visibleCount === 0) {
+          searchStatus.textContent = `No capabilities found for “${query}”. Use the clear button to show all capabilities.`;
+        } else {
+          searchStatus.textContent = `Showing ${visibleCount} of ${capabilityCards.length} capabilities for “${query}”.`;
+        }
+      }
+    }
+
+    function clearCapabilitySearch() {
+      if (!searchInput) return;
+      searchInput.value = '';
+      filterCapabilities();
+      searchInput.focus();
+    }
+
+    searchForm?.addEventListener('submit', (event) => event.preventDefault());
+    searchInput?.addEventListener('input', filterCapabilities);
+    searchInput?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && searchInput.value) {
+        event.preventDefault();
+        clearCapabilitySearch();
+      }
+    });
+    searchClear?.addEventListener('click', clearCapabilitySearch);
+    clearButtons.forEach((button) => button.addEventListener('click', clearCapabilitySearch));
+    filterCapabilities();
+  </script>
 </Layout>

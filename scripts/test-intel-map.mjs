@@ -17,7 +17,11 @@ import { fileURLToPath } from 'node:url';
 import { preview } from 'astro';
 import { chromium } from 'playwright';
 import { cleanFeatures } from '../supabase/functions/_shared/data-validation.mjs';
-import { buildIntelImportLayers } from '../src/lib/opportunity-map/intelLayers.ts';
+import {
+  INTEL_SOURCE_IDS,
+  buildIntelFeatureCollections,
+  buildIntelImportLayers
+} from '../src/lib/opportunity-map/intelLayers.ts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -30,6 +34,37 @@ function freePort() {
       server.close(() => resolve(port));
     });
   });
+}
+
+async function readSourceFeatures(page, sourceId) {
+  return page.evaluate(async (id) => {
+    const map = window.__opportunityMap?.getMap?.();
+    const source = map?.getSource?.(id);
+    if (!source) return null;
+    const data = typeof source.getData === 'function' ? await source.getData() : source.serialize?.().data;
+    const features = Array.isArray(data?.features) ? data.features : [];
+    return features.map((feature) => ({
+      id: feature.id,
+      geometry: feature.geometry,
+      properties: feature.properties ?? {}
+    }));
+  }, sourceId);
+}
+
+function assertFiniteCoordinates(features, label) {
+  const finitePositions = (value) => {
+    if (!Array.isArray(value)) return false;
+    if (value.length >= 2 && value.every((entry) => typeof entry === 'number')) {
+      return value.every(Number.isFinite);
+    }
+    return value.length > 0 && value.every(finitePositions);
+  };
+  for (const feature of features) {
+    assert.ok(
+      feature.geometry && finitePositions(feature.geometry.coordinates),
+      `${label}: invalid coordinates for ${feature.id}`
+    );
+  }
 }
 
 async function waitUrl(url, timeoutMs = 20000) {
@@ -134,6 +169,30 @@ const intelBundle = {
       location: '测试海域',
       lat: 52.05,
       lng: 4.95,
+      geo_precision: 'basin',
+      client: '合成业主',
+      vessels: 'Synthetic Vessel',
+      specs: '3D 测试',
+      summary: '事件摘要',
+      signal: '事件信号',
+      source: '[S-TEST]',
+      source_file: '_竞争对手/TGS.md'
+    },
+    {
+      // Same company/title/date as EVT-01, distinct id and location: both are
+      // independent events and must both be counted and rendered.
+      event_id: 'EVT-TEST-20261222-02',
+      company: 'TGS',
+      is_self_benchmark: false,
+      is_tier2_tracker: false,
+      status: 'confirmed',
+      date: '2026-12-22',
+      title: '合成测试公司事件',
+      event_type: 'contract_award',
+      region: '西欧',
+      location: '测试海域',
+      lat: 52.06,
+      lng: 4.96,
       geo_precision: 'basin',
       client: '合成业主',
       vessels: 'Synthetic Vessel',
@@ -265,6 +324,71 @@ const intelBundle = {
 };
 
 async function main() {
+  // Missing-coordinate records must never be plotted or fabricated at 0,0.
+  const missingCoordsBundle = {
+    ...intelBundle,
+    layer_company_events: [
+      ...intelBundle.layer_company_events,
+      { ...intelBundle.layer_company_events[0], event_id: 'EVT-TEST-MISSING-LOC', title: '缺坐标公司事件', lat: null, lng: null }
+    ],
+    layer_fleet_activity: [
+      ...intelBundle.layer_fleet_activity,
+      { ...intelBundle.layer_fleet_activity[0], id: 'FLT-TEST-MISSING-LOC', lat: null, lon: null }
+    ],
+    layer_market_opportunities: [
+      ...intelBundle.layer_market_opportunities,
+      { ...intelBundle.layer_market_opportunities[0], opp_id: 'OPP-TEST-MISSING-LOC', title: '缺坐标市场机会', lat: null, lng: null }
+    ],
+    fleet_tracks_30d: {
+      ...intelBundle.fleet_tracks_30d,
+      vessels: [
+        ...intelBundle.fleet_tracks_30d.vessels,
+        {
+          ...intelBundle.fleet_tracks_30d.vessels[0],
+          vessel_key: 'synthetic-missing-position',
+          name: 'Synthetic Missing Position',
+          latest_position: { ...intelBundle.fleet_tracks_30d.vessels[0].latest_position, lat: null, lon: null },
+          track: null,
+          window_point_count: 0
+        }
+      ]
+    }
+  };
+  const missingCollections = buildIntelFeatureCollections(missingCoordsBundle);
+  assert.equal(missingCollections[INTEL_SOURCE_IDS.companyEvents].features.length, 2, 'missing-coordinate company event must not be plotted');
+  assert.equal(missingCollections[INTEL_SOURCE_IDS.fleetActivity].features.length, 1, 'missing-coordinate fleet activity must not be plotted');
+  assert.equal(missingCollections[INTEL_SOURCE_IDS.market].features.length, 1, 'missing-coordinate market opportunity must not be plotted');
+  assert.equal(missingCollections[INTEL_SOURCE_IDS.aisLatest].features.length, 2, 'missing-position vessel must not be plotted');
+  assert.ok(
+    !missingCollections[INTEL_SOURCE_IDS.companyEvents].features.some((feature) => feature.id === 'EVT-TEST-MISSING-LOC'),
+    'missing-coordinate event leaked into the source'
+  );
+  assert.ok(
+    !missingCollections[INTEL_SOURCE_IDS.aisLatest].features.some((feature) => feature.properties.vessel_key === 'synthetic-missing-position'),
+    'missing-position vessel leaked into latest positions'
+  );
+  for (const collection of Object.values(missingCollections)) {
+    for (const feature of collection.features) {
+      const coordinates = feature.geometry.coordinates;
+      const flat = [];
+      const collect = (value) => {
+        if (typeof value === 'number') flat.push(value);
+        else if (Array.isArray(value)) value.forEach(collect);
+      };
+      collect(coordinates);
+      assert.ok(flat.length > 0 && flat.every(Number.isFinite), `fabricated or non-finite coordinates for ${feature.id}`);
+    }
+  }
+  for (const entry of buildIntelImportLayers(missingCoordsBundle)) {
+    for (const feature of entry.features) {
+      assert.ok(
+        feature.id !== 'EVT-TEST-MISSING-LOC' && feature.id !== 'FLT-TEST-MISSING-LOC' && feature.id !== 'OPP-TEST-MISSING-LOC',
+        `missing-coordinate record imported into ${entry.layer.layerId}`
+      );
+    }
+  }
+  console.log('PASS missing-coordinate records are excluded from plotted/imported features');
+
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'oceanhub-intel-test-'));
   const bundlePort = await freePort();
   const previewPort = await freePort();
@@ -326,13 +450,23 @@ async function main() {
       };
     });
     assert.equal(ui.sectionHidden, false, 'intel section must be visible in local internal preview');
-    assert.equal(ui.fleetCount, '2');
+    assert.equal(ui.fleetCount, '3');
     assert.equal(ui.marketCount, '1');
     assert.equal(ui.ittCount, '1');
     assert.match(ui.fleetMeta, /疑似 standby 1 艘（>28 天未更新）/);
     for (const [layerId, exists] of Object.entries(ui.layers)) {
       assert.equal(exists, true, `missing MapLibre layer ${layerId}`);
     }
+
+    await page.evaluate(() => { window.__qaIntelMap = window.__opportunityMap.getMap(); });
+    const localEvents = await readSourceFeatures(page, INTEL_SOURCE_IDS.companyEvents);
+    assert.equal(localEvents.length, 2, 'same-name events with distinct IDs must both be plotted');
+    assert.deepEqual(
+      new Set(localEvents.map((feature) => feature.id)),
+      new Set(['EVT-TEST-20261222-01', 'EVT-TEST-20261222-02'])
+    );
+    assert.ok(localEvents.every((feature) => feature.properties.company === 'TGS' && feature.properties.title === '合成测试公司事件'));
+    assertFiniteCoordinates(localEvents, 'local company events');
 
     const visibility = async (id) => page.evaluate((layerId) => {
       const map = window.__opportunityMap.getMap();
@@ -359,6 +493,11 @@ async function main() {
     });
     assert(ittHidden.some((item) => item.exists && item.visibility === 'none'), 'Layer 3 toggle must hide ITT layers');
     await page.locator('#om-intel-itt-toggle').check();
+    assert.equal(
+      await page.evaluate(() => window.__opportunityMap.getMap() === window.__qaIntelMap),
+      true,
+      'switching layers must not recreate the map instance'
+    );
     assert.deepEqual(errors, [], `browser errors: ${errors.join(' | ')}`);
     console.log('PASS local intel map Layer 1/2/3 counts, standby layer and independent toggles');
 
@@ -422,14 +561,25 @@ async function main() {
     });
     livePage.on('request', (request) => liveRequests.push(request.url()));
     await livePage.addInitScript(() => {
-      window.__qaAuth = { user: { id: '00000000-0000-4000-8000-000000000901', email: 'qa@example.invalid' } };
+      window.__qaAuth = {
+        user: { id: '00000000-0000-4000-8000-000000000901', email: 'qa@example.invalid' },
+        token: 'qa-access-token',
+        sessionError: false
+      };
       window.HaoAccount = {
         getState: () => ({ user: window.__qaAuth.user, loading: false }),
         getClient: async () => ({
           auth: {
-            getSession: async () => ({
-              data: { session: window.__qaAuth.user ? { access_token: 'qa-access-token' } : null }
-            }),
+            getSession: async () => {
+              if (window.__qaAuth.sessionError) {
+                return { data: { session: null }, error: { message: 'session expired' } };
+              }
+              return {
+                data: {
+                  session: window.__qaAuth.user ? { access_token: window.__qaAuth.token } : null
+                }
+              };
+            },
             signOut: async () => ({})
           }
         }),
@@ -438,11 +588,18 @@ async function main() {
         refresh: async () => ({})
       };
     });
+    let failDataRequests = false;
+    const authorizedTokens = new Set(['qa-access-token']);
     await livePage.route('https://liuh886.github.io/**', (route) => route.abort());
     await livePage.route('**/rest/v1/**', async (route) => {
+      if (failDataRequests) {
+        return route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+      }
       const target = new URL(route.request().url());
       const table = target.pathname.split('/').pop() ?? '';
-      const authorized = Boolean(route.request().headers().authorization);
+      const authorization = route.request().headers().authorization ?? '';
+      const token = authorization.replace(/^Bearer\s+/i, '');
+      const authorized = authorizedTokens.has(token);
       if (table === 'om_layers') {
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(authorized ? prodLayerRows : []) });
       }
@@ -474,13 +631,20 @@ async function main() {
     });
     assert.equal(liveUi.sectionHidden, false, 'live intel section should render from authorized layers');
     assert.equal(liveUi.layers, true, 'all intel layers should be installed from production features');
-    assert.equal(liveUi.fleetCount, '2');
+    assert.equal(liveUi.fleetCount, '3');
     assert.equal(liveUi.marketCount, '1');
     assert.match(liveUi.fleetMeta, /疑似 standby 1 艘（>28 天未更新）/);
     assert.equal(liveUi.businessContainerHidden, true, 'reserved intel layers should not appear as generic business layers');
     assert.equal(liveRequests.some((url) => new URL(url).pathname.endsWith('/intel-map-bundle.json')), false, 'live mode must not load bundle URL');
     assert(liveRequests.some((url) => url.includes('/rest/v1/om_layers')), 'live mode should read om_layers');
     assert(liveRequests.some((url) => url.includes('/rest/v1/om_map_features')), 'live mode should read om_map_features');
+    const liveEvents = await readSourceFeatures(livePage, INTEL_SOURCE_IDS.companyEvents);
+    assert.equal(liveEvents.length, 2, 'live same-name events with distinct IDs must both be plotted');
+    assert.deepEqual(
+      new Set(liveEvents.map((feature) => feature.id)),
+      new Set(['EVT-TEST-20261222-01', 'EVT-TEST-20261222-02'])
+    );
+    assertFiniteCoordinates(liveEvents, 'live company events');
     assert.deepEqual(liveErrors, [], `live browser errors: ${liveErrors.join(' | ')}`);
 
     // Logout must clear the intel legend/items, not just hide the layer panel.
@@ -505,8 +669,107 @@ async function main() {
     assert.equal(logoutState.legendItems, 0);
     assert.equal(logoutState.intelLayer, false);
     assert.deepEqual(liveErrors, [], `live browser errors after logout: ${liveErrors.join(' | ')}`);
+    await livePage.waitForFunction(
+      () => (document.getElementById('om-data-badge')?.textContent ?? '').includes('暂无公开商机'),
+      null,
+      { timeout: 15000 }
+    );
+
+    // Switching to a second account without internal access must not retain
+    // the first account's intel layers, legend or counters.
+    await livePage.evaluate(() => {
+      window.__qaAuth.sessionError = false;
+      window.__qaAuth.user = { id: '00000000-0000-4000-8000-000000000901', email: 'qa@example.invalid' };
+      window.__qaAuth.token = 'qa-access-token';
+      window.dispatchEvent(new CustomEvent('hao:account-changed', { detail: window.HaoAccount.getState() }));
+    });
+    await livePage.waitForFunction(() => {
+      const section = document.getElementById('om-intel-layers');
+      return section?.hidden === false && Boolean(window.__opportunityMap.getMap()?.getLayer?.('om-intel-ais-latest-point'));
+    }, null, { timeout: 15000 });
+    await livePage.evaluate(() => {
+      window.__qaAuth.user = { id: '00000000-0000-4000-8000-000000000902', email: 'qa2@example.invalid' };
+      window.__qaAuth.token = 'qa-access-token-b';
+      window.dispatchEvent(new CustomEvent('hao:account-changed', { detail: window.HaoAccount.getState() }));
+    });
+    await livePage.waitForFunction(() => {
+      const section = document.getElementById('om-intel-layers');
+      const legend = document.getElementById('om-intel-legend');
+      const items = document.getElementById('om-intel-legend-items');
+      const map = window.__opportunityMap.getMap();
+      const layerIds = [
+        'om-intel-ais-track-line', 'om-intel-ais-standby-track', 'om-intel-market-point',
+        'om-intel-fleet-activity-point', 'om-intel-company-event-point', 'om-intel-ais-latest-point'
+      ];
+      return section?.hidden === true && legend?.hidden === true && items?.children.length === 0 &&
+        layerIds.every((id) => !map?.getLayer?.(id)) &&
+        (document.getElementById('om-data-badge')?.textContent ?? '').includes('暂无可见商机');
+    }, null, { timeout: 15000 });
+    await livePage.waitForTimeout(300);
+    const secondAccountState = await livePage.evaluate(() => ({
+      sectionHidden: document.getElementById('om-intel-layers').hidden,
+      legendHidden: document.getElementById('om-intel-legend').hidden,
+      legendItems: document.getElementById('om-intel-legend-items').children.length,
+      intelLayers: [
+        'om-intel-ais-track-line', 'om-intel-ais-standby-track', 'om-intel-market-point',
+        'om-intel-fleet-activity-point', 'om-intel-company-event-point', 'om-intel-ais-latest-point'
+      ].filter((id) => Boolean(window.__opportunityMap.getMap()?.getLayer?.(id)))
+    }));
+    assert.equal(secondAccountState.sectionHidden, true, 'second account must not see intel panel');
+    assert.equal(secondAccountState.legendHidden, true, 'second account must not see intel legend');
+    assert.equal(secondAccountState.legendItems, 0);
+    assert.deepEqual(secondAccountState.intelLayers, [], 'second account must not retain intel layers');
+    assert.deepEqual(liveErrors, [], `live browser errors after account switch: ${liveErrors.join(' | ')}`);
+
+    // Re-authorize the first account, then expire/fail its session while intel
+    // is visible: stale intel/legend/layers must be cleared immediately.
+    await livePage.evaluate(() => {
+      window.__qaAuth.user = { id: '00000000-0000-4000-8000-000000000901', email: 'qa@example.invalid' };
+      window.__qaAuth.token = 'qa-access-token';
+      window.dispatchEvent(new CustomEvent('hao:account-changed', { detail: window.HaoAccount.getState() }));
+    });
+    await livePage.waitForFunction(() => {
+      const section = document.getElementById('om-intel-layers');
+      return section?.hidden === false && Boolean(window.__opportunityMap.getMap()?.getLayer?.('om-intel-ais-latest-point'));
+    }, null, { timeout: 15000 });
+    failDataRequests = true;
+    await livePage.evaluate(() => {
+      window.__qaAuth.sessionError = true;
+      window.dispatchEvent(new CustomEvent('hao:account-changed', { detail: window.HaoAccount.getState() }));
+    });
+    await livePage.waitForFunction(() => {
+      const section = document.getElementById('om-intel-layers');
+      const legend = document.getElementById('om-intel-legend');
+      const items = document.getElementById('om-intel-legend-items');
+      const map = window.__opportunityMap.getMap();
+      const layerIds = [
+        'om-intel-ais-track-line', 'om-intel-ais-standby-track', 'om-intel-market-point',
+        'om-intel-fleet-activity-point', 'om-intel-company-event-point', 'om-intel-ais-latest-point'
+      ];
+      return section?.hidden === true && legend?.hidden === true && items?.children.length === 0 &&
+        layerIds.every((id) => !map?.getLayer?.(id)) &&
+        (document.getElementById('om-data-badge')?.textContent ?? '').includes('读取失败');
+    }, null, { timeout: 15000 });
+    await livePage.waitForTimeout(400);
+    const expiredState = await livePage.evaluate(() => ({
+      sectionHidden: document.getElementById('om-intel-layers').hidden,
+      legendHidden: document.getElementById('om-intel-legend').hidden,
+      legendItems: document.getElementById('om-intel-legend-items').children.length,
+      badge: document.getElementById('om-data-badge').textContent,
+      intelLayers: [
+        'om-intel-ais-track-line', 'om-intel-ais-standby-track', 'om-intel-market-point',
+        'om-intel-fleet-activity-point', 'om-intel-company-event-point', 'om-intel-ais-latest-point'
+      ].filter((id) => Boolean(window.__opportunityMap.getMap()?.getLayer?.(id)))
+    }));
+    assert.equal(expiredState.sectionHidden, true, 'expired session must clear intel panel');
+    assert.equal(expiredState.legendHidden, true, 'expired session must clear intel legend');
+    assert.equal(expiredState.legendItems, 0);
+    assert.equal(expiredState.intelLayers.length, 0, 'expired session must remove intel layers');
+    assert.match(expiredState.badge, /读取失败/);
+    assert.deepEqual(liveErrors, [], `live browser errors after expired session: ${liveErrors.join(' | ')}`);
     await liveContext.close();
     console.log('PASS live Supabase channel reconstructs intel layers from authorized oc-intel features');
+    console.log('PASS account switch and expired session clear intel state without stale layers or legend');
     console.log('PASS intel map browser regression');
   } finally {
     try { await browser?.close(); } catch {}

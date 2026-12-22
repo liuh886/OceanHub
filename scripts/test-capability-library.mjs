@@ -39,7 +39,7 @@ try {
   await das.waitFor();
   assert(Number(await das.getAttribute('data-jip-count')) > 0, 'Distributed fiber sensing is not linked to its proposed JIP.');
 
-  const navHref = await page.getByRole('link', { name: 'Solutions / Capabilities' }).first().getAttribute('href');
+  const navHref = await page.getByRole('link', { name: 'Solutions and Capabilities' }).first().getAttribute('href');
   assert(navHref?.endsWith('/capabilities/'), `Primary capability navigation does not target the registry: ${navHref}`);
 
   await page.goto(jipsUrl, { waitUntil: 'networkidle' });

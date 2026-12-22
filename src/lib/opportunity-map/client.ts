@@ -15,7 +15,7 @@ import type { GeoJSONSource, MapGeoJSONFeature } from 'maplibre-gl';
 // this explicit URL, pre-bundled dependencies resolve the worker next to the
 // optimized dep file and fail to load it.
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { createAtlasMap, type AtlasMapComponent } from './atlas-map-component.js';
+import type { AtlasMapComponent } from './atlas-map-component.js';
 import { seedDataset } from '../../data/opportunity-map/seed';
 import {
   aggregateCountries,
@@ -29,13 +29,21 @@ import type { OpportunityMapRepository } from './repository';
 import { createStaticRepository } from './staticRepository';
 import { createSupabaseRepository } from './supabaseRepository';
 import { opportunityMapSupabase } from './supabaseConfig';
-import { getOceanHubAccessToken, getOceanHubAccountState, subscribeOceanHubAccount, openOceanHubAccount } from '../account';
+import { getOceanHubAccountState, openOceanHubAccount } from '../account';
 import { callOceanHubData } from './dataApi';
 import {
   createBusinessLayerRepository, businessFeatureCollection, businessMapLayers,
   businessLayerIds, businessSourceId, type BusinessLayer, type BusinessFeature
 } from './businessLayers';
-import { DEFAULT_VIEW, readViewState, writeViewState } from './urlState';
+import { DEFAULT_VIEW } from './urlState';
+import { MapRuntime, fittedWorldZoom, isMobileViewport } from './runtime/mapRuntime';
+import { SessionLifecycle } from './runtime/session';
+import {
+  WorkspaceState,
+  cloneFilters,
+  safeReadViewState,
+  toggleIn
+} from './runtime/workspaceState';
 import {
   CATEGORY_LABELS_ZH,
   CATEGORY_ORDER,
@@ -76,13 +84,7 @@ import {
 } from './intelLayers';
 import { ui } from './i18n';
 import { createFamilyIconImages } from './icons';
-import {
-  getBasemapStyle,
-  getFallbackStyle,
-  MAP_ATTRIBUTION,
-  resolveTheme,
-  type MapTheme
-} from './mapStyle';
+import { resolveTheme, type MapTheme } from './mapStyle';
 import {
   applyCountryAggregates,
   buildBaseCountryFeatures,
@@ -116,8 +118,6 @@ import type {
   CountryDossier,
   CountryProfile,
   DisplayStatus,
-  FilterState,
-  LayerState,
   LocationConfidence,
   MapDataset,
   MapIndexRecord,
@@ -148,19 +148,17 @@ declare global {
 const SIZE_TIERS: SizeTier[] = ['S', 'M', 'L', 'XL'];
 const CONFIDENCE_VALUES: LocationConfidence[] = ['exact', 'approx', 'country'];
 const DEGRADED_STATUS = '底图不可用 · 数据可用';
-const DEFAULT_LAYERS: LayerState = {
-  countryFill: 'stage',
-  opportunities: true,
-  countryBubbles: true
-};
 
 type DataMode = 'static' | 'supabase' | 'local';
 let dataMode: DataMode = 'static';
 let liveMode = false;
 let previewMode = false;
-let reporting = false;
 let restoreReport: (() => void) | null = null;
 let asOf = new Date();
+
+const mapRuntime = new MapRuntime();
+const workspace = new WorkspaceState(mapRuntime);
+const session = new SessionLifecycle();
 
 function dataModeLabel(): string {
   if (dataMode === 'supabase') return ui.dataModeSupabase;
@@ -214,8 +212,6 @@ let stats: MapStats = {
   knownValueUsd: 0,
   closingSoonCount: 0
 };
-let filters: FilterState = cloneFilters(defaultFilters);
-let layers: LayerState = { ...DEFAULT_LAYERS };
 let countryFeatures: CountryFeature[] = [];
 let countryAggregates = new Map<string, CountryAggregate>();
 let countryByCode = new Map<string, CountryProfile>();
@@ -226,38 +222,20 @@ let bdPanel: BdPanelController | null = null;
 let intelBundle: IntelMapBundle | null = null;
 let intelVisibility = { fleet: true, market: true };
 
-let map: AtlasMapComponent | null = null;
-let currentTheme: MapTheme = 'dark';
-let selectedCountry: string | null = null;
-let selectedOpportunity: string | null = null;
 let hoveredCountryId: string | number | null = null;
 
-let initializing = true;
-let restoring = false;
-let styleReady = false;
 let controlsBound = false;
-let historyBound = false;
-let urlTimer: number | undefined;
 let searchTimer: number | undefined;
-let pendingPush = false;
 const LIST_PAGE_SIZE = 120;
 let listLimit = LIST_PAGE_SIZE;
 
 let countryReturnFocus: HTMLElement | null = null;
 let opportunityReturnFocus: HTMLElement | null = null;
 
-// Async panel reads can resolve out of order. Each request takes a token and
-// only the newest one is allowed to render.
-let countryRequestToken = 0;
-let opportunityRequestToken = 0;
-let activeAccessToken: string | null = null;
-let activeUserId: string | null = null;
-let liveGeneration = 0;
-let overlayGeneration = 0;
 let businessCatalog: BusinessLayer[] = [];
 const businessFeatures = new Map<string, BusinessFeature[]>();
 const businessEnabled = new Map<string, boolean>();
-let accountSubscribed = false;
+let sessionCleanupRegistered = false;
 
 const LIVE_LOADING = '正在读取实时数据…';
 const LIVE_READ_FAILED = '读取失败';
@@ -293,63 +271,6 @@ function safeUrl(value: string | null | undefined): string | null {
     return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
   } catch {
     return null;
-  }
-}
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function isMobileViewport(): boolean {
-  return window.matchMedia('(max-width: 768px)').matches;
-}
-
-function toggleIn<T>(list: T[], value: T): T[] {
-  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-}
-
-function cloneFilters(source: FilterState): FilterState {
-  return {
-    ...source,
-    categories: [...source.categories],
-    lifecycles: [...source.lifecycles],
-    sizes: [...source.sizes],
-    confidence: [...source.confidence],
-    countries: [...source.countries],
-    query: source.query
-  };
-}
-
-function normalizeFilters(input?: Partial<FilterState> | null): FilterState {
-  if (!input) return cloneFilters(defaultFilters);
-  return {
-    ...input,
-    categories: Array.isArray(input.categories) ? [...input.categories] : [...defaultFilters.categories],
-    lifecycles: Array.isArray(input.lifecycles) ? [...input.lifecycles] : [...defaultFilters.lifecycles],
-    sizes: Array.isArray(input.sizes) ? [...input.sizes] : [...defaultFilters.sizes],
-    confidence: Array.isArray(input.confidence) ? [...input.confidence] : [...defaultFilters.confidence],
-    countries: Array.isArray(input.countries) ? [...input.countries] : [...defaultFilters.countries],
-    query: typeof input.query === 'string' ? input.query : defaultFilters.query
-  };
-}
-
-function normalizeLayers(input?: Partial<LayerState> | null): LayerState {
-  if (!input) return { ...DEFAULT_LAYERS };
-  const countryFill: LayerState['countryFill'] =
-    input.countryFill === 'density' || input.countryFill === 'off' ? input.countryFill : 'stage';
-  return {
-    countryFill,
-    opportunities: input.opportunities !== false,
-    countryBubbles: input.countryBubbles !== false
-  };
-}
-
-function safeReadViewState(): Partial<MapViewState> {
-  try {
-    return readViewState(window.location.search);
-  } catch (error) {
-    console.warn('[opportunity-map] could not parse view state', error);
-    return {};
   }
 }
 
@@ -391,94 +312,7 @@ function setMapStatus(message: string): void {
 }
 
 function setCursor(value: string): void {
-  if (map) map.getCanvas().style.cursor = value;
-}
-
-// ---------------------------------------------------------------------------
-// URL state
-// ---------------------------------------------------------------------------
-
-function currentViewState(): MapViewState {
-  const center: [number, number] = map
-    ? [map.getCenter().lng, map.getCenter().lat]
-    : [DEFAULT_VIEW.center[0], DEFAULT_VIEW.center[1]];
-  return {
-    center,
-    zoom: map ? map.getZoom() : DEFAULT_VIEW.zoom,
-    selectedCountry,
-    selectedOpportunity,
-    filters: cloneFilters(filters),
-    layers: { ...layers }
-  };
-}
-
-function writeUrlNow(push = false): void {
-  if (reporting) return;
-  if (restoring || initializing) return;
-  try {
-    const params = new URLSearchParams(writeViewState(currentViewState()));
-    // Preserve explicit data-mode deep links as filters and camera change.
-    const current = new URLSearchParams(window.location.search);
-    const mode = current.get('data');
-    if (mode === 'static' || mode === 'supabase' || mode === 'local') {
-      params.set('data', mode);
-      if (mode === 'local') {
-        const bundle = current.get('bundle');
-        if (bundle) params.set('bundle', bundle);
-      }
-    }
-    const query = params.toString();
-    const search = query ? `?${query}` : '';
-    const url = `${window.location.pathname}${search}${window.location.hash}`;
-    if (push) {
-      history.pushState(null, '', url);
-    } else {
-      history.replaceState(null, '', url);
-    }
-  } catch (error) {
-    console.warn('[opportunity-map] could not update the URL', error);
-  }
-}
-
-function scheduleUrlWrite(push = false): void {
-  if (reporting) return;
-  if (restoring || initializing) return;
-  if (push) pendingPush = true;
-  window.clearTimeout(urlTimer);
-  urlTimer = window.setTimeout(() => {
-    const shouldPush = pendingPush;
-    pendingPush = false;
-    writeUrlNow(shouldPush);
-  }, 180);
-}
-
-function bindHistory(): void {
-  if (historyBound) return;
-  historyBound = true;
-  window.addEventListener('popstate', () => {
-    void (async () => {
-      const view = safeReadViewState();
-      restoring = true;
-      exitReport();
-      try {
-        filters = normalizeFilters(view.filters);
-        layers = normalizeLayers(view.layers);
-        if (map) {
-          const center: [number, number] = view.center ?? [map.getCenter().lng, map.getCenter().lat];
-          map.jumpTo({ center, zoom: view.zoom ?? map.getZoom() });
-        }
-        applyFilters(false);
-        // Await sequentially so the country open cannot close a freshly
-        // selected opportunity when both are restored.
-        if (view.selectedCountry) await openCountry(view.selectedCountry, { silent: true });
-        else closeCountry({ silent: true, restoreFocus: false });
-        if (view.selectedOpportunity) await openOpportunity(view.selectedOpportunity, { silent: true });
-        else closeOpportunity({ silent: true, restoreFocus: false });
-      } finally {
-        restoring = false;
-      }
-    })();
-  });
+  mapRuntime.setCursor(value);
 }
 
 // ---------------------------------------------------------------------------
@@ -516,13 +350,14 @@ async function loadIntelBundleForMode(): Promise<void> {
     if (!bundle) return;
     intelBundle = bundle;
     updateIntelUi();
-    if (styleReady) installIntelLayers();
+    if (mapRuntime.styleReady) installIntelLayers();
   } catch (error) {
     console.warn('[opportunity-map] intel bundle unavailable', error);
   }
 }
 
 function clearIntelLayers(): void {
+  const map = mapRuntime.instance;
   if (map) {
     for (const layerId of INTEL_LAYER_ID_LIST) {
       if (map.getLayer(layerId)) map.removeLayer(layerId);
@@ -563,7 +398,7 @@ function updateIntelUi(): void {
   const ittToggle = document.getElementById('om-intel-itt-toggle') as HTMLInputElement | null;
   if (fleetToggle) fleetToggle.checked = intelVisibility.fleet;
   if (marketToggle) marketToggle.checked = intelVisibility.market;
-  if (ittToggle) ittToggle.checked = layers.opportunities;
+  if (ittToggle) ittToggle.checked = workspace.layers.opportunities;
   populateIntelLegend();
 }
 
@@ -602,6 +437,7 @@ function populateIntelLegend(): void {
 }
 
 function applyIntelVisibility(): void {
+  const map = mapRuntime.instance;
   if (!map) return;
   for (const layerId of INTEL_LAYER_ID_LIST) {
     if (!map.getLayer(layerId)) continue;
@@ -617,7 +453,8 @@ function applyIntelVisibility(): void {
 }
 
 function installIntelLayers(): void {
-  if (!map || !styleReady || !intelBundle) return;
+  const map = mapRuntime.instance;
+  if (!map || !mapRuntime.styleReady || !intelBundle) return;
   const collections = buildIntelFeatureCollections(intelBundle);
   for (const [sourceId, data] of Object.entries(collections)) {
     const source = map.getSource(sourceId) as { setData?: (value: unknown) => void } | undefined;
@@ -793,10 +630,10 @@ function openIntelDetail(feature: MapGeoJSONFeature): void {
   const panel = el<HTMLElement>('om-opportunity-panel');
   const titleNode = el<HTMLElement>('om-opportunity-title');
   const body = el<HTMLElement>('om-opportunity-body');
-  if (selectedCountry) closeCountry({ silent: true, restoreFocus: false });
-  opportunityRequestToken += 1;
-  countryRequestToken += 1;
-  selectedOpportunity = null;
+  if (workspace.selectedCountry) closeCountry({ silent: true, restoreFocus: false });
+  session.opportunityRequests.invalidate();
+  session.countryRequests.invalidate();
+  workspace.selectedOpportunity = null;
   titleNode.textContent = title;
   body.innerHTML = markup;
   panel.inert = false;
@@ -812,8 +649,8 @@ function openIntelDetail(feature: MapGeoJSONFeature): void {
 function applyFilters(writeUrl = true): void {
   if (!dataset) return;
   asOf = new Date();
-  filtered = filterRecords(allRecords, filters, asOf, searchLookup);
-  el<HTMLButtonElement>('om-report-open').disabled = previewMode || filtered.length === 0 || !map;
+  filtered = filterRecords(allRecords, workspace.filters, asOf, searchLookup);
+  el<HTMLButtonElement>('om-report-open').disabled = previewMode || filtered.length === 0 || !mapRuntime.instance;
   stats = computeStats(filtered);
   countryAggregates = aggregateCountries(dataset, filtered);
   listLimit = LIST_PAGE_SIZE;
@@ -828,8 +665,9 @@ function applyFilters(writeUrl = true): void {
   syncFilterControls();
   updateIntelUi();
 
+  const map = mapRuntime.instance;
   if (map) updateMapData(map, countryAggregates);
-  if (writeUrl) scheduleUrlWrite(true);
+  if (writeUrl) workspace.scheduleUrlWrite(true);
 }
 
 function renderStats(): void {
@@ -955,7 +793,7 @@ function renderCountryList(): void {
       const profile = countryByCode.get(aggregate.countryCode);
       const stageLabel = MARKET_STAGE_LABELS_ZH[aggregate.marketStage as MarketStage] ?? '';
       const stageColor = MARKET_STAGE_COLORS[aggregate.marketStage as MarketStage] ?? MARKET_STAGE_COLORS.none;
-      const selected = selectedCountry === aggregate.countryCode ? ' data-selected="true"' : '';
+      const selected = workspace.selectedCountry === aggregate.countryCode ? ' data-selected="true"' : '';
       return `<button type="button" data-country-code="${escapeHtml(aggregate.countryCode)}"${selected} class="om-card">
         <span class="om-card-top">
           <span class="om-card-title">${escapeHtml(profile?.nameZh ?? aggregate.countryCode)}</span>
@@ -976,46 +814,46 @@ function syncFilterControls(): void {
     .querySelectorAll<HTMLButtonElement>('#om-filter-categories button[data-value]')
     .forEach((button) => {
       const value = button.dataset.value as BusinessCategory | undefined;
-      setPressed(button, Boolean(value && filters.categories.includes(value)));
+      setPressed(button, Boolean(value && workspace.filters.categories.includes(value)));
     });
   document
     .querySelectorAll<HTMLButtonElement>('#om-filter-lifecycles button[data-value]')
     .forEach((button) => {
       const value = button.dataset.value as DisplayStatus | undefined;
-      setPressed(button, Boolean(value && filters.lifecycles.includes(value)));
+      setPressed(button, Boolean(value && workspace.filters.lifecycles.includes(value)));
     });
   document
     .querySelectorAll<HTMLButtonElement>('#om-filter-sizes button[data-value]')
     .forEach((button) => {
       const value = button.dataset.value as SizeTier | undefined;
-      setPressed(button, Boolean(value && filters.sizes.includes(value)));
+      setPressed(button, Boolean(value && workspace.filters.sizes.includes(value)));
     });
   document
     .querySelectorAll<HTMLButtonElement>('#om-filter-confidence button[data-value]')
     .forEach((button) => {
       const value = button.dataset.value as LocationConfidence | undefined;
-      setPressed(button, Boolean(value && filters.confidence.includes(value)));
+      setPressed(button, Boolean(value && workspace.filters.confidence.includes(value)));
     });
 
-  el<HTMLSelectElement>('om-filter-region').value = filters.region ?? '';
-  el<HTMLSelectElement>('om-filter-pipeline').value = filters.pipeline ?? 'all';
-  el<HTMLSelectElement>('om-filter-kind').value = filters.recordType ?? '';
-  el<HTMLSelectElement>('om-filter-due').value = filters.deadline ?? '';
+  el<HTMLSelectElement>('om-filter-region').value = workspace.filters.region ?? '';
+  el<HTMLSelectElement>('om-filter-pipeline').value = workspace.filters.pipeline ?? 'all';
+  el<HTMLSelectElement>('om-filter-kind').value = workspace.filters.recordType ?? '';
+  el<HTMLSelectElement>('om-filter-due').value = workspace.filters.deadline ?? '';
   const countrySelect = el<HTMLSelectElement>('om-filter-country');
-  const countryValue = filters.countries[0] ?? '';
+  const countryValue = workspace.filters.countries[0] ?? '';
   if (countrySelect.value !== countryValue) countrySelect.value = countryValue;
 
   const search = el<HTMLInputElement>('om-search');
-  if (document.activeElement !== search && search.value !== filters.query) search.value = filters.query;
+  if (document.activeElement !== search && search.value !== workspace.filters.query) search.value = workspace.filters.query;
 
   const clear = el<HTMLButtonElement>('om-clear-filters');
-  clear.disabled = countActiveFilters(filters) === 0;
+  clear.disabled = countActiveFilters(workspace.filters) === 0;
 
-  el<HTMLSelectElement>('om-layer-fill').value = layers.countryFill;
-  el<HTMLInputElement>('om-layer-opportunities').checked = layers.opportunities;
-  el<HTMLInputElement>('om-layer-bubbles').checked = layers.countryBubbles;
+  el<HTMLSelectElement>('om-layer-fill').value = workspace.layers.countryFill;
+  el<HTMLInputElement>('om-layer-opportunities').checked = workspace.layers.opportunities;
+  el<HTMLInputElement>('om-layer-bubbles').checked = workspace.layers.countryBubbles;
   const intelItt = document.getElementById('om-intel-itt-toggle') as HTMLInputElement | null;
-  if (intelItt) intelItt.checked = layers.opportunities;
+  if (intelItt) intelItt.checked = workspace.layers.opportunities;
   const intelFleet = document.getElementById('om-intel-fleet-toggle') as HTMLInputElement | null;
   if (intelFleet) intelFleet.checked = intelVisibility.fleet;
   const intelMarket = document.getElementById('om-intel-market-toggle') as HTMLInputElement | null;
@@ -1277,7 +1115,7 @@ function showPanelMessage(panelId: string, titleId: string, bodyId: string, labe
  * consistent with the active filters).
  */
 function refreshCountryDossier(): void {
-  const countryCode = selectedCountry;
+  const countryCode = workspace.selectedCountry;
   if (!countryCode || !dataset || !repository) return;
   const panel = document.getElementById('om-country-panel');
   if (!panel || panel.dataset.open !== 'true') return;
@@ -1288,11 +1126,11 @@ function refreshCountryDossier(): void {
     return;
   }
 
-  const token = ++countryRequestToken;
+  const token = session.countryRequests.next();
   void repository
     .getCountryDossier(countryCode, filtered)
     .then((dossier) => {
-      if (token !== countryRequestToken || selectedCountry !== countryCode) return;
+      if (!session.countryRequests.isCurrent(token) || workspace.selectedCountry !== countryCode) return;
       if (dossier) updateCountryPanel(dossier);
     })
     .catch(() => {
@@ -1302,7 +1140,7 @@ function refreshCountryDossier(): void {
 
 async function openCountry(countryCode: string, options: { silent?: boolean } = {}): Promise<void> {
   if (!dataset || !repository) return;
-  const token = ++countryRequestToken;
+  const token = session.countryRequests.next();
   const recordsAtRequest = filtered;
   const panel = el<HTMLElement>('om-country-panel');
   const wasOpen = panel.dataset.open === 'true';
@@ -1319,12 +1157,12 @@ async function openCountry(countryCode: string, options: { silent?: boolean } = 
     try {
       dossier = await repository.getCountryDossier(countryCode, recordsAtRequest);
     } catch (error) {
-      if (token !== countryRequestToken) return;
+      if (!session.countryRequests.isCurrent(token)) return;
       console.warn('[opportunity-map] country dossier unavailable', error);
       showPanelMessage('om-country-panel', 'om-country-title', 'om-country-body', ui.countryPanelLabel, LIVE_READ_FAILED);
       return;
     }
-    if (token !== countryRequestToken) return;
+    if (!session.countryRequests.isCurrent(token)) return;
   } else {
     dossier = getCountryDossier(dataset, countryCode, filtered);
   }
@@ -1335,8 +1173,8 @@ async function openCountry(countryCode: string, options: { silent?: boolean } = 
     return;
   }
 
-  selectedCountry = countryCode;
-  if (selectedOpportunity) closeOpportunity({ silent: true, restoreFocus: false });
+  workspace.selectedCountry = countryCode;
+  if (workspace.selectedOpportunity) closeOpportunity({ silent: true, restoreFocus: false });
   hideTooltip();
 
   const title = el<HTMLElement>('om-country-title');
@@ -1357,7 +1195,7 @@ async function openCountry(countryCode: string, options: { silent?: boolean } = 
     if (isMobileViewport()) setRail(false);
     title.focus({ preventScroll: true });
     flyToCountry(countryCode);
-    scheduleUrlWrite(true);
+    workspace.scheduleUrlWrite(true);
   }
 
   // A filter change while the first dossier was in flight would otherwise
@@ -1367,10 +1205,10 @@ async function openCountry(countryCode: string, options: { silent?: boolean } = 
 
 function closeCountry(options: { silent?: boolean; restoreFocus?: boolean } = {}): void {
   // Invalidate any in-flight dossier so it cannot reopen the panel.
-  countryRequestToken += 1;
+  session.countryRequests.invalidate();
   const panel = el<HTMLElement>('om-country-panel');
   const wasOpen = panel.dataset.open === 'true';
-  selectedCountry = null;
+  workspace.selectedCountry = null;
   panel.dataset.open = 'false';
   applySelectionFilters();
   renderCountryList();
@@ -1379,7 +1217,7 @@ function closeCountry(options: { silent?: boolean; restoreFocus?: boolean } = {}
   }
   panel.setAttribute('aria-hidden', 'true');
   panel.inert = true;
-  if (!options.silent) scheduleUrlWrite(true);
+  if (!options.silent) workspace.scheduleUrlWrite(true);
   countryReturnFocus = null;
 }
 
@@ -1390,21 +1228,21 @@ function completeOpportunityOpen(detail: OpportunityDetail, options: { silent?: 
     if (isMobileViewport()) setRail(false);
     el<HTMLElement>('om-opportunity-title').focus({ preventScroll: true });
     flyToOpportunity(detail);
-    scheduleUrlWrite(true);
+    workspace.scheduleUrlWrite(true);
   }
 }
 
 async function openOpportunity(publicRef: string, options: { silent?: boolean } = {}): Promise<void> {
   if (!dataset || !repository) return;
   bdPanel?.setOpen(false);
-  const token = ++opportunityRequestToken;
+  const token = session.opportunityRequests.next();
 
   if (!liveMode) {
     const detail = getOpportunityDetail(dataset, publicRef);
     if (!detail) return;
     if (!previewMode && detail.reviewStatus !== 'auto' && detail.reviewStatus !== 'reviewed') return;
 
-    selectedOpportunity = publicRef;
+    workspace.selectedOpportunity = publicRef;
     hideTooltip();
 
     const panel = el<HTMLElement>('om-opportunity-panel');
@@ -1427,7 +1265,7 @@ async function openOpportunity(publicRef: string, options: { silent?: boolean } 
 
   // Live mode: the lightweight index has no detail. Show a loading state,
   // then replace it when the on-demand row arrives.
-  selectedOpportunity = publicRef;
+  workspace.selectedOpportunity = publicRef;
   hideTooltip();
   applySelectionFilters();
 
@@ -1453,12 +1291,12 @@ async function openOpportunity(publicRef: string, options: { silent?: boolean } 
   try {
     detail = await repository.getOpportunity(publicRef);
   } catch (error) {
-    if (token !== opportunityRequestToken) return;
+    if (!session.opportunityRequests.isCurrent(token)) return;
     console.warn('[opportunity-map] opportunity detail unavailable', error);
     showPanelMessage('om-opportunity-panel', 'om-opportunity-title', 'om-opportunity-body', ui.opportunityPanelLabel, LIVE_READ_FAILED);
     return;
   }
-  if (token !== opportunityRequestToken) return;
+  if (!session.opportunityRequests.isCurrent(token)) return;
   if (!detail) {
     showPanelMessage('om-opportunity-panel', 'om-opportunity-title', 'om-opportunity-body', ui.opportunityPanelLabel, OPPORTUNITY_NOT_FOUND);
     return;
@@ -1474,9 +1312,10 @@ async function openOpportunity(publicRef: string, options: { silent?: boolean } 
 }
 
 async function renderOpportunityDocuments(detail: OpportunityDetail, requestToken: number): Promise<void> {
-  if (!activeAccessToken) return;
-  const generation = liveGeneration;
-  const current = () => generation === liveGeneration && requestToken === opportunityRequestToken;
+  if (!session.activeAccessToken) return;
+  const generation = session.liveGeneration;
+  const current = () =>
+    session.isLiveCurrent(generation) && session.opportunityRequests.isCurrent(requestToken);
   try {
     const result = await callOceanHubData<{ documents: Array<Record<string, unknown>> }>('list_documents', { opportunityId: detail.opportunityId });
     if (!current() || !result.documents?.length) return;
@@ -1507,10 +1346,10 @@ async function renderOpportunityDocuments(detail: OpportunityDetail, requestToke
 
 function closeOpportunity(options: { silent?: boolean; restoreFocus?: boolean } = {}): void {
   // Invalidate any in-flight detail so it cannot reopen the panel.
-  opportunityRequestToken += 1;
+  session.opportunityRequests.invalidate();
   const panel = el<HTMLElement>('om-opportunity-panel');
   const wasOpen = panel.dataset.open === 'true';
-  selectedOpportunity = null;
+  workspace.selectedOpportunity = null;
   panel.dataset.open = 'false';
   applySelectionFilters();
   if (!options.silent && wasOpen && options.restoreFocus !== false && opportunityReturnFocus?.isConnected) {
@@ -1518,35 +1357,28 @@ function closeOpportunity(options: { silent?: boolean; restoreFocus?: boolean } 
   }
   panel.setAttribute('aria-hidden', 'true');
   panel.inert = true;
-  if (!options.silent) scheduleUrlWrite(true);
+  if (!options.silent) workspace.scheduleUrlWrite(true);
   opportunityReturnFocus = null;
 }
 
 function closeAllPanels(): void {
-  const hadCountry = selectedCountry != null;
-  const hadOpportunity = selectedOpportunity != null;
+  const hadCountry = workspace.selectedCountry != null;
+  const hadOpportunity = workspace.selectedOpportunity != null;
   if (hadOpportunity) closeOpportunity({ silent: true, restoreFocus: false });
   if (hadCountry) closeCountry({ silent: true, restoreFocus: false });
-  if (hadCountry || hadOpportunity) scheduleUrlWrite(true);
-}
-
-function moveCamera(center: [number, number], zoom: number, animate = true): void {
-  if (!map) return;
-  if (animate && !prefersReducedMotion()) {
-    map.flyTo({ center, zoom, duration: 850 });
-  } else {
-    map.jumpTo({ center, zoom });
-  }
+  if (hadCountry || hadOpportunity) workspace.scheduleUrlWrite(true);
 }
 
 function flyToCountry(countryCode: string): void {
   const profile = countryByCode.get(countryCode);
+  const map = mapRuntime.instance;
   if (!profile || !map) return;
   const zoom = Math.max(map.getZoom(), 3.2);
-  moveCamera([profile.centroidLon, profile.centroidLat], zoom);
+  mapRuntime.moveCamera([profile.centroidLon, profile.centroidLat], zoom);
 }
 
 function flyToOpportunity(detail: OpportunityDetail): void {
+  const map = mapRuntime.instance;
   if (!map) return;
   const profile = countryByCode.get(detail.countryCode);
   const center: [number, number] | null =
@@ -1556,7 +1388,7 @@ function flyToOpportunity(detail: OpportunityDetail): void {
         ? [profile.centroidLon, profile.centroidLat]
         : null;
   if (!center) return;
-  moveCamera(center, Math.max(map.getZoom(), 5));
+  mapRuntime.moveCamera(center, Math.max(map.getZoom(), 5));
 }
 
 // ---------------------------------------------------------------------------
@@ -1604,46 +1436,48 @@ function updateMapData(instance: AtlasMapComponent, aggregates: Map<string, Coun
 }
 
 function setLayerVisible(layerId: string, visible: boolean): void {
+  const map = mapRuntime.instance;
   if (!map || !map.getLayer(layerId)) return;
   map.setLayoutProperty(layerId, 'visibility', visible ? 'visible' : 'none');
 }
 
 function applyLayerVisibility(): void {
+  const map = mapRuntime.instance;
   if (map?.getLayer(COUNTRY_HIT_LAYER)) {
-    const light = currentTheme === 'light';
-    map.setPaintProperty(COUNTRY_HIT_LAYER, 'fill-color', reporting
+    const light = mapRuntime.theme === 'light';
+    map.setPaintProperty(COUNTRY_HIT_LAYER, 'fill-color', workspace.reporting
       ? (light ? '#cadbea' : '#1d3650') : (light ? '#0f172a' : '#f8fafc'));
-    map.setPaintProperty(COUNTRY_HIT_LAYER, 'fill-opacity', reporting ? 0.88 : 0.01);
+    map.setPaintProperty(COUNTRY_HIT_LAYER, 'fill-opacity', workspace.reporting ? 0.88 : 0.01);
   }
-  setLayerVisible(COUNTRY_FILL_STAGE_LAYER, !reporting && layers.countryFill === 'stage');
-  setLayerVisible(COUNTRY_FILL_DENSITY_LAYER, reporting || layers.countryFill === 'density');
-  setLayerVisible(COUNTRY_SELECTED_LAYER, !reporting);
-  for (const layerId of OPPORTUNITY_LAYER_IDS) setLayerVisible(layerId, !reporting && layers.opportunities);
-  for (const layerId of BUBBLE_LAYER_IDS) setLayerVisible(layerId, !reporting && layers.countryBubbles);
+  setLayerVisible(COUNTRY_FILL_STAGE_LAYER, !workspace.reporting && workspace.layers.countryFill === 'stage');
+  setLayerVisible(COUNTRY_FILL_DENSITY_LAYER, workspace.reporting || workspace.layers.countryFill === 'density');
+  setLayerVisible(COUNTRY_SELECTED_LAYER, !workspace.reporting);
+  for (const layerId of OPPORTUNITY_LAYER_IDS) setLayerVisible(layerId, !workspace.reporting && workspace.layers.opportunities);
+  for (const layerId of BUBBLE_LAYER_IDS) setLayerVisible(layerId, !workspace.reporting && workspace.layers.countryBubbles);
   syncLegendMode();
   applyIntelVisibility();
 }
 
 function syncLegendMode(): void {
   document.querySelectorAll<HTMLElement>('[data-om-legend]').forEach((node) => {
-    node.hidden = node.dataset.omLegend !== layers.countryFill;
+    node.hidden = node.dataset.omLegend !== workspace.layers.countryFill;
   });
 }
 
 function applySelectionFilters(): void {
+  const map = mapRuntime.instance;
   if (!map) return;
   if (map.getLayer(COUNTRY_SELECTED_LAYER)) {
-    map.setFilter(COUNTRY_SELECTED_LAYER, selectedCountryFilter(selectedCountry));
+    map.setFilter(COUNTRY_SELECTED_LAYER, selectedCountryFilter(workspace.selectedCountry));
   }
   if (map.getLayer(OPPORTUNITY_SELECTED_LAYER)) {
-    map.setFilter(OPPORTUNITY_SELECTED_LAYER, selectedOpportunityFilter(selectedOpportunity));
+    map.setFilter(OPPORTUNITY_SELECTED_LAYER, selectedOpportunityFilter(workspace.selectedOpportunity));
   }
 }
 
-function onStyleLoad(theme: MapTheme, info: { fallback: boolean }): void {
+function onStyleLoad(_theme: MapTheme, info: { fallback: boolean }): void {
+  const map = mapRuntime.instance;
   if (!map) return;
-  styleReady = true;
-  currentTheme = theme;
   installBusinessLayers();
   installIntelLayers();
 
@@ -1669,11 +1503,12 @@ function expandCluster(instance: AtlasMapComponent, feature: MapGeoJSONFeature):
 
   void source
     .getClusterExpansionZoom(clusterId)
-    .then((zoom) => moveCamera(coordinates, zoom))
+    .then((zoom) => mapRuntime.moveCamera(coordinates, zoom))
     .catch(() => undefined);
 }
 
 function clearCountryHover(): void {
+  const map = mapRuntime.instance;
   if (!map || hoveredCountryId == null) return;
   try {
     map.setFeatureState({ source: COUNTRY_SOURCE_ID, id: hoveredCountryId }, { hover: false });
@@ -1684,6 +1519,7 @@ function clearCountryHover(): void {
 }
 
 function setCountryHover(feature: MapGeoJSONFeature): void {
+  const map = mapRuntime.instance;
   if (!map) return;
   const id = feature.id ?? readPropString(feature.properties as QueryProperties | null, 'isoNumeric');
   if (id == null || id === '') return;
@@ -1767,6 +1603,7 @@ function hideTooltip(): void {
 }
 
 function handleMapHover(point: ScreenPoint): void {
+  const map = mapRuntime.instance;
   if (!map) return;
   const layersNow = queryableLayers(map);
   if (!layersNow.length) return;
@@ -1831,6 +1668,7 @@ function handleMapHover(point: ScreenPoint): void {
 }
 
 function handleMapClick(point: ScreenPoint): void {
+  const map = mapRuntime.instance;
   if (!map) return;
   const layersNow = queryableLayers(map);
   const features = layersNow.length ? map.queryRenderedFeatures([point.x, point.y], { layers: layersNow }) : [];
@@ -1880,29 +1718,13 @@ function handleMapClick(point: ScreenPoint): void {
   closeAllPanels();
 }
 
-function fittedWorldZoom(shell: HTMLElement): number {
-  // The rail overlays the map on desktop, so fit against the visible area.
-  const railWidth = isMobileViewport() ? 0 : 320;
-  const usableWidth = Math.max(shell.clientWidth - railWidth - 48, 256);
-  const fitted = Math.log2(usableWidth / 512);
-  return Math.max(0, Math.min(1.4, fitted));
-}
-
 function createMap(shell: HTMLElement, center: [number, number], zoom: number): void {
-  currentTheme = resolveTheme();
   try {
-    map = createAtlasMap({
+    mapRuntime.create({
       container: el<HTMLElement>('om-map'),
       center,
       zoom,
-      minZoom: 0,
-      maxZoom: 16,
       workerUrl: maplibreWorkerUrl,
-      attribution: MAP_ATTRIBUTION,
-      ariaLabel: ui.mapAria,
-      resolveTheme,
-      styleForTheme: getBasemapStyle,
-      fallbackStyleForTheme: getFallbackStyle,
       sources: [
         { id: COUNTRY_SOURCE_ID, definition: { type: 'geojson', data: EMPTY_FEATURE_COLLECTION } },
         {
@@ -1928,13 +1750,9 @@ function createMap(shell: HTMLElement, center: [number, number], zoom: number): 
         ...createBubbleLayers(theme),
         ...createOpportunityLayers(theme)
       ],
-      onStyleChangeStart: (theme) => {
-        currentTheme = theme;
-        styleReady = false;
-      },
       onStyleLoad,
       onFallback: () => setMapStatus(DEGRADED_STATUS),
-      onMoveEnd: () => scheduleUrlWrite(),
+      onMoveEnd: () => workspace.scheduleUrlWrite(),
       onClick: (point) => handleMapClick(point),
       onMouseMove: (point) => handleMapHover(point),
       onMouseLeave: () => {
@@ -1972,31 +1790,30 @@ function setRail(open: boolean): void {
 }
 
 function enterReport() {
-  if (!map || reporting || previewMode) return;
+  const map = mapRuntime.instance;
+  if (!map || workspace.reporting || previewMode) return;
   bdPanel?.setOpen(false);
   window.clearTimeout(searchTimer);
-  filters.query = el<HTMLInputElement>('om-search').value;
+  workspace.filters.query = el<HTMLInputElement>('om-search').value;
   applyFilters(false);
   if (!filtered.length) return;
-  window.clearTimeout(urlTimer);
-  writeUrlNow(pendingPush);
-  pendingPush = false;
+  workspace.flushPendingUrlWrite();
   clearCountryHover();
   hideTooltip();
-  reporting = true;
+  workspace.reporting = true;
   applyLayerVisibility();
   installBusinessLayers();
   const mode = !liveMode ? '样例数据 · 非真实招标'
     : filtered.some(item => item.visibility !== 'public') ? '内部资料 · 请勿外传' : '公开数据';
   restoreReport = showReport({ map, records: filtered, countries: countryByCode, stats,
-    aggregates: countryAggregates, filters, mode, now: asOf });
+    aggregates: countryAggregates, filters: workspace.filters, mode, now: asOf });
 }
 
 function exitReport() {
-  if (!reporting) return;
+  if (!workspace.reporting) return;
   restoreReport?.();
   restoreReport = null;
-  reporting = false;
+  workspace.reporting = false;
   applyLayerVisibility();
   installBusinessLayers();
 }
@@ -2012,7 +1829,7 @@ function bindControls(): void {
   for (const [id, field] of [['region','region'], ['kind','recordType'], ['pipeline','pipeline'], ['due','deadline']] as const) {
     const select = el<HTMLSelectElement>('om-filter-' + id);
     select.addEventListener('change', () => {
-      filters = { ...filters, [field]: select.value || undefined };
+      workspace.filters = { ...workspace.filters, [field]: select.value || undefined };
       applyFilters();
     });
   }
@@ -2021,14 +1838,14 @@ function bindControls(): void {
   search.addEventListener('input', () => {
     window.clearTimeout(searchTimer);
     searchTimer = window.setTimeout(() => {
-      filters.query = search.value;
+      workspace.filters.query = search.value;
       applyFilters();
     }, 160);
   });
   search.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       window.clearTimeout(searchTimer);
-      filters.query = search.value;
+      workspace.filters.query = search.value;
       applyFilters();
     }
   });
@@ -2046,33 +1863,33 @@ function bindControls(): void {
 
   bindChips('om-filter-categories', (value) => {
     if (!(CATEGORY_ORDER as readonly string[]).includes(value)) return;
-    filters.categories = toggleIn(filters.categories, value as BusinessCategory);
+    workspace.filters.categories = toggleIn(workspace.filters.categories, value as BusinessCategory);
     applyFilters();
   });
   bindChips('om-filter-lifecycles', (value) => {
     if (!(DISPLAY_STATUS_ORDER as readonly string[]).includes(value)) return;
-    filters.lifecycles = toggleIn(filters.lifecycles, value as DisplayStatus);
+    workspace.filters.lifecycles = toggleIn(workspace.filters.lifecycles, value as DisplayStatus);
     applyFilters();
   });
   bindChips('om-filter-sizes', (value) => {
     if (!(SIZE_TIERS as readonly string[]).includes(value)) return;
-    filters.sizes = toggleIn(filters.sizes, value as SizeTier);
+    workspace.filters.sizes = toggleIn(workspace.filters.sizes, value as SizeTier);
     applyFilters();
   });
   bindChips('om-filter-confidence', (value) => {
     if (!(CONFIDENCE_VALUES as readonly string[]).includes(value)) return;
-    filters.confidence = toggleIn(filters.confidence, value as LocationConfidence);
+    workspace.filters.confidence = toggleIn(workspace.filters.confidence, value as LocationConfidence);
     applyFilters();
   });
 
   el<HTMLSelectElement>('om-filter-country').addEventListener('change', (event) => {
     const value = (event.target as HTMLSelectElement).value;
-    filters.countries = value ? [value] : [];
+    workspace.filters.countries = value ? [value] : [];
     applyFilters();
   });
 
   el<HTMLButtonElement>('om-clear-filters').addEventListener('click', () => {
-    filters = { ...cloneFilters(defaultFilters), pipeline: 'all' };
+    workspace.filters = { ...cloneFilters(defaultFilters), pipeline: 'all' };
     el<HTMLInputElement>('om-search').value = '';
     applyFilters();
   });
@@ -2080,21 +1897,21 @@ function bindControls(): void {
   el<HTMLSelectElement>('om-layer-fill').addEventListener('change', (event) => {
     const value = (event.target as HTMLSelectElement).value;
     if (value === 'stage' || value === 'density' || value === 'off') {
-      layers.countryFill = value;
+      workspace.layers.countryFill = value;
       applyLayerVisibility();
-      scheduleUrlWrite(true);
+      workspace.scheduleUrlWrite(true);
     }
   });
   el<HTMLInputElement>('om-layer-opportunities').addEventListener('change', (event) => {
-    layers.opportunities = (event.target as HTMLInputElement).checked;
+    workspace.layers.opportunities = (event.target as HTMLInputElement).checked;
     syncFilterControls();
     applyLayerVisibility();
-    scheduleUrlWrite(true);
+    workspace.scheduleUrlWrite(true);
   });
   el<HTMLInputElement>('om-layer-bubbles').addEventListener('change', (event) => {
-    layers.countryBubbles = (event.target as HTMLInputElement).checked;
+    workspace.layers.countryBubbles = (event.target as HTMLInputElement).checked;
     applyLayerVisibility();
-    scheduleUrlWrite(true);
+    workspace.scheduleUrlWrite(true);
   });
 
   const openRefFromEvent = (event: Event): void => {
@@ -2117,14 +1934,14 @@ function bindControls(): void {
   });
   const intelIttToggle = document.getElementById('om-intel-itt-toggle') as HTMLInputElement | null;
   intelIttToggle?.addEventListener('change', () => {
-    layers = {
-      ...layers,
+    workspace.layers = {
+      ...workspace.layers,
       opportunities: intelIttToggle.checked,
       countryBubbles: intelIttToggle.checked
     };
     syncFilterControls();
     applyLayerVisibility();
-    scheduleUrlWrite(true);
+    workspace.scheduleUrlWrite(true);
   });
 
   document.getElementById('om-country-list')?.addEventListener('click', (event) => {
@@ -2157,8 +1974,8 @@ function bindControls(): void {
   });
 
   el<HTMLButtonElement>('om-reset-view').addEventListener('click', () => {
-    moveCamera([DEFAULT_VIEW.center[0], DEFAULT_VIEW.center[1]], DEFAULT_VIEW.zoom);
-    scheduleUrlWrite();
+    mapRuntime.moveCamera([DEFAULT_VIEW.center[0], DEFAULT_VIEW.center[1]], DEFAULT_VIEW.zoom);
+    workspace.scheduleUrlWrite();
   });
 
   const fullscreenButton = document.getElementById('om-fullscreen');
@@ -2175,7 +1992,7 @@ function bindControls(): void {
   }
   document.addEventListener('fullscreenchange', () => {
     fullscreenButton?.setAttribute('aria-pressed', String(document.fullscreenElement != null));
-    map?.resize();
+    mapRuntime.resize();
   });
 
   // Keep the mobile sheet's inert/aria state correct when the viewport crosses
@@ -2189,12 +2006,12 @@ function bindControls(): void {
       rail.inert = hidden;
       rail.setAttribute('aria-hidden', String(hidden));
     }
-    map?.resize();
+    mapRuntime.resize();
   });
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (reporting) {
+    if (workspace.reporting) {
       exitReport();
       event.preventDefault();
       return;
@@ -2245,7 +2062,7 @@ function populateCountrySelect(): void {
   const regions = new Set(dataset.countries.map(c => c.region?.trim() || UNKNOWN_REGION));
   const region = el<HTMLSelectElement>('om-filter-region');
   region.replaceChildren(new Option('全球', ''), ...[...regions].sort((a,b) => a.localeCompare(b, 'zh-CN')).map(r => new Option(r, r)));
-  if (filters.region && !regions.has(filters.region)) filters.region = undefined;
+  if (workspace.filters.region && !regions.has(workspace.filters.region)) workspace.filters.region = undefined;
   const select = el<HTMLSelectElement>('om-filter-country');
   const previous = select.value;
   const countries = [...dataset.countries].sort((a, b) => a.nameZh.localeCompare(b.nameZh, 'zh-CN'));
@@ -2276,7 +2093,8 @@ function indexLoadedDataset(): void {
 }
 
 function clearBusinessLayers(): void {
-  overlayGeneration++;
+  session.invalidateOverlays();
+  const map = mapRuntime.instance;
   if (map) for (const layer of businessCatalog) {
     for (const id of businessLayerIds(layer.layerId)) if (map.getLayer(id)) map.removeLayer(id);
     const source = businessSourceId(layer.layerId);
@@ -2289,7 +2107,8 @@ function clearBusinessLayers(): void {
 }
 
 function installBusinessLayers(): void {
-  if (!map || !styleReady) return;
+  const map = mapRuntime.instance;
+  if (!map || !mapRuntime.styleReady) return;
   for (const layer of businessCatalog) {
     const features = businessFeatures.get(layer.layerId);
     if (!features) continue;
@@ -2297,7 +2116,7 @@ function installBusinessLayers(): void {
     if (!map.getSource(source)) map.addSource(source, { type: 'geojson', data: businessFeatureCollection(features, layer) });
     for (const specification of businessMapLayers(layer)) {
       if (!map.getLayer(specification.id)) map.addLayer(specification);
-      map.setLayoutProperty(specification.id, 'visibility', !reporting && businessEnabled.get(layer.layerId) ? 'visible' : 'none');
+      map.setLayoutProperty(specification.id, 'visibility', !workspace.reporting && businessEnabled.get(layer.layerId) ? 'visible' : 'none');
     }
   }
 }
@@ -2316,9 +2135,9 @@ async function loadProductionIntelLayers(
     const byLayer: Record<string, BusinessFeature[]> = {};
     for (const layer of intelLayers) {
       byLayer[layer.layerId] = await layerRepository.listFeatures(layer.layerId);
-      if (generation !== overlayGeneration) return;
+      if (!session.isOverlayCurrent(generation)) return;
     }
-    if (generation !== overlayGeneration) return;
+    if (!session.isOverlayCurrent(generation)) return;
     const bundle = buildIntelBundleFromLayerFeatures(byLayer);
     if (!bundle) {
       clearIntelLayers();
@@ -2326,21 +2145,25 @@ async function loadProductionIntelLayers(
     }
     intelBundle = bundle;
     updateIntelUi();
-    if (styleReady) installIntelLayers();
+    if (mapRuntime.styleReady) installIntelLayers();
   } catch (error) {
-    if (generation !== overlayGeneration) return;
+    if (!session.isOverlayCurrent(generation)) return;
     console.warn('[opportunity-map] production intel layers unavailable', error);
   }
 }
 
 async function refreshBusinessLayers(): Promise<void> {
   if (!liveMode) return;
-  const generation = ++overlayGeneration;
-  const layerRepository = createBusinessLayerRepository({ ...opportunityMapSupabase, accessToken: activeAccessToken });
+  const generation = session.beginOverlayGeneration();
+  const layerRepository = createBusinessLayerRepository({
+    ...opportunityMapSupabase,
+    accessToken: session.activeAccessToken,
+    fetcher: session.createFetcher()
+  });
   const container = el<HTMLElement>('om-business-layers');
   try {
     const catalog = await layerRepository.listLayers();
-    if (generation !== overlayGeneration) return;
+    if (!session.isOverlayCurrent(generation)) return;
     const businessLayers = catalog.filter((layer) => !isIntelProductionLayerId(layer.layerId));
     const intelLayers = catalog.filter((layer) => isIntelProductionLayerId(layer.layerId));
     businessCatalog = businessLayers;
@@ -2364,12 +2187,12 @@ async function refreshBusinessLayers(): Promise<void> {
         try {
           if (!businessFeatures.has(layer.layerId)) {
             const features = await layerRepository.listFeatures(layer.layerId);
-            if (generation !== overlayGeneration) return;
+            if (!session.isOverlayCurrent(generation)) return;
             businessFeatures.set(layer.layerId, features);
           }
-          if (generation === overlayGeneration) installBusinessLayers();
+          if (session.isOverlayCurrent(generation)) installBusinessLayers();
         } catch {
-          if (generation !== overlayGeneration) return;
+          if (!session.isOverlayCurrent(generation)) return;
           checkbox.checked = false; businessEnabled.set(layer.layerId, false);
           copy.textContent = `${layer.titleZh || layer.layerId} · 读取失败，重新勾选可重试`; installBusinessLayers();
         }
@@ -2378,43 +2201,54 @@ async function refreshBusinessLayers(): Promise<void> {
       if (checkbox.checked) void load();
     }
   } catch {
-    if (generation === overlayGeneration) container.textContent = '业务图层读取失败，请刷新重试。';
+    if (session.isOverlayCurrent(generation)) container.textContent = '业务图层读取失败，请刷新重试。';
   }
 }
 
 function clearLiveData(): void {
-  exitReport();
-  liveGeneration++;
-  countryRequestToken++; opportunityRequestToken++;
-  closeCountry({ silent: true, restoreFocus: false });
-  closeOpportunity({ silent: true, restoreFocus: false });
-  for (const id of ['om-country-title', 'om-country-body', 'om-opportunity-title', 'om-opportunity-body']) el<HTMLElement>(id).replaceChildren();
-  clearBusinessLayers();
-  clearIntelLayers();
-  hideTooltip();
-  repository = null;
-  dataset = { countries: [], opportunities: [], organizations: [], presence: [], intel: [], sources: [] };
-  allRecords = []; filtered = [];
-  indexLoadedDataset(); populateCountrySelect(); applyFilters(false);
+  session.clearSession();
+}
+
+function registerSessionCleanup(): void {
+  if (sessionCleanupRegistered) return;
+  sessionCleanupRegistered = true;
+  session.registerCleanup(() => {
+    exitReport();
+    closeCountry({ silent: true, restoreFocus: false });
+    closeOpportunity({ silent: true, restoreFocus: false });
+    for (const id of ['om-country-title', 'om-country-body', 'om-opportunity-title', 'om-opportunity-body']) el<HTMLElement>(id).replaceChildren();
+    bdPanel?.setOpen(false);
+    clearBusinessLayers();
+    clearIntelLayers();
+    hideTooltip();
+    repository = null;
+    dataset = { countries: [], opportunities: [], organizations: [], presence: [], intel: [], sources: [] };
+    allRecords = []; filtered = [];
+    indexLoadedDataset(); populateCountrySelect(); applyFilters(false);
+  });
 }
 
 async function refreshLiveSession(force = false): Promise<void> {
   if (!liveMode) return;
   const userId = getOceanHubAccountState().user?.id ?? null;
-  const token = userId ? await getOceanHubAccessToken() : null;
+  const token = await session.resolveAccessToken(userId);
   // Do not apply a token restored for an account that has already changed.
   if ((getOceanHubAccountState().user?.id ?? null) !== userId) return;
-  if (!force && token === activeAccessToken && userId === activeUserId) return;
+  if (!force && token === session.activeAccessToken && userId === session.activeUserId) return;
   clearLiveData();
-  activeAccessToken = token; activeUserId = userId;
-  const generation = liveGeneration;
+  session.activeAccessToken = token; session.activeUserId = userId;
+  const generation = session.liveGeneration;
   el<HTMLElement>('om-data-badge').textContent = 'Supabase · 正在更新权限';
   try {
-    const nextRepository = createSupabaseRepository({ ...opportunityMapSupabase, accessToken: token });
+    const nextRepository = createSupabaseRepository({
+      ...opportunityMapSupabase,
+      accessToken: token,
+      fetcher: session.createFetcher()
+    });
     const countries = await nextRepository.listCountries();
     const countryCodes = new Set(countries.map(country => country.countryCode.toUpperCase()));
     const records = await nextRepository.listMapIndex();
-    if (generation !== liveGeneration) return;
+    if (!session.isLiveCurrent(generation)) return;
     repository = nextRepository;
     dataset = { countries, opportunities: [], organizations: [], presence: [], intel: [], sources: [] };
     allRecords = records.filter(record => countryCodes.has(record.countryCode.toUpperCase()));
@@ -2424,7 +2258,7 @@ async function refreshLiveSession(force = false): Promise<void> {
       : (token ? 'Supabase · 暂无可见商机' : 'Supabase · 暂无公开商机');
     void refreshBusinessLayers();
   } catch {
-    if (generation !== liveGeneration) return;
+    if (!session.isLiveCurrent(generation)) return;
     el<HTMLElement>('om-data-badge').textContent = 'Supabase · 读取失败';
     setMapStatus('权限已更新，资料读取失败，请刷新重试。');
   }
@@ -2442,7 +2276,7 @@ function installQaHook(): void {
     getFilteredCount: () => filtered.length,
     selectCountry: (countryCode: string) => openCountry(countryCode),
     selectOpportunity: (publicRef: string) => openOpportunity(publicRef),
-    getMap: () => map
+    getMap: () => mapRuntime.instance
   };
 }
 
@@ -2474,8 +2308,7 @@ async function fetchLocalBundle(rawUrl: string): Promise<MapDataset> {
 
 async function boot(shell: HTMLElement): Promise<void> {
   const view = safeReadViewState();
-  filters = normalizeFilters(view.filters);
-  layers = normalizeLayers(view.layers);
+  workspace.applyView(view);
 
   dataMode = resolveDataMode();
   liveMode = dataMode === 'supabase';
@@ -2483,19 +2316,30 @@ async function boot(shell: HTMLElement): Promise<void> {
   renderDataMode(shell);
 
   if (liveMode) {
-    if (!view.filters && getOceanHubAccountState().user && !view.selectedOpportunity) filters.pipeline = 'active';
-    const generation = ++liveGeneration;
+    if (!view.filters && getOceanHubAccountState().user && !view.selectedOpportunity) workspace.filters.pipeline = 'active';
+    const generation = session.beginLiveGeneration();
     const bootUserId = getOceanHubAccountState().user?.id ?? null;
-    activeUserId = bootUserId;
-    activeAccessToken = bootUserId ? await getOceanHubAccessToken() : null;
-    if (generation !== liveGeneration || (getOceanHubAccountState().user?.id ?? null) !== bootUserId) return boot(shell);
-    const bootRepository = createSupabaseRepository({ ...opportunityMapSupabase, accessToken: activeAccessToken });
+    session.activeUserId = bootUserId;
+    session.activeAccessToken = await session.resolveAccessToken(bootUserId);
+    if (!session.isLiveCurrent(generation) || (getOceanHubAccountState().user?.id ?? null) !== bootUserId) return boot(shell);
+    const bootRepository = createSupabaseRepository({
+      ...opportunityMapSupabase,
+      accessToken: session.activeAccessToken,
+      fetcher: session.createFetcher()
+    });
     // First paint reads only the lightweight index + country profiles. Every
     // detail/dossier read is deferred until a panel opens.
-    const countries = await bootRepository.listCountries();
+    let countries: CountryProfile[];
+    let records: MapIndexRecord[];
+    try {
+      countries = await bootRepository.listCountries();
+      records = await bootRepository.listMapIndex();
+      if (!session.isLiveCurrent(generation) || (getOceanHubAccountState().user?.id ?? null) !== bootUserId) return boot(shell);
+    } catch (error) {
+      if (!session.isLiveCurrent(generation) || (getOceanHubAccountState().user?.id ?? null) !== bootUserId) return boot(shell);
+      throw error;
+    }
     const countryCodes = new Set(countries.map((country) => country.countryCode.toUpperCase()));
-    const records = await bootRepository.listMapIndex();
-    if (generation !== liveGeneration || (getOceanHubAccountState().user?.id ?? null) !== bootUserId) return boot(shell);
     allRecords = records.filter((record) =>
       countryCodes.has(record.countryCode.toUpperCase())
     );
@@ -2517,8 +2361,8 @@ async function boot(shell: HTMLElement): Promise<void> {
 
   if (liveMode) {
     el<HTMLElement>('om-data-badge').textContent = allRecords.length
-      ? (activeAccessToken ? 'Supabase · 已授权数据' : 'Supabase · 公开数据')
-      : (activeAccessToken ? 'Supabase · 暂无可见商机' : 'Supabase · 暂无公开商机');
+      ? (session.activeAccessToken ? 'Supabase · 已授权数据' : 'Supabase · 公开数据')
+      : (session.activeAccessToken ? 'Supabase · 暂无可见商机' : 'Supabase · 暂无公开商机');
   } else if (previewMode) {
     el<HTMLElement>('om-data-badge').textContent = allRecords.length
       ? `内部预览 · ${allRecords.length} 条`
@@ -2526,11 +2370,18 @@ async function boot(shell: HTMLElement): Promise<void> {
   }
   indexLoadedDataset();
   await loadIntelBundleForMode();
-  currentTheme = resolveTheme();
+  mapRuntime.theme = resolveTheme();
 
   populateCountrySelect();
   bindControls();
-  bindHistory();
+  workspace.bindHistory({
+    exitReport,
+    applyFilters,
+    openCountry,
+    closeCountry,
+    openOpportunity,
+    closeOpportunity
+  });
   if (isMobileViewport()) {
     setRail(false);
     const legend = document.getElementById('om-legend') as HTMLDetailsElement | null;
@@ -2547,12 +2398,12 @@ async function boot(shell: HTMLElement): Promise<void> {
   // Await deep-link panels before exposing the QA hook so readiness means the
   // selected dossier/detail has actually rendered.
   await restoreSelection(view);
-  if (liveMode && (getOceanHubAccountState().user?.id ?? null) !== activeUserId) {
+  if (liveMode && (getOceanHubAccountState().user?.id ?? null) !== session.activeUserId) {
     clearLiveData();
     await refreshLiveSession(true);
   }
   installQaHook();
-  initializing = false;
+  workspace.initializing = false;
   el<HTMLElement>('om-account').addEventListener('click', openOceanHubAccount);
   if (liveMode) {
     // Overlay metadata and content are deferred until the first index draw.
@@ -2578,26 +2429,20 @@ export async function initOpportunityMap(): Promise<void> {
   }
   if (shell.dataset.omInitialized === 'true') return;
   shell.dataset.omInitialized = 'true';
-  if (!accountSubscribed) {
-    accountSubscribed = true;
-    subscribeOceanHubAccount(state => {
-      if (!liveMode) {
-        const url = new URL(location.href);
-        if (state.user && !url.searchParams.has('data') && dataMode === 'static') {
-          url.searchParams.set('data', 'supabase');
-          location.replace(url);
-        }
-        return;
+  registerSessionCleanup();
+  session.bindAccount({
+    isLiveMode: () => liveMode,
+    isInitializing: () => workspace.initializing,
+    onNonLiveAccountState: (state) => {
+      const url = new URL(location.href);
+      if (state.user && !url.searchParams.has('data') && dataMode === 'static') {
+        url.searchParams.set('data', 'supabase');
+        location.replace(url);
       }
-      if ((state.user?.id ?? null) !== activeUserId) {
-        // Installed before asynchronous boot, so even initial/deep-link reads
-        // cannot retain private content after a logout or account switch.
-        clearLiveData();
-        activeAccessToken = null; activeUserId = state.user?.id ?? null;
-        if (!initializing) void refreshLiveSession(true);
-      } else if (!initializing) void refreshLiveSession();
-    });
-  }
+    },
+    clearSessionData: clearLiveData,
+    refreshLiveSession
+  });
 
   try {
     await boot(shell);
@@ -2614,7 +2459,6 @@ export async function initOpportunityMap(): Promise<void> {
       el<HTMLElement>('om-data-badge').textContent = '内部预览 · 读取失败';
       el<HTMLElement>('om-data-notice').textContent = '本地 bundle 读取失败：请确认本地 bundle 服务已启动，且 URL 为 http://127.0.0.1:8787/opportunity-bundle.json。';
     }
-    map?.destroy();
-    map = null;
+    mapRuntime.destroy();
   }
 }
