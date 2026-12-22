@@ -102,8 +102,9 @@ copying private business details or withdrawal reasons.
   to samples), and links safe related topic IDs to existing Atlas/capability
   pages. `?sample=1` is a clearly-labelled synthetic preview only.
 - Production migration `20261223090000_public_market_read_model.sql` has been
-  applied; anonymous REST read currently returns `[]` (zero approved real
-  public events). The root `/` map home and `/opportunity-map/` share the same
-  map component; `/overview/` retains the previous homepage fallback.
-- Real public event publication remains gated on source-license approval and
-  editorial review per event.
+  applied. On 2026-12-23, five verified Federal Register events (U.S.
+  Government public-domain documents) were reviewed, licensed, published and
+  verified through the anonymous view; all are region-level without
+  coordinates. See `docs/prd/convergence-license-and-ownership.md` for the
+  source/license record. Any further real public event still requires
+  per-event license approval and editorial review.

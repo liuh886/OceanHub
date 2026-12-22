@@ -132,3 +132,9 @@ npm run test:supabase-local
 覆盖：枚举与表约束、别名归一化唯一与合并、实体幂等 upsert、批次计数一致性、幂等重放与失败不覆盖上次成功、角色授权与 partner/外部拒绝、审计事件、`anon`/`authenticated` 越权拒绝、公开视图列白名单与仅公开 active 实体可见。迁移采用 `IF NOT EXISTS` / `OR REPLACE` / `DROP ... IF EXISTS`，可重复执行。测试全部在事务内回滚，不触碰生产或真实数据。
 
 实施时本地共 9 个迁移、6 个 SQL 测试文件；`entity_source_foundation.sql` 测试在本地运行中通过（迁移 `20261224091000_personal_itt_report.sql` 与测试 `personal_itt_report.sql` 为并行工作新增，与本迁移无对象冲突；本迁移未修改这些文件）。并行测试在实施时曾因自身时间窗口断言失败，与实体基础对象无关。
+
+## 8. 生产回填与船体身份复核（2026-12-23 追加）
+
+- 已通过 service-role RPC 回填 127 个内部实体与 202 条别名（company 14、vessel 37、project 15、country 10、capability 51；全部 `is_public=false`）。
+- 37 艘船的 111 个核心标识符（IMO/MMSI/callsign 各 37）完成一致性复核：IMO 校验位、MMSI 9 位、callsign 格式与唯一性、名称唯一性全部通过；148 条 vessel 别名（含 name 别名）通过 `om_upsert_entity_alias` 提升为 `verified` 并记录审计事件。
+- 公开视图仍只暴露获管理员批准的 active 实体；本批实体没有公开标记。来源许可与船位公开边界见 `docs/prd/convergence-license-and-ownership.md`。

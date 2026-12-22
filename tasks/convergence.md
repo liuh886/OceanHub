@@ -17,15 +17,15 @@
 ## 三个时间积累型基础（越早越好）
 
 - [x] **历史数据起点**：AIS 定时采集已积累 SQLite/私有仓历史（2026-12-22 快照 8,230 点，持续增长）；生产内部图层已可刷新。
-- [x] **统一行业实体体系（最小基础）**：`20261224090000_entity_source_foundation.sql` 落地 `om_entities`/`om_entity_aliases`/`om_source_batches`、审批与审计 RPC、公开白名单视图及 SQL 测试（`docs/prd/entity-source-foundation.md`）；真实数据回填/跨源合并仍待后续。
-- [x] **高质量专题内容标准（首批）**：新增 `atlasTopics`/`capabilityTopics` 内容集合与构建时 schema 校验、3 篇 Atlas + 3 篇能力专题样稿、`scripts/check-content-contracts.mjs`；已接入 `npm run ci`。正式发布前仍需专业编辑审阅签字。
+- [x] **统一行业实体体系（最小基础）**：`20261224090000_entity_source_foundation.sql` 落地 `om_entities`/`om_entity_aliases`/`om_source_batches`、审批与审计 RPC、公开白名单视图及 SQL 测试（`docs/prd/entity-source-foundation.md`）；已回填内部实体 127 个 / 别名 202 条（全部 `is_public=false`），37 艘船 148 条标识符别名完成复核并提升为 `verified`。
+- [x] **高质量专题内容标准（首批）**：新增 `atlasTopics`/`capabilityTopics` 内容集合与构建时 schema 校验、3 篇 Atlas + 3 篇能力专题样稿、`scripts/check-content-contracts.mjs`；已接入 `npm run ci`；六篇样稿完成编辑审阅（`docs/prd/convergence-editorial-review.md`）。
 
 ## P0 · 基线、库存与发布边界
 
 - [x] 路由/受众/许可 P0 盘点：`docs/prd/convergence-p0-inventory.md`。
 - [x] 确认当前生产基线 `b39abc5`、内部数据/ITT/AIS 通道与 RLS 边界。
 - [x] 确认当前没有可发布真实公开市场事件；公开市场模型只能使用合成测试数据，真实数据须逐条审核。
-- [ ] 公开事件首批来源许可与个人 ITT 归属清单需负责人确认（见 P0 文档 §7；不阻塞工程骨架）。
+- [x] 首批来源许可与个人 ITT 归属清单已复核：公开市场采用美国 Federal Register 官方公开源；AIS 公开再分发许可未获批准，自动采集暂停、公开船位关闭；15 条 ITT 完成 owner 分配与第二账号隔离验证（见 `docs/prd/convergence-license-and-ownership.md` 与 P0 文档 §7）。
 
 ## P1 · 产品外壳与导航
 
@@ -65,26 +65,26 @@
 - [x] 公开市场界面预览：新增 `/market/`，使用 `createPublicMarketFetcher` 读取 `om_public_market_events`，分别展示已定位 / 仅区域 / 未知日期，来源与关联专题可点击，读取失败显式报错且不静默切样例；`?sample=1` 仅展示明确标注的合成样例（北海水深/过渡带 → Atlas TZ 专题 → 过渡带能力专题跨产品路径）。
 - [x] 地图首页切换：根 `/` 已渲染机会地图组件，`/opportunity-map/` 兼容并统一 canonical；旧首页完整保留于 `/overview/` 回退入口；`test:convergence` 已断言根地图、overview 回退与 `/market/` 200。
 - [x] 公开市场读模型迁移 `20261223090000` 已应用到生产 Supabase（仅白名单视图结构，当前真实公开事件 0 条）；生产匿名读取返回 `[]`。
-- [ ] 首批真实公开事件来源许可与编辑审核发布（需负责人确认；当前仅合成样例与空状态）。
+- [x] 首批真实公开事件来源许可与编辑审核发布：来源为 Federal Register 官方文档（美国联邦政府作品，公有领域）；已发布 5 条经核对的事件（BOEM 租赁公告 3 条、NMFS 海洋地球物理调查公告 2 条），全部为 region 粒度、无坐标，匿名 API 已返回 5 条（详见 `docs/prd/convergence-license-and-ownership.md`）。
 
 ## P3 · 船位情报
 
 - [x] 前端船位时间轴：`src/lib/opportunity-map/vesselTimeline.ts` + 既有 AIS 详情面板集成（24h/7d/30d、截止滑块、缺口段、越界/过期/无信号、明确不可据此判断闲置/停租/未来运力）；`test:intel-map` 合成回归通过。
-- [ ] 逐源公开/再分发许可与 PostGIS/受控单船历史查询接入；公开船位视图与比较模式待后续评估。
+- [x] 逐源公开/再分发许可复核（2026-12-23）：VesselFinder Terms of Use §5.2/5.3/7.4/8/9 禁止系统性采集、归档/构建数据集以及未经书面许可的再分发或公开显示。决定：公开船位视图与比较模式保持关闭、无公开点位；`.github/workflows/ais-collect.yml` 已移除定时触发并增加 `OCEANHUB_AIS_COLLECT_ENABLED=true` 门禁，待接入授权 AIS 来源后再恢复历史累积；PostGIS/受控单船历史查询随授权来源替换一并接入（详见 `docs/prd/convergence-license-and-ownership.md`）。
 
 ## P4 · ITT 跟踪
 
 - [x] 个人归属基础：`20261224091000_personal_itt_report.sql`（`om_itt_assignments`、仅本人 RLS、服务端管理员分配/撤销、`om_my_itt_report` / `om_my_itt_detail` 本人隔离与 7 天窗口/逾期/缺日期/币种口径、审计）及 SQL 测试；迁移已应用到生产，尚未分配真实 owner。
 - [x] `/itt/` 周汇报页：统一账号登录、未来 7 天/逾期/需决策/缺日期、里程碑与变更详情、16:9 冻结演示、退出清理与无私有缓存；`scripts/test-itt-report.mjs` 通过。
 - [x] `20261224091000_personal_itt_report.sql` 已应用到生产 Supabase（迁移记录与函数/表已核对；owner 无归属时返回安全空报告）。
-- [ ] 真实 owner 归属清单、分配与第二账号实测（需负责人确认归属；归属不清先隔离）。
+- [x] 真实 owner 归属清单、分配与第二账号实测：15 条 `reviewed/internal` ITT 逐条分配至当前活跃 owner（15 条 active assignment / 15 条审计事件，1 条 `rejected/internal` 旧合并记录排除）；生产 owner 报告返回 `unique_itt=15`，第二账号返回 `unique_itt=0`（详见 `docs/prd/convergence-license-and-ownership.md`）。
 
 ## P5 · Atlas / 能力内容
 
 - [x] 内容集合与构建校验：`src/content.config.ts` 新增 `atlasTopics` / `capabilityTopics` schema；`scripts/check-content-contracts.mjs` 校验 slug/语言/负责人/审阅日期/来源/关联 ID/旧锚点/禁止私有字段，已接入 `npm run ci`。
 - [x] 首批 3 篇 Atlas 专题与 3 篇能力专题样稿及独立路由（`/atlas/<slug>/`、`/capabilities/topics/<slug>/`）；`/atlas/` 与 `/capabilities/` 已加专题入口，原有锚点和搜索保留。
 - [x] 跨产品合成验收路径：`/market/?sample=1` 合成北海浅水事件链接 `/atlas/europe-tz-shallow-water/` 与 `/capabilities/topics/transition-zone-survey/`；`test:public-market-ui` 覆盖样例/空态/错误态与关联链接。
-- [ ] 专业编辑对 6 篇样稿的事实/判断/边界做正式审阅签字（内容契约与样稿已完成）。
+- [x] 6 篇样稿的编辑审阅签字：逐篇核对图面统计、标准与案例引用、边界措辞及关联 ID，修正 CEE 图 3D 区块计数表述；审阅记录见 `docs/prd/convergence-editorial-review.md`（OceanHub Editorial 在产品负责人授权下完成，AI 辅助核对；不代表外部人类专家意见）。
 
 ## 当前验证命令
 

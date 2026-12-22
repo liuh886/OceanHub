@@ -30,8 +30,8 @@
 | 数据域 | 历史载体 | 最小字段/规则 | 当前状态 |
 | --- | --- | --- | --- |
 | AIS 船位 | 私有 SQLite `ais_positions` + 私有数据仓 git 历史 | `vessel_key, observed_at, lat, lon, sog, cog, source_provider, source_url, fetched_at`；唯一键去重；乱序补录不覆盖较新点；超时断段；30 天窗口仅供前端回放 | 已有采集与每日快照历史；公开再分发许可未确认 |
-| 市场事件 | 新 `om_market_events`（白名单） | `source_id/event_id`、发生日及精度、发布日、核验日、公开摘要、许可/审批/撤回、来源 URL、关联主题 | 本轮新增读模型；真实公开样本 0 条 |
-| ITT/项目状态 | ITTer `data/ledger.json` events[] + 生产 `om_opportunity_events` | 事件类型/发生日/记录时间/变更字段；设为追加记录；个人汇报按 `as_of` 冻结 | 共享台账已有事件；个人归属/历史 API 待 P4 |
+| 市场事件 | 新 `om_market_events`（白名单） | `source_id/event_id`、发生日及精度、发布日、核验日、公开摘要、许可/审批/撤回、来源 URL、关联主题 | 本轮新增读模型；生产已发布 5 条 Federal Register 公开事件（2026-12-23） |
+| ITT/项目状态 | ITTer `data/ledger.json` events[] + 生产 `om_opportunity_events` | 事件类型/发生日/记录时间/变更字段；设为追加记录；个人汇报按 `as_of` 冻结 | 共享台账已有事件；个人归属已分配，历史快照待后续 |
 | 授标/历史业绩 | Geotech 台账 + Atlas/案例内容；未来统一 `award` 历史 | 项目、中标方、日期、金额币种、来源与版本；缺值不填 0 | 分散在台账/数据文件，待统一事件化 |
 | 来源批次/版本 | 建议 `om_ingest_batches` | batch_id、来源、源版本/SHA、开始/结束、成功/拒绝/重复/隔离数、最后成功时间；异常批次不覆盖上次成功版本 | 本轮先在各导入脚本/文档保留；未建统一表 |
 
@@ -69,7 +69,7 @@
 
 - [x] 明确实体/来源/历史/内容标准（本文件）。
 - [x] 公开市场事件表/白名单视图/RLS/可撤回测试（本轮 PR-04；物理对象 `om_market_events` 与 `om_public_market_events` / `om_public_market_detail` 视图，旧表未改动）。
-- [x] 实体注册表、别名与来源批次最小迁移（`20261224090000_entity_source_foundation.sql`：`om_entities`/`om_entity_aliases`/`om_source_batches`，服务端 RPC + 审计 + 白名单视图；见 `docs/prd/entity-source-foundation.md`）；真实数据回填/与 AIS `vessel_identifiers`、`om_organizations` 的合并待后续。
+- [x] 实体注册表、别名与来源批次最小迁移（`20261224090000_entity_source_foundation.sql`：`om_entities`/`om_entity_aliases`/`om_source_batches`，服务端 RPC + 审计 + 白名单视图；见 `docs/prd/entity-source-foundation.md`）；已回填内部实体 127 个 / 别名 202 条（全部 `is_public=false`），37 艘船 148 条 vessel 别名复核为 `verified`；与 `om_organizations` 的进一步合并待后续。
 - [ ] 统一导入批次/版本记录与隔离策略；回填来源版本。
-- [x] 内容集合 schema 与构建校验（`src/content.config.ts` 的 `atlasTopics`/`capabilityTopics` + `scripts/check-content-contracts.mjs`，首批 3+3 样稿；编辑签字待完成）。
-- [x] 个人 ITT 归属/行级权限与周报 API/UI 实现与本地 SQL/浏览器测试（`20261224091000_personal_itt_report.sql`、`/itt/`；迁移已应用到生产，owner 无归属返回安全空报告；真实归属清单与第二账号实测待负责人确认）。
+- [x] 内容集合 schema 与构建校验（`src/content.config.ts` 的 `atlasTopics`/`capabilityTopics` + `scripts/check-content-contracts.mjs`，首批 3+3 样稿；编辑审阅已完成，见 `docs/prd/convergence-editorial-review.md`）。
+- [x] 个人 ITT 归属/行级权限与周报 API/UI 实现与本地 SQL/浏览器测试（`20261224091000_personal_itt_report.sql`、`/itt/`；迁移已应用到生产；15 条 `reviewed/internal` 记录已逐条分配至活跃 owner，拒绝记录排除，owner 报告 15 条、第二账号 0 条；见 `docs/prd/convergence-license-and-ownership.md`）。

@@ -1,11 +1,12 @@
 name: Scheduled AIS fleet collection
 
 on:
-  schedule:
-    # Twice daily: 01:30 and 13:30 UTC (09:30 and 21:30 Asia/Shanghai).
-    # The public page only returns ~24h of track history per fetch, so a
-    # 12h cadence keeps the local SQLite mini database continuous.
-    - cron: '30 1,13 * * *'
+  # Scheduled collection paused 2026-12-23 pending a licensed AIS source.
+  # VesselFinder's Terms of Use prohibit systematic collection/archiving and
+  # redistribution without written permission; see docs/ops/ais-collection.md.
+  # Manual dispatch remains disabled unless the repository variable
+  # OCEANHUB_AIS_COLLECT_ENABLED is explicitly set to 'true' after a licensed
+  # source adapter is configured.
   workflow_dispatch:
 
 permissions:
@@ -32,12 +33,16 @@ jobs:
       - name: Check private intel data configuration
         id: config
         env:
+          AIS_COLLECT_ENABLED: ${{ vars.OCEANHUB_AIS_COLLECT_ENABLED }}
           AIS_DATA_REPO: ${{ secrets.OCEANHUB_AIS_DATA_REPO }}
           AIS_DATA_SSH_KEY: ${{ secrets.OCEANHUB_AIS_DATA_SSH_KEY }}
         run: |
           set -euo pipefail
-          if [[ -z "$AIS_DATA_REPO" || -z "$AIS_DATA_SSH_KEY" ]]; then
-            echo "::notice::AIS private data repository secrets are not configured; skipping scheduled collection. See docs/ops/ais-collection.md."
+          if [[ "$AIS_COLLECT_ENABLED" != "true" ]]; then
+            echo "::notice::AIS collection is paused pending an authorized AIS data licence; set repository variable OCEANHUB_AIS_COLLECT_ENABLED=true only after configuring a licensed source. See docs/ops/ais-collection.md."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          elif [[ -z "$AIS_DATA_REPO" || -z "$AIS_DATA_SSH_KEY" ]]; then
+            echo "::notice::AIS private data repository secrets are not configured; skipping collection. See docs/ops/ais-collection.md."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
