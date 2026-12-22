@@ -65,7 +65,7 @@
 - [x] 公开市场界面预览：新增 `/market/`，使用 `createPublicMarketFetcher` 读取 `om_public_market_events`，分别展示已定位 / 仅区域 / 未知日期，来源与关联专题可点击，读取失败显式报错且不静默切样例；`?sample=1` 仅展示明确标注的合成样例（北海水深/过渡带 → Atlas TZ 专题 → 过渡带能力专题跨产品路径）。
 - [x] 地图首页切换：根 `/` 已渲染机会地图组件，`/opportunity-map/` 兼容并统一 canonical；旧首页完整保留于 `/overview/` 回退入口；`test:convergence` 已断言根地图、overview 回退与 `/market/` 200。
 - [x] 公开市场读模型迁移 `20261223090000` 已应用到生产 Supabase（仅白名单视图结构，当前真实公开事件 0 条）；生产匿名读取返回 `[]`。
-- [x] 首批真实公开事件来源许可与编辑审核发布：来源为 Federal Register 官方文档（美国联邦政府作品，公有领域）；已发布 5 条经核对的事件（BOEM 租赁公告 3 条、NMFS 海洋地球物理调查公告 2 条），全部为 region 粒度、无坐标，匿名 API 已返回 5 条（详见 `docs/prd/convergence-license-and-ownership.md`）。
+- [x] 首批真实公开事件来源许可与编辑审核发布：来源为 Federal Register 官方文档（美国联邦政府作品，公有领域）；已发布 8 条经核对的事件（DOI/BOEM 4 条、NMFS 海洋地球物理调查公告 4 条），全部为 region 粒度、无坐标，匿名 API 已返回 8 条（详见 `docs/prd/convergence-license-and-ownership.md`）。
 - [x] 公开市场持续采集管线：新增 `scripts/federal-register-market-events.mjs`、离线测试（7 项）与 `.github/workflows/market-collect.yml`，定时从 Federal Register 官方 API 生成 BOEM/NMFS 海洋能源与地球物理调查**待编辑审核草案**并写入私有数据仓 `market/`；不自动发布、不猜坐标，按文档号去重（详见 `docs/ops/public-market-collection.md`）。
 
 ## P3 · 船位情报

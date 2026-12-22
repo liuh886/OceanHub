@@ -102,7 +102,7 @@ copying private business details or withdrawal reasons.
   to samples), and links safe related topic IDs to existing Atlas/capability
   pages. `?sample=1` is a clearly-labelled synthetic preview only.
 - Production migration `20261223090000_public_market_read_model.sql` has been
-  applied. On 2026-12-23, five verified Federal Register events (U.S.
+  applied. On 2026-12-23, eight verified Federal Register events (U.S.
   Government public-domain documents) were reviewed, licensed, published and
   verified through the anonymous view; all are region-level without
   coordinates. A scheduled draft collector (`docs/ops/public-market-collection.md`)
