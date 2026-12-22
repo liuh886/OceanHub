@@ -328,6 +328,15 @@ const INTEL_PROD_LAYER_DEFS: IntelImportLayerDefinition[] = [
 
 function intelSnapshotMeta(bundle: IntelMapBundle): Record<string, unknown> {
   const tracks = bundle.fleet_tracks_30d ?? null;
+  const vessels = tracks?.vessels ?? [];
+  const unlocated = vessels
+    .filter((vessel) => {
+      const hasTrack = Boolean(vessel.track?.coordinates?.length);
+      const latest = vessel.latest_position;
+      const hasLatest = Boolean(latest && finite(latest.lat) && finite(latest.lon));
+      return Boolean(vessel.vessel_key) && !hasTrack && !hasLatest;
+    })
+    .map((vessel) => ({ ...vessel, track: null }));
   return {
     schema_version: bundle.schema_version || 'oceanhub.intel_map_bundle.v1',
     audience: bundle.audience ?? 'internal_full',
@@ -339,7 +348,8 @@ function intelSnapshotMeta(bundle: IntelMapBundle): Record<string, unknown> {
     standby_threshold_days: tracks?.standby_threshold_days ?? 28,
     standby_rule: tracks?.standby_rule ?? null,
     source: tracks?.source ?? null,
-    track_rule: tracks?.track_rule ?? null
+    track_rule: tracks?.track_rule ?? null,
+    ...(unlocated.length ? { unlocated_vessels: unlocated } : {})
   };
 }
 
@@ -525,9 +535,19 @@ export function buildIntelBundleFromLayerFeatures(
   for (const feature of byLayer[INTEL_PROD_LAYER_IDS.aisTracks] ?? []) ingestVessel(feature, 'ais_track');
   for (const feature of byLayer[INTEL_PROD_LAYER_IDS.aisLatest] ?? []) ingestVessel(feature, 'ais_position');
 
+  const meta = readIntelMeta(byLayer);
+  const unlocated = Array.isArray(meta.unlocated_vessels) ? meta.unlocated_vessels : [];
+  for (const raw of unlocated) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const props = stripIntelKeys(raw as Record<string, unknown>);
+    const key = text(props.vessel_key);
+    if (!key || vesselMap.has(key)) continue;
+    vesselOrder.push(key);
+    vesselMap.set(key, { ...props, track: null } as unknown as FleetTrackVessel);
+  }
+
   if (!events.length && !activities.length && !market.length && !vesselOrder.length) return null;
 
-  const meta = readIntelMeta(byLayer);
   const metaText = (key: string): string | undefined => {
     const value = meta[key];
     return typeof value === 'string' && value ? value : undefined;
@@ -572,22 +592,24 @@ export function isIntelLayerId(layerId: string | undefined): boolean {
   return Boolean(layerId) && (INTEL_LAYER_ID_LIST as readonly string[]).includes(layerId!);
 }
 
-export const COMPANY_COLORS: Record<string, string> = {
-  BGP: '#22d3ee',
-  COSL: '#34d399',
-  PXGEO: '#f472b6',
-  Shearwater: '#818cf8',
-  TGS: '#fbbf24',
-  Fugro: '#fb7185',
-  GT: '#a3e635',
-  PGS: '#c084fc',
-  S3: '#f97316',
-  Viridien: '#e879f9',
-  DUG: '#2dd4bf',
-  EMGS: '#facc15',
-  SeaBird: '#fb923c',
-  Searcher: '#60a5fa'
-};
+// Generic palette only; tracked company names stay in the private intel bundle.
+// Colors are assigned deterministically from each runtime company string.
+const COMPANY_PALETTE = [
+  '#22d3ee',
+  '#34d399',
+  '#f472b6',
+  '#818cf8',
+  '#fbbf24',
+  '#fb7185',
+  '#a3e635',
+  '#c084fc',
+  '#f97316',
+  '#e879f9',
+  '#2dd4bf',
+  '#facc15',
+  '#fb923c',
+  '#60a5fa'
+];
 
 export const EVENT_TYPE_LABELS: Record<string, string> = {
   contract_award: '合同授标',
@@ -645,16 +667,34 @@ function text(value: unknown): string {
 }
 
 export function companyColor(company: string): string {
-  return COMPANY_COLORS[company] ?? '#94a3b8';
+  const value = text(company);
+  if (!value) return '#94a3b8';
+  let hash = 0;
+  for (const char of value) hash = (Math.imul(hash, 31) + (char.codePointAt(0) ?? 0)) >>> 0;
+  return COMPANY_PALETTE[hash % COMPANY_PALETTE.length];
 }
 
-function companyMatchExpression(): unknown[] {
+function companyMatchExpression(companies: string[]): unknown[] {
   const entries: unknown[] = ['match', ['get', 'company']];
-  for (const [company, color] of Object.entries(COMPANY_COLORS)) {
-    entries.push(company, color);
+  for (const company of [...new Set(companies.map(text).filter(Boolean))].sort()) {
+    entries.push(company, companyColor(company));
   }
   entries.push('#94a3b8');
   return entries;
+}
+
+function bundleCompanies(bundle: IntelMapBundle | null | undefined): string[] {
+  const companies = new Set<string>();
+  for (const event of bundle?.layer_company_events ?? []) {
+    if (text(event.company)) companies.add(text(event.company));
+  }
+  for (const activity of bundle?.layer_fleet_activity ?? []) {
+    if (text(activity.company)) companies.add(text(activity.company));
+  }
+  for (const vessel of bundle?.fleet_tracks_30d?.vessels ?? []) {
+    if (text(vessel.company)) companies.add(text(vessel.company));
+  }
+  return [...companies];
 }
 
 function featureCollection(features: unknown[]): { type: 'FeatureCollection'; features: unknown[] } {
@@ -876,8 +916,10 @@ export function intelBundleCounts(bundle: IntelMapBundle | null) {
     (vessel) => vessel.activity_status === 'suspected_standby'
   ).length;
   const trackPoints = trackVessels.reduce((sum, vessel) => sum + (vessel.window_point_count ?? 0), 0);
-  const windowDays = bundle?.fleet_tracks_30d?.window_days ?? 30;
-  const standbyThresholdDays = bundle?.fleet_tracks_30d?.standby_threshold_days ?? 28;
+  const rawWindowDays = Number(bundle?.fleet_tracks_30d?.window_days);
+  const windowDays = Number.isFinite(rawWindowDays) && rawWindowDays > 0 ? rawWindowDays : 30;
+  const rawThresholdDays = Number(bundle?.fleet_tracks_30d?.standby_threshold_days);
+  const standbyThresholdDays = Number.isFinite(rawThresholdDays) && rawThresholdDays > 0 ? rawThresholdDays : 28;
   return {
     events,
     fleetActivities,
@@ -891,8 +933,8 @@ export function intelBundleCounts(bundle: IntelMapBundle | null) {
   };
 }
 
-export function createIntelLayerSpecs(): LayerSpecification[] {
-  const companyColorExpr = companyMatchExpression();
+export function createIntelLayerSpecs(bundle?: IntelMapBundle | null): LayerSpecification[] {
+  const companyColorExpr = companyMatchExpression(bundleCompanies(bundle));
   return [
     {
       id: INTEL_LAYER_IDS.aisTracks,

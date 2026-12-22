@@ -66,9 +66,12 @@ jobs:
           if [[ -f .private-data/ais/fleet_tracking.sqlite ]]; then
             cp .private-data/ais/fleet_tracking.sqlite .private/ais/fleet_tracking.sqlite
           fi
-          python -B scripts/ais_tracker.py sync-kb --kb-json "$KB_FILE"
-          python -B scripts/ais_tracker.py collect --kb-json "$KB_FILE" --delay 0.6
-          python -B scripts/ais_tracker.py export --kb-json "$KB_FILE" \
+          if [[ -f .private-data/ais/search_hints.json ]]; then
+            cp .private-data/ais/search_hints.json .private/ais/search_hints.json
+          fi
+          python -B scripts/ais_tracker.py sync-kb --quiet --kb-json "$KB_FILE"
+          python -B scripts/ais_tracker.py collect --quiet --kb-json "$KB_FILE" --delay 0.6
+          python -B scripts/ais_tracker.py export --quiet --kb-json "$KB_FILE" \
             --export-json .private/ais/fleet_tracks_30d.json \
             --intel-bundle .private/itt-extraction/intel-map-bundle.json
 

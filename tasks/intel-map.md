@@ -18,7 +18,7 @@
 
 - [x] 新增 `scripts/ais_tracker.py`（仅标准库）：`sync-kb` / `collect` / `export` 三个命令。
 - [x] SQLite `.private/ais/fleet_tracking.sqlite`（gitignored）：`vessels`、`vessel_identifiers`、`fleet_activities`、`ais_positions` 表与唯一约束。
-- [x] AIS 采集：VesselFinder 公开船舶页 + 公开 `ml3/track` 接口；当前 37/37 艘目标船采集成功，约 6685 个位置点。
+- [x] AIS 采集：VesselFinder 公开船舶页 + 公开 `ml3/track` 接口；当前 37/37 艘目标船采集成功，最新快照约 6,996 个窗口内位置点（持续累积）。
 - [x] 导出规则：近 30 天窗口；AIS 中断 >12h 断段；无坐标不补造；最新船位带 `within_window`。
 - [x] 私有 bundle：`.private/itt-extraction/intel-map-bundle.json`（KB 三图层 + AIS 轨迹）与 `.private/itt-extraction/opportunity-bundle.json`（Layer 3 ITT，当前 15 条）。
 - [x] `scripts/serve-private-opportunity-bundle.mjs` 仅 loopback 提供 `/intel-map-bundle.json` 与 `/opportunity-bundle.json`。
@@ -43,7 +43,7 @@
 - [x] 检查 1920×1080 汇报视图与 4 个既有 BD 视图无回归。
 - [x] 记录 QA 截图 / 结果（`.private/itt-20261222/`）并更新规格验收状态。
 - [x] 新增可提交合成浏览器回归 `npm run test:intel-map` 并接入 `ci.yml`。
-- [x] `npm run test:supabase-local`：6 个 Supabase 迁移与 3 份访问/增量导入/内部情报层 SQL 测试通过（本机 PostgreSQL 16，无 Docker）。
+- [x] `npm run test:supabase-local`：6 个 Supabase 迁移与 3 份访问/增量导入/内部情报层 SQL 测试通过（本机 PostgreSQL 16，无 Docker）；`ci.yml` 已接入 PostgreSQL 16 并运行该测试。
 - [x] AIS 疑似 standby 阈值调整为 >28 天；前端元信息、橙色虚线/琥珀描边、tooltip/详情提示同步。
 - [x] 新增 `.github/workflows/ais-collect.yml` 与 `docs/ops/ais-collection.md`；纳入 CI policy governed workflows。
 - [x] 内部情报生产通道：复用现有 `om_layers` / `om_map_features`，保留 `oc-intel-*` 图层与数据库仅 internal 约束（迁移 `20261222090000_oceanhub_intel_layers_internal_only.sql`）；新增 `scripts/build-intel-map-import.mjs`、`scripts/test-intel-import.mjs`；实时模式自动从授权图层重建三图层，`?intel=` 仅限本地预览。
@@ -52,13 +52,14 @@
 - [x] 新增只读 ITT 生产对账脚本 `scripts/reconcile-itt-export.mjs` 与 `docs/ops/itt-production-reconciliation.md`；基于旧生产快照与当前 15 条导出生成 `.private/itt-20261222/reconciliation.md`：同编号 10 条（标题相近 1 / 表述差异大 9）、仅导出新增 5 条、仅生产旧记录 1 条。
 - [x] 生产 Supabase 迁移已应用（`20261222090000`）；5 个 `oc-intel-*` 图层 / 175 要素已导入并审核为 `reviewed / internal`；生产 RLS 验证匿名 0、普通用户 0、成员 5/175。
 - [x] 生产 ITT 对账导入完成：ITTer 10 条同编号 opportunity_id 绑定生产现有 ID，保留生产已确认的 closed 状态；预检 5 新增 / 10 更新 / 0 冲突；15 条已审核为 `reviewed / internal`，旧拆分重复记录 1 条标记 `rejected / internal`。
+- [x] 自审加固：细项见 `docs/prd/intel-map-v1.md` 验收表“自审加固”（`--quiet`、私有 hints、动态公司颜色、退出登录清图例、XSS 转义、请求取消、无坐标船往返、Host 校验、导入输出仅 `.private/` 且先校验后清理）。
 
 ## 待办
 
 ### 上线准备（已完成，详见 `docs/prd/intel-map-v1.md` §9 / 交付说明）
 
 - [x] 配置 GitHub Secrets：`OCEANHUB_AIS_DATA_REPO`（`liuh886/OceanHub-intel-data`，private）与 `OCEANHUB_AIS_DATA_TOKEN`；KB 快照存入私有仓 `ais/oceanhub_map_layers.json`（因 95 KB 超过 Secret 大小限制）；手动触发 `Scheduled AIS fleet collection` run `50864394929` 成功，私有仓更新提交 `216047a`。
-- [x] 提交/推送（PR #54 → main `7635fde`）并在 Pages 部署后用真实 owner 会话验收生产 `?data=supabase`：Layer 1 72 条 + AIS 37 船/6685 点、Layer 2 29、Layer 3 15；匿名实时模式隐藏情报区；`npm run test:deployed` 通过。
+- [x] 提交/推送（PR #54/#55 → main `fb1bdba`）并在 Pages 部署后用真实 owner 会话验收生产 `?data=supabase`：Layer 1 72 条 + AIS 37 艘/6,996 点、Layer 2 29、Layer 3 15；匿名实时模式隐藏情报区；`npm run test:deployed` 通过；定时采集最新快照已同步刷新到生产内部图层。
 - [x] 跑通远端 `Validate OceanHub`（PR + main）、`Deploy validated OceanHub artifact` 与 Pages `build-info.json` revision 校验。
 - [ ] 确认 Vault 知识库源文件（`_竞争对手/`、`_区域市场/`）更新流程与 `oceanhub_map_layers.json` 重新导出节奏；后续将临时使用的 GitHub token 轮换为仅私有数据仓权限的细粒度 PAT。
 

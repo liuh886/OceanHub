@@ -92,6 +92,7 @@ PostgreSQL 16 二进制（`PG_BIN` 可指定目录，默认自动探测）启动
 `membership_admins` 最小兼容桩，按顺序应用全部 `supabase/migrations/*.sql` 并执行
 `supabase/tests/*.sql`（事务回滚）。2026-12-22 实测 6 个迁移 + 3 份测试全部通过
 （`oceanhub_access.sql`、`oceanhub_incremental_import.sql`、`oceanhub_intel_layers.sql`）。
+`ci.yml` 同样安装 PostgreSQL 16 并执行 `npm run test:supabase-local`。
 该本地 CI 覆盖 SQL 迁移、RLS、增量导入、内部情报保留图层仅对内约束与审计约束，
 不替代真实 Supabase Auth / Edge Functions 的联调。
 

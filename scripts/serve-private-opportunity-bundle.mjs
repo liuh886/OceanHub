@@ -43,6 +43,14 @@ function corsHeaders(origin) {
 }
 
 const server = http.createServer((request, response) => {
+  const host = String(request.headers.host ?? '').trim().toLowerCase();
+  const loopbackHost =
+    /^(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(host) || /^\[::1\](?::\d+)?$/.test(host);
+  if (!loopbackHost) {
+    response.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end('Only loopback Host headers are served');
+    return;
+  }
   const origin = request.headers.origin;
   const headers = corsHeaders(typeof origin === 'string' ? origin : undefined);
 

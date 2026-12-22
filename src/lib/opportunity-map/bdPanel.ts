@@ -229,7 +229,7 @@ export function initBdPanel(onOpen: (publicRef: string) => void): BdPanelControl
             <p class="om-bd-card-meta">领域：${escapeHtml(safe.domains.map((d) => BD_DOMAIN_LABELS[d] ?? d).join(' · ') || '未标注')}</p>
             <p class="om-bd-card-meta">能力缺口：${safe.capabilityGaps.length ? escapeHtml(safe.capabilityGaps.join(' / ')) : '未标注'}</p>
             <p class="om-bd-card-meta">业主：${escapeHtml(safe.owner)} · 截止：${escapeHtml(formatDeadline(safe.deadlineAt, now))}</p>
-            <p class="om-bd-card-provenance">只读分享 · ${safe.publicRef}${source ? ` · 来源：${source}` : ''}</p>
+            <p class="om-bd-card-provenance">只读分享 · ${escapeHtml(safe.publicRef)}${source ? ` · 来源：${source}` : ''}</p>
           </article>`;
         })
         .join('');

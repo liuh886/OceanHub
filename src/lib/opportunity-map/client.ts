@@ -55,7 +55,6 @@ import { formatDeadline, formatUpdated, formatUsd, deriveDisplayStatus } from '.
 import { initBdPanel, type BdPanelController } from './bdPanel';
 import { findHistoricalAwards, toBdRecord, type BdRecord } from './bdViews';
 import {
-  COMPANY_COLORS,
   EVENT_TYPE_LABELS,
   FLEET_STATUS_LABELS,
   INTEL_LAYER_IDS,
@@ -66,6 +65,7 @@ import {
   VESSEL_ROLE_LABELS,
   buildIntelBundleFromLayerFeatures,
   buildIntelFeatureCollections,
+  companyColor,
   createIntelLayerSpecs,
   defaultIntelBundleUrl,
   fetchIntelBundle,
@@ -540,6 +540,12 @@ function updateIntelUi(): void {
   if (!section) return;
   if (!intelBundle) {
     section.hidden = true;
+    const legend = document.getElementById('om-intel-legend');
+    const items = document.getElementById('om-intel-legend-items');
+    const note = document.getElementById('om-intel-legend-note');
+    if (legend) legend.hidden = true;
+    if (items) items.replaceChildren();
+    if (note) note.textContent = '';
     return;
   }
   section.hidden = false;
@@ -579,7 +585,7 @@ function populateIntelLegend(): void {
   const companySwatches = companies
     .map(
       (company) =>
-        `<span class="om-legend-item"><span class="om-swatch" style="background:${escapeHtml(COMPANY_COLORS[company] ?? '#94a3b8')}"></span>${escapeHtml(company)}</span>`
+        `<span class="om-legend-item"><span class="om-swatch" style="background:${escapeHtml(companyColor(company))}"></span>${escapeHtml(company)}</span>`
     )
     .join('');
   const prioritySwatches = Object.entries(PRIORITY_COLORS)
@@ -618,7 +624,7 @@ function installIntelLayers(): void {
     if (source?.setData) source.setData(data);
     else if (!source) map.addSource(sourceId, { type: 'geojson', data } as never);
   }
-  for (const layer of createIntelLayerSpecs()) {
+  for (const layer of createIntelLayerSpecs(intelBundle)) {
     if (!map.getLayer(layer.id)) map.addLayer(layer as never);
   }
   applyIntelVisibility();
@@ -638,7 +644,8 @@ function intelDetailSection(title: string, rows: Array<[string, unknown]>, text?
 }
 
 function intelStandbyThresholdDays(): number {
-  return intelBundle?.fleet_tracks_30d?.standby_threshold_days ?? 28;
+  const value = Number(intelBundle?.fleet_tracks_30d?.standby_threshold_days);
+  return Number.isFinite(value) && value > 0 ? value : 28;
 }
 
 function activityStatusLabel(value: unknown): string {
@@ -668,7 +675,7 @@ function intelTooltipMarkup(feature: MapGeoJSONFeature): string {
       <p class="om-tooltip-meta">${escapeHtml(String(p.company ?? ''))} · AIS ${escapeHtml(String(p.observed_at ?? ''))}${standby}</p>`;
   }
   return `<p class="om-tooltip-title">${escapeHtml(String(p.name ?? 'Ship track'))}</p>
-    <p class="om-tooltip-meta">${escapeHtml(String(p.company ?? ''))} · ${String(p.point_count ?? 0)} 点 · 近 30 天${p.activity_status === 'suspected_standby' ? ' · 疑似 standby' : ''}</p>`;
+    <p class="om-tooltip-meta">${escapeHtml(String(p.company ?? ''))} · ${escapeHtml(String(p.point_count ?? 0))} 点 · 近 30 天${p.activity_status === 'suspected_standby' ? ' · 疑似 standby' : ''}</p>`;
 }
 
 function openIntelDetail(feature: MapGeoJSONFeature): void {
@@ -787,6 +794,8 @@ function openIntelDetail(feature: MapGeoJSONFeature): void {
   const titleNode = el<HTMLElement>('om-opportunity-title');
   const body = el<HTMLElement>('om-opportunity-body');
   if (selectedCountry) closeCountry({ silent: true, restoreFocus: false });
+  opportunityRequestToken += 1;
+  countryRequestToken += 1;
   selectedOpportunity = null;
   titleNode.textContent = title;
   body.innerHTML = markup;
