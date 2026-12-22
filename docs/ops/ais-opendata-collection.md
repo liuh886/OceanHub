@@ -20,7 +20,7 @@
 ## 采集范围与筛选
 
 - 仅采集公开 Digitraffic 元数据中名称匹配海洋调查/水下支持关键词的船舶：`survey|subsea|seismic|research|explorer|offshore|geophys*|geotech*|hydrograph*`；另支持私有 `ais/opendata_extra_watchlist.json` 人工补充名单（可选，不存入公开仓库）。
-- 2026-12-23 首次快照（951 个在线 AIS 目标）按该规则筛出 **5 艘**候选船，写入私有历史库；不把船名/MMSI/坐标写入公开仓库或公开日志。
+- 2026-12-23 首次本地快照（951 个在线 AIS 目标）按该规则筛出 **5 艘**候选船；随后 GitHub Actions 工作流运行 `51163717357` 成功（在线目标 961，筛选 5 艘），私有数据仓提交 `54dfc81` 新增 `ais/opendata_tracking.sqlite`（5 艘 / 5 个位置 / 1 次运行记录）与 `ais/opendata_tracks_30d.json`，许可与署名元数据完整。不把船名/MMSI/坐标写入公开仓库或公开日志。
 - 存储：私有数据仓 `liuh886/OceanHub-intel-data` 下：
   - `ais/opendata_tracking.sqlite`（`opendata_vessels`、`opendata_positions`、`opendata_runs`）
   - `ais/opendata_tracks_30d.json`（30 天导出，含许可、署名、来源链接、船舶元数据、点位与按 12h 缺口断开的分段）
