@@ -147,7 +147,7 @@ try {
 
   const reducedMotion = await browser.newContext({ reducedMotion: 'reduce' });
   const reducedPage = await reducedMotion.newPage();
-  await reducedPage.goto(base.href, { waitUntil: 'domcontentloaded' });
+  await reducedPage.goto(route('overview/'), { waitUntil: 'domcontentloaded' });
   const reducedState = await reducedPage.evaluate(() => ({
     preference: matchMedia('(prefers-reduced-motion: reduce)').matches,
     revealOpacity: getComputedStyle(document.querySelector('.reveal')).opacity

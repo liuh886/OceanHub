@@ -16,18 +16,23 @@ interface Props {
   fullBleed?: boolean;
   /** Defaults to English; Chinese-first pages pass `zh-CN`. */
   lang?: string;
+  /** Optional canonical path relative to the deployed base (e.g. '' for the home map). */
+  canonicalPath?: string;
 }
 
 const {
   title,
   description = 'OceanHub turns offshore project decisions into traceable evidence plans, capability needs and collaboration paths.',
   fullBleed = false,
-  lang = 'en'
+  lang = 'en',
+  canonicalPath
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL;
 const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const canonical = canonicalPath === undefined
+  ? new URL(Astro.url.pathname, Astro.site)
+  : new URL(`${base}${canonicalPath.replace(/^\/+/, '')}`, Astro.site);
 const accountConfig = {
   enabled: true,
   billingEnabled: false,
@@ -195,6 +200,8 @@ const accountConfig = {
               <a href={url('europe-atlas/')} class="hover:text-white">Europe Atlas</a>
               <a href={url('insights/')} class="hover:text-white">Engineering Intelligence</a>
               <a href={url('itt/')} class="hover:text-white">ITT 周报（登录）</a>
+              <a href={url('overview/')} class="hover:text-white">Overview（旧首页回退）</a>
+              <a href={url('market/')} class="hover:text-white">Public Market 预览</a>
             </div>
           </div>
           <div class="md:col-span-3">

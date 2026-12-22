@@ -15,7 +15,7 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   await mockSharedAccount(page);
 
-  await page.goto(base.href, { waitUntil: 'networkidle' });
+  await page.goto(new URL('overview/', base).href, { waitUntil: 'networkidle' });
   const navState = await page.evaluate(() => {
     const visible = (element) => {
       const rect = element.getBoundingClientRect();
@@ -35,6 +35,13 @@ try {
     assert(navState.footerLinks.some((link) => link.href.endsWith(`/${target}`)), `footer missing legacy route ${target}`);
   }
   console.log('PASS primary navigation has three entries and footer retains legacy routes');
+  const rootResponse = await page.request.get(base.href);
+  assert.equal(rootResponse.status(), 200);
+  assert.match(await rootResponse.text(), /id="opportunity-map"/, 'root should render the map-centric home component');
+  assert.equal((await page.request.get(new URL('overview/', base).href)).status(), 200, 'overview fallback route must remain available');
+  const marketResponse = await page.request.get(new URL('market/', base).href);
+  assert.equal(marketResponse.status(), 200, 'public market preview route must be available');
+  console.log('PASS root map home, overview fallback and market preview routes');
 
   await page.goto(new URL('atlas/', base).href, { waitUntil: 'networkidle' });
   await page.getByRole('heading', { level: 1, name: '欧洲哪里分布着 0–5 米极浅水带？' }).waitFor();

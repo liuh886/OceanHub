@@ -1,0 +1,227 @@
+---
+import 'maplibre-gl/dist/maplibre-gl.css';
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="公开市场情报 | Public Market | OceanHub"
+  description="OceanHub 公开市场情报预览：仅展示经审核、许可批准且未撤回的公开市场事件；无坐标与未知日期单列。"
+  lang="zh-CN"
+>
+  <section class="mx-auto max-w-7xl px-6 py-10 sm:px-8 md:py-14" id="market-preview">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-3xl">
+        <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">Public Market · 预览</p>
+        <h1 class="mt-3 font-display text-3xl font-black tracking-tight text-white sm:text-5xl">公开市场情报</h1>
+        <p class="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
+          只展示来源许可获批、编辑审核通过且未撤回的公开市场事件。未定位与未知日期单独列出，不用国家中心或抓取日期补造。
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a id="market-mode-live" class="conv-button-secondary" href="?">实时公开数据</a>
+        <a id="market-mode-sample" class="conv-button-secondary" href="?sample=1">合成样例</a>
+        <a class="conv-button-secondary" href="../atlas/">浏览 Atlas 专题</a>
+      </div>
+    </div>
+
+    <p id="market-notice" class="mt-5 rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-100" role="status" aria-live="polite">
+      正在读取公开市场事件…
+    </p>
+
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_.85fr]">
+      <div id="public-market-map" class="h-[420px] overflow-hidden rounded-2xl border border-white/10 bg-slate-950/60" role="application" aria-label="公开市场事件地图"></div>
+      <div class="market-panel rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="font-display text-lg font-bold text-white">事件列表</h2>
+          <span id="public-market-count" class="font-mono text-xs text-slate-400">0</span>
+        </div>
+        <div id="public-market-list" class="mt-4 space-y-3" aria-live="polite"></div>
+        <div id="public-market-empty" class="mt-4 rounded-xl border border-white/10 p-4 text-sm text-slate-300" hidden></div>
+      </div>
+    </div>
+
+    <div id="public-market-detail" class="mt-6 rounded-2xl border border-cyan-300/20 bg-white/[0.025] p-5" hidden aria-live="polite"></div>
+    <p class="mt-4 text-xs leading-relaxed text-slate-500">
+      当前真实公开事件以审核发布为准；本页不展示内部情报、内部研判或未授权船位。
+    </p>
+  </section>
+</Layout>
+
+<script>
+  import * as maplibregl from 'maplibre-gl';
+  import type { MapGeoJSONFeature, MapMouseEvent } from 'maplibre-gl';
+  import { getBasemapStyle, resolveTheme } from '../../lib/opportunity-map/mapStyle';
+  import {
+    createPublicMarketFetcher,
+    sanitizePublicMarketRows,
+    splitPublicMarketEvents,
+    type PublicMarketEvent
+  } from '../../lib/opportunity-map/publicMarket';
+  import { publicMarketSampleRows, publicTopicLinks } from '../../data/opportunity-map/publicMarketSample';
+  import { opportunityMapSupabase } from '../../lib/opportunity-map/supabaseConfig';
+
+  const base = import.meta.env.BASE_URL;
+  const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
+  const sampleMode = new URLSearchParams(window.location.search).get('sample') === '1';
+  const notice = document.getElementById('market-notice') as HTMLElement;
+  const list = document.getElementById('public-market-list') as HTMLElement;
+  const empty = document.getElementById('public-market-empty') as HTMLElement;
+  const count = document.getElementById('public-market-count') as HTMLElement;
+  const detail = document.getElementById('public-market-detail') as HTMLElement;
+  const mapNode = document.getElementById('public-market-map') as HTMLElement;
+  let map: maplibregl.Map | null = null;
+
+  const escapeHtml = (value: string) =>
+    value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] ?? char));
+
+  function topicLinks(event: PublicMarketEvent): string {
+    return event.relatedTopicIds
+      .map((id) => publicTopicLinks[id])
+      .filter(Boolean)
+      .map((link) => `<a class="conv-inline-link" href="${url(link.href)}">${escapeHtml(link.label)}</a>`)
+      .join(' · ');
+  }
+
+  function eventCard(event: PublicMarketEvent): string {
+    const date = event.occurredOn ?? '日期未知';
+    const location = event.classification === 'located' ? '已定位' : event.isUndated ? '未知日期' : '仅区域';
+    return `<button type="button" class="block w-full rounded-xl border border-white/10 bg-white/[0.02] p-3 text-left transition hover:border-cyan-300/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300" data-event-id="${escapeHtml(event.eventId)}">
+      <span class="flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-wide text-slate-400"><span>${escapeHtml(date)} · ${escapeHtml(event.region)}</span><span>${location}</span></span>
+      <span class="mt-1 block text-sm font-bold text-white">${escapeHtml(event.publicSummary.slice(0, 110))}${event.publicSummary.length > 110 ? '…' : ''}</span>
+      <span class="mt-1 block text-xs text-slate-500">来源：${escapeHtml(event.sourceName)}</span>
+    </button>`;
+  }
+
+  function renderDetail(event: PublicMarketEvent): void {
+    detail.hidden = false;
+    const source = event.sourceUrl
+      ? `<a class="conv-inline-link" href="${escapeHtml(event.sourceUrl)}" target="_blank" rel="noopener noreferrer">查看来源 ↗</a>`
+      : escapeHtml(event.sourceName);
+    const topics = topicLinks(event);
+    const coords = event.lat !== null && event.lon !== null
+      ? `纬度 ${event.lat.toFixed(3)} · 经度 ${event.lon.toFixed(3)}`
+      : '无精确点位（不补造）';
+    detail.innerHTML = `<div class="flex flex-wrap items-start justify-between gap-3">
+      <div><p class="font-mono text-[11px] uppercase tracking-wide text-cyan-300">${sampleMode ? '合成样例 · 非真实事件' : '公开市场事件'}</p>
+      <h2 class="mt-1 font-display text-xl font-black text-white">${escapeHtml(event.publicSummary)}</h2></div>
+      <button type="button" id="public-market-close" class="conv-button-secondary">收起</button>
+    </div>
+    <dl class="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+      <div><dt class="text-xs text-slate-500">发生日期 / 精度</dt><dd>${escapeHtml(event.occurredOn ?? '未知')} · ${escapeHtml(event.occurredDatePrecision)}</dd></div>
+      <div><dt class="text-xs text-slate-500">发布 / 核验</dt><dd>${escapeHtml(event.publishedOn ?? '未标注')} / ${escapeHtml(event.verifiedOn ?? '未标注')}</dd></div>
+      <div><dt class="text-xs text-slate-500">区域 / 国家</dt><dd>${escapeHtml(event.region)} · ${escapeHtml(event.countryCode ?? '未标注')}</dd></div>
+      <div><dt class="text-xs text-slate-500">位置</dt><dd>${escapeHtml(coords)} · ${escapeHtml(event.geometryPrecision)}</dd></div>
+      <div><dt class="text-xs text-slate-500">来源</dt><dd>${source}</dd></div>
+      <div><dt class="text-xs text-slate-500">关联专题</dt><dd>${topics || '暂无公开关联'}</dd></div>
+    </dl>
+    <p class="mt-3 text-xs text-slate-500">来源许可：${escapeHtml(event.sourceLicenseStatus)} · 事件 ID：${escapeHtml(event.eventId)}</p>`;
+    const close = document.getElementById('public-market-close');
+    close?.addEventListener('click', () => { detail.hidden = true; });
+  }
+
+  function renderEvents(events: PublicMarketEvent[], sourceLabel: string): void {
+    const split = splitPublicMarketEvents(events);
+    const ordered = [...split.located, ...split.unlocated, ...split.undated];
+    count.textContent = String(ordered.length);
+    notice.textContent = sourceLabel;
+    notice.dataset.source = sampleMode ? 'sample' : 'live';
+    list.innerHTML = [
+      split.located.length ? `<p class="font-mono text-[11px] uppercase tracking-wide text-slate-400">已定位 · ${split.located.length}</p>${split.located.map(eventCard).join('')}` : '',
+      split.unlocated.length ? `<p class="mt-4 font-mono text-[11px] uppercase tracking-wide text-slate-400">仅区域（无精确点位）· ${split.unlocated.length}</p>${split.unlocated.map(eventCard).join('')}` : '',
+      split.undated.length ? `<p class="mt-4 font-mono text-[11px] uppercase tracking-wide text-slate-400">未知日期 · ${split.undated.length}</p>${split.undated.map(eventCard).join('')}` : ''
+    ].join('');
+    list.querySelectorAll<HTMLButtonElement>('[data-event-id]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const event = events.find((item) => item.eventId === button.dataset.eventId);
+        if (!event) return;
+        renderDetail(event);
+        if (event.lat !== null && event.lon !== null) map?.flyTo({ center: [event.lon, event.lat], zoom: 6 });
+      });
+    });
+    empty.hidden = ordered.length > 0;
+    if (!ordered.length) {
+      empty.textContent = sampleMode
+        ? '合成样例集为空。'
+        : '当前没有已审核并获准公开的市场事件。请等待来源许可与编辑审核；页面不会静默切换为样例数据。';
+    }
+    renderMap(split.located);
+  }
+
+  function renderMap(events: PublicMarketEvent[]): void {
+    if (map) { map.remove(); map = null; }
+    if (!events.length) {
+      mapNode.innerHTML = '<div class="flex h-full items-center justify-center p-6 text-sm text-slate-400">当前没有可绘制的已定位公开事件（无定位数据时不会生成虚构点位）。</div>';
+      return;
+    }
+    mapNode.innerHTML = '';
+    map = new maplibregl.Map({
+      container: mapNode,
+      style: getBasemapStyle(resolveTheme()),
+      center: [events[0].lon ?? 0, events[0].lat ?? 0],
+      zoom: 4,
+      attributionControl: false
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    map.on('load', () => {
+      if (!map) return;
+      const features = events.flatMap((event) => {
+        if (event.lat === null || event.lon === null) return [];
+        return [{
+          type: 'Feature' as const,
+          id: event.eventId,
+          geometry: { type: 'Point' as const, coordinates: [event.lon, event.lat] as [number, number] },
+          properties: { event_id: event.eventId, title: event.publicSummary }
+        }];
+      });
+      map.addSource('public-market-events', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features }
+      });
+      map.addLayer({
+        id: 'public-market-events-circle',
+        type: 'circle',
+        source: 'public-market-events',
+        paint: {
+          'circle-color': '#1559B7',
+          'circle-radius': 7,
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 1.5
+        }
+      });
+      map.on('click', 'public-market-events-circle', (event: MapMouseEvent & { features?: MapGeoJSONFeature[] }) => {
+        const feature = event.features?.[0];
+        const id = feature?.properties?.event_id;
+        const selected = events.find((item) => item.eventId === id);
+        if (selected) renderDetail(selected);
+      });
+    });
+  }
+
+  async function loadEvents(): Promise<void> {
+    if (sampleMode) {
+      const events = sanitizePublicMarketRows(publicMarketSampleRows);
+      renderEvents(events, '合成样例 · 仅用于界面与跨产品路径验收，不代表真实公告或招标。');
+      return;
+    }
+    try {
+      const fetcher = createPublicMarketFetcher({
+        url: opportunityMapSupabase.url,
+        publishableKey: opportunityMapSupabase.publishableKey
+      });
+      const events = await fetcher.listEvents({ limit: 200 });
+      renderEvents(events, events.length
+        ? `来源：公开市场读模型 · 最近更新 ${events[0]?.updatedAt ?? '未标注'}`
+        : '公开市场读模型已连接：当前尚无经审核并获准公开的真实事件。');
+    } catch {
+      notice.textContent = '公开市场数据暂时无法读取；未自动替换为演示数据，请稍后重试。';
+      notice.dataset.source = 'error';
+      list.replaceChildren();
+      empty.hidden = false;
+      empty.textContent = '读取失败：请检查网络或稍后重试。';
+      count.textContent = '0';
+      mapNode.innerHTML = '<div class="flex h-full items-center justify-center p-6 text-sm text-slate-400">地图暂不可用。</div>';
+    }
+  }
+
+  void loadEvents();
+</script>
