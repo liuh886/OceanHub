@@ -64,7 +64,7 @@ npm run intel:prepare-import
 
 ```powershell
 npm run test:intel-import      # 合成 bundle -> 导入 Payload -> 还原计数 / 字段契约
-npm run test:supabase-local    # 6 个迁移 + 3 份 SQL 测试（含 oc-intel 仅对内约束与 RLS）
+npm run test:supabase-local    # 6 个迁移 + 3 份 SQL 测试（含 oc-intel 仅对内约束与 RLS；CI 用 PostgreSQL 16 运行）
 npm run test:intel-map         # 浏览器：本地 bundle + 静态防泄漏 + 模拟实时 oc-intel 通道
 npm run ci
 ```
@@ -76,7 +76,7 @@ npm run ci
 - [x] 迁移 `20261222090000_oceanhub_intel_layers_internal_only.sql` 已应用到生产 Supabase，并写入 `supabase_migrations.schema_migrations`；`om_layers_intel_internal_only` 与 `om_map_features_intel_internal_only` 约束已生效。
 - [x] 通过生产服务端 RPC 流程 `om_write_layer` → `om_write_features` → `om_review_layer` 导入 5 个保留图层、175 个要素，均为 `reviewed / internal`；`om_admin_events` 记录 `upsert_layer=5`、`import_features=5`、`review_layer=5`。
 - [x] 生产 RLS 验证：匿名角色 0 层、普通登录非成员 0 层、owner 成员 5 层 / 175 要素；匿名 REST `GET /rest/v1/om_layers?layer_id=like.oc-intel-*` 返回 `[]`。
-- [x] GitHub Pages 部署后（main `7635fde`），以真实 owner 会话访问生产 `?data=supabase` 验收通过：页面显示 Layer 1 = 46 事件 + 26 船队活动 + AIS 37 艘/6685 点（近 30 天）、Layer 2 = 29、Layer 3 = 15；六个情报 MapLibre 图层全部安装；匿名实时模式情报区隐藏且图层未创建；控制台无错误。
-- 后续刷新数据：重新执行 `python scripts/ais_tracker.py export` → `npm run intel:prepare-import`，再按相同 `om_write_layer` / `om_write_features` / `om_review_layer`（或 `/manage/`）流程提交并审核为 `internal / reviewed`。
+- [x] GitHub Pages 部署后（main `fb1bdba`），以真实 owner 会话访问生产 `?data=supabase` 验收通过：页面显示 Layer 1 = 46 事件 + 26 船队活动 + AIS 37 艘 / 6,996 点（近 30 天，已同步定时采集最新快照）、Layer 2 = 29、Layer 3 = 15；六个情报 MapLibre 图层全部安装；匿名实时模式情报区隐藏且图层未创建；控制台无错误；`npm run test:deployed` 通过。
+- 后续刷新数据：从私有数据仓最新 `itt-extraction/intel-map-bundle.json` 经 `buildIntelMapImportLayers`/`cleanFeatures` 生成 `om_write_layer` → `om_write_features` → `om_review_layer(..., 'reviewed', 'internal')` SQL（或通过 `/manage/` 上传 GeoJSON），导入并审核后生产快照即更新；不要直接写入 `public` / `partner` 可见性。
 
 相关：`docs/prd/intel-map-v1.md`、`docs/ops/ais-collection.md`、`docs/supabase-setup.md`。

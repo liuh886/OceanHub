@@ -40,9 +40,10 @@ function parseArgs(argv) {
 }
 
 function safeOutDir(outDir) {
+  const privateRoot = path.join(repoRoot, '.private');
   const resolved = path.resolve(outDir);
-  if (resolved === repoRoot || resolved === path.parse(resolved).root) {
-    throw new Error('Refusing to use repository root or filesystem root as --out.');
+  if (resolved === privateRoot || !resolved.startsWith(`${privateRoot}${path.sep}`)) {
+    throw new Error('--out must be a subdirectory inside .private/ so private intel payloads stay local and gitignored.');
   }
   return resolved;
 }
@@ -65,12 +66,34 @@ function main() {
   if (!Array.isArray(layers) || !layers.length) throw new Error('No intel layers generated.');
 
   const outDir = safeOutDir(options.out);
+
+  // Validate every layer/feature before touching the output directory so a
+  // failed run never deletes a previous valid payload.
+  const prepared = layers.map((entry) => {
+    const cleanedLayer = cleanLayer(entry.layer);
+    const layerId = entry.layer.layerId;
+    if (!entry.features.length) return { entry, cleanedLayer, batches: [] };
+    const seen = new Set();
+    for (const feature of entry.features) {
+      if (!feature.id || seen.has(feature.id)) throw new Error(`Duplicate or empty feature id in ${layerId}: ${feature.id}`);
+      seen.add(feature.id);
+    }
+    const batches = [];
+    for (let offset = 0; offset < entry.features.length; offset += MAX_FEATURES_PER_BATCH) {
+      const batch = entry.features.slice(offset, offset + MAX_FEATURES_PER_BATCH);
+      // Validates coordinates, geometry/type compatibility, property size and IDs
+      // using the exact production Edge Function rules.
+      const validated = cleanFeatures(layerId, batch, entry.layer.geometryType);
+      batches.push({ features: batch, validatedCount: validated.length });
+    }
+    return { entry, cleanedLayer, batches };
+  });
+
   if (!options.check) rmSync(outDir, { recursive: true, force: true });
 
   const manifestLayers = [];
   let totalFeatures = 0;
-  for (const entry of layers) {
-    const cleanedLayer = cleanLayer(entry.layer);
+  for (const { entry, cleanedLayer, batches } of prepared) {
     const layerId = entry.layer.layerId;
     if (!entry.features.length) {
       manifestLayers.push({
@@ -85,19 +108,6 @@ function main() {
         batches: []
       });
       continue;
-    }
-    const seen = new Set();
-    for (const feature of entry.features) {
-      if (!feature.id || seen.has(feature.id)) throw new Error(`Duplicate or empty feature id in ${layerId}: ${feature.id}`);
-      seen.add(feature.id);
-    }
-    const batches = [];
-    for (let offset = 0; offset < entry.features.length; offset += MAX_FEATURES_PER_BATCH) {
-      const batch = entry.features.slice(offset, offset + MAX_FEATURES_PER_BATCH);
-      // Validates coordinates, geometry/type compatibility, property size and IDs
-      // using the exact production Edge Function rules.
-      const validated = cleanFeatures(layerId, batch, entry.layer.geometryType);
-      batches.push({ features: batch, validatedCount: validated.length });
     }
     const layerFile = `layers/${layerId}.layer.json`;
     const featureFiles = [];

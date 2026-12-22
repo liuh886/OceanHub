@@ -11,6 +11,8 @@ import {
   INTEL_PROD_LAYER_IDS,
   buildIntelBundleFromLayerFeatures,
   buildIntelImportLayers,
+  companyColor,
+  createIntelLayerSpecs,
   intelBundleCounts
 } from '../src/lib/opportunity-map/intelLayers.ts';
 
@@ -252,4 +254,54 @@ test('empty/partial layer payloads are handled without inventing coordinates', (
   assert.equal(layers.find((entry) => entry.layer.layerId === INTEL_PROD_LAYER_IDS.companyEvents).features.length, 0);
   const rebuilt = buildIntelBundleFromLayerFeatures(Object.fromEntries(layers.map((entry) => [entry.layer.layerId, entry.features])));
   assert.equal(rebuilt, null);
+});
+
+test('a vessel without track or latest geometry survives production round-trip', () => {
+  const partial = {
+    ...bundle,
+    fleet_tracks_30d: {
+      ...bundle.fleet_tracks_30d,
+      vessels: [
+        ...bundle.fleet_tracks_30d.vessels,
+        {
+          vessel_key: 'synthetic-unlocated',
+          name: 'Synthetic Unlocated',
+          company: 'TGS',
+          entity_role: 'competitor',
+          vessel_role: 'obsm',
+          status: 'active',
+          activity_status: 'unknown',
+          last_seen_age_days: null,
+          latest_position: null,
+          track: null,
+          window_point_count: 0,
+          first_seen_in_window: null,
+          last_seen_in_window: null,
+          collect_status: 'no_position'
+        }
+      ]
+    }
+  };
+  const layers = buildIntelImportLayers(partial);
+  const eventLayer = layers.find((entry) => entry.layer.layerId === INTEL_PROD_LAYER_IDS.companyEvents);
+  assert.equal(eventLayer.features[0].properties.intel_meta.unlocated_vessels.length, 1);
+  const byLayer = Object.fromEntries(layers.map((entry) => [entry.layer.layerId, entry.features]));
+  const rebuilt = buildIntelBundleFromLayerFeatures(byLayer);
+  assert.ok(rebuilt);
+  const vessels = rebuilt.fleet_tracks_30d.vessels;
+  assert.equal(vessels.length, 3);
+  const unlocated = vessels.find((vessel) => vessel.vessel_key === 'synthetic-unlocated');
+  assert.ok(unlocated, 'unlocated vessel metadata must survive');
+  assert.equal(unlocated.collect_status, 'no_position');
+  assert.equal(unlocated.track, null);
+  assert.equal(intelBundleCounts(rebuilt).trackedVessels, intelBundleCounts(partial).trackedVessels);
+});
+
+test('company colors are assigned dynamically from runtime company strings', () => {
+  const colors = ['Acme Offshore', 'Beta Surveys', 'Acme Offshore'].map((name) => companyColor(name));
+  assert.match(colors[0], /^#[0-9a-f]{6}$/);
+  assert.equal(colors[0], colors[2]);
+  assert.match(companyColor(''), /^#[0-9a-f]{6}$/);
+  const specs = createIntelLayerSpecs(bundle);
+  assert.equal(specs.length, 6);
 });

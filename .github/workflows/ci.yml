@@ -96,6 +96,16 @@ jobs:
       - name: Test internal intel production import contract
         run: npm run test:intel-import
 
+      - name: Install PostgreSQL 16 for local SQL CI
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-16
+          fi
+
+      - name: Test Supabase migrations and RLS with local PostgreSQL
+        run: npm run test:supabase-local
+
       - name: Install Chromium
         if: needs.scope.outputs.browser == 'true'
         run: npx playwright install --with-deps chromium

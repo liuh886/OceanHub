@@ -2,6 +2,8 @@
 """Offline unit tests for scripts/ais_tracker.py (stdlib unittest only)."""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sqlite3
 import struct
@@ -389,6 +391,70 @@ class CollectFallbackTests(unittest.TestCase):
                 self.assertEqual(vessel["imo"], "9441532")
             finally:
                 conn.close()
+
+
+class WatchlistAndQuietTests(unittest.TestCase):
+    def _kb(self, activities):
+        return {
+            "schema_version": 1.2,
+            "generated_at": "2026-01-01T00:00:00+08:00",
+            "layer_fleet_activity": activities,
+            "layer_company_events": [],
+            "layer_market_opportunities": [],
+        }
+
+    def test_sync_reconciles_removed_renamed_vessels_and_status(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db_path = root / "test.sqlite"
+            kb1 = root / "kb1.json"
+            kb2 = root / "kb2.json"
+            kb1.write_text(json.dumps(self._kb([
+                {"id": "a1", "company": "Co", "vessels": ["Old Vessel"], "status": "mobilizing"},
+                {"id": "a2", "company": "Co", "vessels": ["Active Vessel"], "status": "active"},
+            ])), encoding="utf-8")
+            kb2.write_text(json.dumps(self._kb([
+                {"id": "a2", "company": "Co", "vessels": ["Renamed Vessel"], "status": "repair"},
+            ])), encoding="utf-8")
+            conn = ais_tracker.connect(db_path)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    ais_tracker.sync_kb(conn, kb1, quiet=True)
+                rows = {row["vessel_key"]: row for row in conn.execute("SELECT * FROM vessels")}
+                self.assertEqual(rows["active-vessel"]["status"], "active")
+                self.assertEqual(rows["old-vessel"]["in_watchlist"], 1)
+
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    ais_tracker.sync_kb(conn, kb2, quiet=True)
+                self.assertEqual(buf.getvalue(), "")
+                rows = {row["vessel_key"]: row for row in conn.execute("SELECT * FROM vessels")}
+                self.assertEqual(rows["old-vessel"]["in_watchlist"], 0)
+                self.assertEqual(rows["active-vessel"]["in_watchlist"], 0)
+                self.assertEqual(rows["renamed-vessel"]["in_watchlist"], 1)
+                self.assertEqual(rows["renamed-vessel"]["status"], "repair")
+
+                export_path = root / "tracks.json"
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    exported = ais_tracker.export_tracks(
+                        conn, 30, export_path, None, kb2, quiet=True
+                    )
+                self.assertEqual(buf.getvalue(), "")
+                self.assertEqual([v["vessel_key"] for v in exported["vessels"]], ["renamed-vessel"])
+            finally:
+                conn.close()
+
+    def test_search_hints_load_from_explicit_private_json_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            hints_path = Path(tmp) / "hints.json"
+            hints_path.write_text(json.dumps({"Vessel X (Alias)": ["Alias X", "Vessel X"]}), encoding="utf-8")
+            try:
+                ais_tracker.load_search_hints(hints_path)
+                self.assertIn("Alias X", ais_tracker.query_variants("Vessel X (Alias)"))
+            finally:
+                ais_tracker.load_search_hints(Path(tmp) / "missing.json")
+                self.assertEqual(ais_tracker.SEARCH_HINTS, {})
 
 
 if __name__ == "__main__":

@@ -422,11 +422,14 @@ async function main() {
     });
     livePage.on('request', (request) => liveRequests.push(request.url()));
     await livePage.addInitScript(() => {
+      window.__qaAuth = { user: { id: '00000000-0000-4000-8000-000000000901', email: 'qa@example.invalid' } };
       window.HaoAccount = {
-        getState: () => ({ user: { id: '00000000-0000-4000-8000-000000000901', email: 'qa@example.invalid' }, loading: false }),
+        getState: () => ({ user: window.__qaAuth.user, loading: false }),
         getClient: async () => ({
           auth: {
-            getSession: async () => ({ data: { session: { access_token: 'qa-access-token' } } }),
+            getSession: async () => ({
+              data: { session: window.__qaAuth.user ? { access_token: 'qa-access-token' } : null }
+            }),
             signOut: async () => ({})
           }
         }),
@@ -439,12 +442,13 @@ async function main() {
     await livePage.route('**/rest/v1/**', async (route) => {
       const target = new URL(route.request().url());
       const table = target.pathname.split('/').pop() ?? '';
+      const authorized = Boolean(route.request().headers().authorization);
       if (table === 'om_layers') {
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(prodLayerRows) });
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(authorized ? prodLayerRows : []) });
       }
       if (table === 'om_map_features') {
         const layerId = (target.searchParams.get('layer_id') ?? '').replace(/^eq\./, '');
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(prodFeatureRows[layerId] ?? []) });
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(authorized ? (prodFeatureRows[layerId] ?? []) : []) });
       }
       return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     });
@@ -478,6 +482,29 @@ async function main() {
     assert(liveRequests.some((url) => url.includes('/rest/v1/om_layers')), 'live mode should read om_layers');
     assert(liveRequests.some((url) => url.includes('/rest/v1/om_map_features')), 'live mode should read om_map_features');
     assert.deepEqual(liveErrors, [], `live browser errors: ${liveErrors.join(' | ')}`);
+
+    // Logout must clear the intel legend/items, not just hide the layer panel.
+    await livePage.evaluate(() => {
+      window.__qaAuth.user = null;
+      window.dispatchEvent(new CustomEvent('hao:account-changed', { detail: { user: null, loading: false } }));
+    });
+    await livePage.waitForFunction(() => {
+      const section = document.getElementById('om-intel-layers');
+      const legend = document.getElementById('om-intel-legend');
+      const items = document.getElementById('om-intel-legend-items');
+      return section?.hidden === true && legend?.hidden === true && items?.children.length === 0;
+    }, null, { timeout: 15000 });
+    const logoutState = await livePage.evaluate(() => ({
+      sectionHidden: document.getElementById('om-intel-layers').hidden,
+      legendHidden: document.getElementById('om-intel-legend').hidden,
+      legendItems: document.getElementById('om-intel-legend-items').children.length,
+      intelLayer: Boolean(window.__opportunityMap.getMap()?.getLayer?.('om-intel-ais-latest-point'))
+    }));
+    assert.equal(logoutState.sectionHidden, true);
+    assert.equal(logoutState.legendHidden, true);
+    assert.equal(logoutState.legendItems, 0);
+    assert.equal(logoutState.intelLayer, false);
+    assert.deepEqual(liveErrors, [], `live browser errors after logout: ${liveErrors.join(' | ')}`);
     await liveContext.close();
     console.log('PASS live Supabase channel reconstructs intel layers from authorized oc-intel features');
     console.log('PASS intel map browser regression');

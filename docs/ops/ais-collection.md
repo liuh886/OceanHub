@@ -3,7 +3,7 @@
 `OceanHub` 是 **public 仓库**，而 AIS 船位 mini DB 与 `225_Strategy` 知识库属于**完全对内**情报，绝不能提交到本仓库或上传到公共 Actions artifact。因此定时工作流 `Scheduled AIS fleet collection` 设计为：
 
 - 公开仓库只保存工作流代码（`.github/workflows/ais-collect.yml`）与采集脚本（`scripts/ais_tracker.py`）。
-- 每次运行从 Actions Secrets 读取知识库快照与一个**私有数据仓库**的读写 Token。
+- 每次运行从 Actions Secrets 读取私有数据仓库的专用读写 Token，知识库快照与 AIS 数据均存放在该私有数据仓库。
 - 采集结果（SQLite、近 30 天轨迹、内部地图 bundle）只写回**私有数据仓库**；工作流结束后清理 runner 上的临时 `.private/` 与 `.private-data/`。
 - 未配置 Secrets 时工作流会在配置检查步骤输出 notice 并安全退出，不会失败告警。
 
@@ -14,6 +14,7 @@
    ais/fleet_tracking.sqlite
    ais/fleet_tracks_30d.json
    ais/oceanhub_map_layers.json   # Vault 225_Strategy 知识库快照；随 KB 更新手动提交
+   ais/search_hints.json          # 可选私有船名检索别名（不在公开源码中硬编码）
    itt-extraction/intel-map-bundle.json
    ```
    KB JSON 约 95 KB，超过 GitHub Secret 值大小限制，因此存放在私有数据仓库而不是 Secret。
@@ -22,7 +23,7 @@
 3. 在 `OceanHub` 仓库 Settings → Secrets and variables → Actions 添加：
    - `OCEANHUB_AIS_DATA_REPO`：私有数据仓库 `owner/repo`（当前 `liuh886/OceanHub-intel-data`）
    - `OCEANHUB_AIS_DATA_TOKEN`：上一步 Token
-   - 无需 `OCEANHUB_AIS_KB_JSON_B64`。
+   - 无需为知识库快照配置 Secret（存放在私有数据仓 `ais/oceanhub_map_layers.json`）。
 4. 保存后可在 Actions 页面手动 `Run workflow` 验证一次；成功后保持默认 cron：
 
    ```yaml
@@ -47,3 +48,4 @@
 - GitHub-hosted runner 的公网 IP 可能被公开船舶站点限流或拦截；若发生，日志会显示抓取失败，可改用自托管 runner 或替换 `scripts/ais_tracker.py` 的采集 adapter 为付费 AIS 历史 API。
 - 公开源只能回传近 24 小时轨迹，不具备 30 天历史回放；当前 30 天窗口依靠持续累积，历史精确回放需接入商业 AIS 提供方。
 - 不要把 PAT 或私有数据仓库内容写入 issue、PR 或日志。
+- 工作流调用 `ais_tracker.py` 时使用 `--quiet`，不逐船打印船名、IMO/MMSI、坐标或检索候选；船名检索别名存于私有仓 `ais/search_hints.json`，不在公开源码中硬编码。

@@ -184,7 +184,7 @@ src/lib/opportunity-map/client.ts（?data=supabase）
 
 - `sync-kb` 从 `layer_fleet_activity` 导入活动并抽取目标船，过滤 `TBD` / `UNKNOWN` / `N/A` 占位名，以归一化船名生成 `vessel_key`。
 - 采集时按船名及别名提示做候选检索，进入公开船舶详情页解析 IMO / MMSI / 呼号 / 船旗等，并写入 `vessel_identifiers` 与 `identity_confidence`；匹配结果需人工复核（尤其改名、同名或区域二线船只）。
-- 当前目标船 **37 艘**，采集成功 **37/37**，累计约 **6685** 个位置点。
+- 当前目标船 **37 艘**，采集成功 **37/37**；最近一次定时运行后私有仓快照约 **6,996** 个窗口内位置点（此前验收时约 6,685 点，持续累积中）。
 
 ### 5.3 采集与轨迹窗口
 
@@ -194,7 +194,7 @@ src/lib/opportunity-map/client.ts（?data=supabase）
 - 活动状态派生：最近一次 AIS 观测超过 **28 天**未更新 → `activity_status: "suspected_standby"`（疑似 standby / 非活动），否则 `active`；同时输出 `last_seen_age_days` 与 `standby_threshold_days: 28`。该字段只作派生提示，不改写知识库原始 `status`；前端以橙色虚线轨迹与琥珀描边船位点提示，tooltip / 详情展示状态与距今未更新天数。
 - 无坐标不补造点位；最新船位带 `within_window` 标记，超出窗口不绘制在地图上。
 - 采集失败记录到 `last_collect_status`，单船失败不中止整批。
-- 定时采集：`.github/workflows/ais-collect.yml`（GitHub Actions，每日 UTC 01:30 / 13:30 加手动触发）读取 Secrets 中的知识库快照与私有数据仓 Token，将 SQLite/近 30 天轨迹/内部 bundle 写回私有数据仓，不进入公开仓库或公共 artifact；未配置 Secrets 时安全跳过。配置说明见 `docs/ops/ais-collection.md`。
+- 定时采集：`.github/workflows/ais-collect.yml`（GitHub Actions，每日 UTC 01:30 / 13:30 加手动触发）从私有数据仓读取知识库快照，将 SQLite/近 30 天轨迹/内部 bundle 写回私有数据仓，不进入公开仓库或公共 artifact；未配置 Secrets 时安全跳过。配置说明见 `docs/ops/ais-collection.md`。
 
 ## 6. Map Atlas 支持边界
 
@@ -219,7 +219,7 @@ src/lib/opportunity-map/client.ts（?data=supabase）
 | --- | --- |
 | Layer 1 公司事件 | 46 条事件卡，14 家公司，事件类型枚举合法，全部有坐标；自身基准 / 二线跟踪标记正确 |
 | Layer 1 船队活动 | 26 条，状态 / 船型角色枚举合法 |
-| Layer 1 AIS | 37 艘目标船，近 30 天窗口导出；当前 37/37 采集成功、约 6685 点；>12h 断段、无坐标不补造 |
+| Layer 1 AIS | 37 艘目标船，近 30 天窗口导出；当前 37/37 采集成功、约 6,996 点（2026-12-22 最新快照）；>12h 断段、无坐标不补造 |
 | Layer 2 市场机会 | 29 条，v1.2 字段完整，兼容 v1.1 旧字段 |
 | Layer 3 ITT | 15 条内部标案，直接来自 OceanHub Canonical ITT，不在 225 重复 |
 | ITTer 导出 | 15 条 ITT 导出 0 errors |
@@ -228,10 +228,11 @@ src/lib/opportunity-map/client.ts（?data=supabase）
 | 生产通道代码 | `npm run intel:prepare-import` 对本机真实 bundle 校验产出 5 层 / 175 要素（46+26+37+37+29）；`npm run test:intel-import` 覆盖导入 Payload 与还原契约；保留图层 `oc-intel-*` 受数据库 CHECK 约束禁止 public/partner |
 | 生产通道上线 | 迁移 `20261222090000_oceanhub_intel_layers_internal_only` 已应用生产；5 层 175 要素经 `om_write_layer`/`om_write_features`/`om_review_layer` 导入为 `reviewed/internal`；生产 RLS 验证匿名 0、普通用户 0、成员 5/175；匿名 REST 返回 `[]` |
 | 生产 ITT | 15 条新包已对账导入为 `reviewed/internal`（预检 5 新增 / 10 更新 / 0 冲突）；旧拆分重复记录 1 条标记 `rejected/internal` 保留审计；生产旧编号 opportunityId 已绑定回 ITTer 台账 |
-| 生产页面验收 | main `7635fde` 经 `Validate OceanHub`（PR #54 与 main）→ `Deploy validated OceanHub artifact` 部署并验证 Pages；真实 owner 会话生产 `?data=supabase` 显示 72 船队/26 事件卡+37 AIS 船、29 市场机会、15 ITT，六类图层齐全、无控制台错误；匿名实时模式情报区隐藏且不创建情报图层；`npm run test:deployed` 通过 |
+| 生产页面验收 | main `fb1bdba` 经 `Validate OceanHub`（PR #54/#55 与 main）→ `Deploy validated OceanHub artifact` 部署并验证 Pages；真实 owner 会话生产 `?data=supabase` 显示 72 船队/26 事件卡+37 AIS 艘/6,996 点、29 市场机会、15 ITT，六类图层齐全、无控制台错误；匿名实时模式情报区隐藏且不创建情报图层；`npm run test:deployed` 通过 |
 | AIS 自动化 | `.github/workflows/ais-collect.yml` 已合并到 main，私有数据仓 `liuh886/OceanHub-intel-data` 已配置（private）并预置 KB/历史 DB；手动触发 run `50864394929` 成功，私有仓更新提交 `216047a` |
-| AIS 单元测试 | `python -m unittest discover -s tests -p "test_ais_tracker.py" -v` 10 tests OK（含二进制解码、断段、30 天窗口、28 天 standby 边界） |
-| Supabase 本地 SQL CI | `npm run test:supabase-local`：6 个迁移 + `oceanhub_access.sql` + `oceanhub_incremental_import.sql` + `oceanhub_intel_layers.sql` 全部通过（本机 PostgreSQL 16，无 Docker） |
+| AIS 单元测试 | `python -m unittest discover -s tests -p "test_ais_tracker.py" -v` 12 tests OK（含二进制解码、断段、30 天窗口、28 天 standby 边界、私有 hints 加载、watchlist 删除/改名/降级与静默日志） |
+| Supabase 本地 SQL CI | `npm run test:supabase-local`：6 个迁移 + `oceanhub_access.sql` + `oceanhub_incremental_import.sql` + `oceanhub_intel_layers.sql` 全部通过（本机 PostgreSQL 16，无 Docker；`ci.yml` 已接入 PostgreSQL 16 并运行该测试）。
+| 自审加固 | 2026-12-22：公开源码移除船名 hints 与硬编码公司颜色（改私有 `ais/search_hints.json` + 动态色板）；Actions 使用 `--quiet` 防日志泄漏；退出登录清除图例；补全本地 bundle HTML 转义与在途请求取消；无坐标船舶元数据生产往返保留；本地 bundle 服务校验 loopback Host；导入构建器先校验后清理且仅允许 `.private/` 输出。 |
 | 可见性 | 完全对内；私有 bundle 不被 Git 跟踪、不进入公开静态构建；静态模式不请求内部 bundle、不创建内部图层；实时模式仅认证成员经 RLS 读取 reviewed/internal 保留图层；伙伴分享走独立授权 |
 
 ## 9. 风险与后续
@@ -239,7 +240,7 @@ src/lib/opportunity-map/client.ts（?data=supabase）
 - **公开源精度与可用性**：VesselFinder 公开页与 `ml3/track` 接口非正式 SLA，可能限流、改版或延迟；轨迹为公开 AIS 派生，不能当作精确定位。需监控采集失败率与字段变更，保留失败记录。
 - **身份人工复核**：船名变更、同名船、缩写/占位名会造成误匹配；`vessel_identifiers` 与置信度需提供人工复核清单，必要时锁定 IMO/MMSI。
 - **付费 provider 适配**：精确定位与更完整历史轨迹可替换为付费历史 API；`ais_tracker.py` 采集层按 provider adapter 思路扩展，保持 DB 与导出字段不变。
-- **定时任务**：GitHub Actions 定时工作流已落地（`.github/workflows/ais-collect.yml`，配置与私有数据仓说明见 `docs/ops/ais-collection.md`），当前尚未配置 Secrets 故为安全跳过；启用后需验证 runner 对公开源的可达性与失败告警。本机仍可手动或 Task Scheduler 运行 `sync-kb` / `collect` / `export`。
+- **定时任务**：GitHub Actions 定时工作流已落地并手动实跑成功（run `50864394929`，私有仓 `216047a`）；需观察首个自然 cron 运行并配置失败告警。本机仍可手动或 Task Scheduler 运行 `sync-kb` / `collect` / `export`。
 - **数据保留与备份**：明确 SQLite 与私有 bundle 的保留周期、清理策略和本机备份方式。
 - **跨层关联**：`related_opp_id`（Layer 1 事件 → Layer 2 机会）与 ITT 的关联展示可按需增强，避免自动推断造成误关联。
-- **后续运维**：按 12 小时 cron 持续采集并根据需要刷新内部情报图层；将当前 GitHub Secret token 轮换为仅私有数据仓权限的细粒度 PAT；按需更新私有仓 `ais/oceanhub_map_layers.json` 知识库快照。核心上线阻塞项已全部关闭。
+- **后续运维**：按 12 小时 cron 持续采集并刷新内部情报图层（生产 Supabase 图层当前由管理员按 `docs/ops/intel-supabase-delivery.md` 流程刷新，未自动同步）；将当前 GitHub Secret token 轮换为仅私有数据仓权限的细粒度 PAT；按需更新私有仓 `ais/oceanhub_map_layers.json` 知识库快照。核心上线阻塞项已全部关闭。

@@ -34,19 +34,29 @@ DEFAULT_DB = ROOT / ".private" / "ais" / "fleet_tracking.sqlite"
 DEFAULT_EXPORT = ROOT / ".private" / "ais" / "fleet_tracks_30d.json"
 DEFAULT_INTEL_BUNDLE = ROOT / ".private" / "itt-extraction" / "intel-map-bundle.json"
 KB_DATA_DIR = Path(r"D:\Documents\zhihaol\200_Area\225_Strategy\_资料")
+DEFAULT_SEARCH_HINTS = ROOT / ".private" / "ais" / "search_hints.json"
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 )
 PLACEHOLDER_VESSEL_RE = re.compile(r"^(?:TBD|UNKNOWN|N/A)\b", re.IGNORECASE)
 DEFAULT_STANDBY_DAYS = 28.0
-SEARCH_HINTS: dict[str, list[str]] = {
-    "Hai Yang Shi You 721": ["Hai Yang Shi You 721", "HYSY 721"],
-    "Dong Fang Kan Tan No.1": ["Dongfang Kantan", "Dong Fang Kan Tan No.1"],
-    "Dong Fang Kan Tan No.2": ["Dongfang Kantan", "Dong Fang Kan Tan No.2"],
-    "REM Saltire (SAE)": ["REM Saltire"],
-    "REM Adira (ex-SW Baret)": ["REM Adira"],
-}
+SEARCH_HINTS: dict[str, list[str]] = {}
+
+
+def load_search_hints(path: Path | None = None) -> None:
+    """Load optional private vessel search hints; never hardcode watchlist names in source."""
+    global SEARCH_HINTS
+    SEARCH_HINTS = {}
+    hints_path = path or DEFAULT_SEARCH_HINTS
+    if not hints_path.is_file():
+        return
+    raw = json.loads(hints_path.read_text(encoding="utf-8-sig"))
+    if not isinstance(raw, dict):
+        raise ValueError("search hints JSON must be an object")
+    for name, values in raw.items():
+        if isinstance(name, str) and name.strip() and isinstance(values, list):
+            SEARCH_HINTS[name.strip()] = [str(value).strip() for value in values if str(value).strip()]
 
 
 def utc_now() -> datetime:
@@ -99,6 +109,7 @@ def connect(db_path: Path) -> sqlite3.Connection:
             length_m REAL, beam_m REAL, built_year INTEGER,
             identity_confidence TEXT NOT NULL DEFAULT 'name_only',
             source_url TEXT,
+            in_watchlist INTEGER NOT NULL DEFAULT 1,
             last_collected_at TEXT, last_collect_status TEXT, last_position_at TEXT,
             created_at TEXT NOT NULL, updated_at TEXT NOT NULL
         );
@@ -128,6 +139,10 @@ def connect(db_path: Path) -> sqlite3.Connection:
             ON ais_positions(vessel_key, observed_at);
         """
     )
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(vessels)").fetchall()}
+    if "in_watchlist" not in columns:
+        conn.execute("ALTER TABLE vessels ADD COLUMN in_watchlist INTEGER NOT NULL DEFAULT 1")
+        conn.commit()
     return conn
 
 
@@ -154,9 +169,11 @@ def atomic_write_json(path: Path, payload) -> None:
     os.replace(tmp, path)
 
 
-def sync_kb(conn: sqlite3.Connection, kb_path: Path) -> dict:
+def sync_kb(conn: sqlite3.Connection, kb_path: Path, quiet: bool = False) -> dict:
     kb = json.loads(kb_path.read_text(encoding="utf-8-sig"))
     now = iso_now()
+    target_keys: set[str] = set()
+    key_statuses: dict[str, list[str]] = defaultdict(list)
     with conn:
         for row in kb.get("layer_fleet_activity", []):
             conn.execute(
@@ -193,6 +210,9 @@ def sync_kb(conn: sqlite3.Connection, kb_path: Path) -> dict:
                 if PLACEHOLDER_VESSEL_RE.match(name.strip()):
                     continue
                 key = vessel_key(name.strip())
+                target_keys.add(key)
+                if isinstance(row.get("status"), str) and row.get("status").strip():
+                    key_statuses[key].append(row["status"].strip())
                 existing = conn.execute(
                     "SELECT * FROM vessels WHERE vessel_key=?", (key,)
                 ).fetchone()
@@ -201,8 +221,8 @@ def sync_kb(conn: sqlite3.Connection, kb_path: Path) -> dict:
                         """
                         INSERT INTO vessels(
                             vessel_key, canonical_name, company, entity_role,
-                            vessel_role, status, created_at, updated_at
-                        ) VALUES (?,?,?,?,?,?,?,?)
+                            vessel_role, status, in_watchlist, created_at, updated_at
+                        ) VALUES (?,?,?,?,?,?,1,?,?)
                         """,
                         (
                             key, name.strip(), row.get("company"), row.get("entity_role"),
@@ -210,25 +230,46 @@ def sync_kb(conn: sqlite3.Connection, kb_path: Path) -> dict:
                         ),
                     )
                 else:
-                    # Prefer active status if any KB activity is active.
-                    status = existing["status"]
-                    if status != "active" and row.get("status") == "active":
-                        status = "active"
                     conn.execute(
                         """
                         UPDATE vessels SET company=COALESCE(company, ?),
                             entity_role=COALESCE(entity_role, ?),
                             vessel_role=COALESCE(vessel_role, ?),
-                            status=?, updated_at=? WHERE vessel_key=?
+                            in_watchlist=1, updated_at=? WHERE vessel_key=?
                         """,
                         (
                             row.get("company"), row.get("entity_role"),
-                            row.get("vessel_role"), status, now, key,
+                            row.get("vessel_role"), now, key,
                         ),
                     )
-    total = conn.execute("SELECT COUNT(*) FROM vessels").fetchone()[0]
+        # Reconcile the watchlist: omitted/renamed vessels stop being collected
+        # and exported but keep their historical positions for audit.
+        if target_keys:
+            placeholders = ",".join("?" for _ in sorted(target_keys))
+            conn.execute(
+                f"UPDATE vessels SET in_watchlist=0, updated_at=? "
+                f"WHERE vessel_key NOT IN ({placeholders})",
+                (now, *sorted(target_keys)),
+            )
+        else:
+            conn.execute("UPDATE vessels SET in_watchlist=0, updated_at=?", (now,))
+        for key in target_keys:
+            statuses = key_statuses.get(key, [])
+            if "active" in statuses:
+                status = "active"
+            elif statuses:
+                status = statuses[0]
+            else:
+                status = None
+            if status is not None:
+                conn.execute(
+                    "UPDATE vessels SET status=?, updated_at=? WHERE vessel_key=?",
+                    (status, now, key),
+                )
+    total = conn.execute("SELECT COUNT(*) FROM vessels WHERE in_watchlist=1").fetchone()[0]
     activities = conn.execute("SELECT COUNT(*) FROM fleet_activities").fetchone()[0]
-    print(f"KB synced: {activities} fleet_activity rows, {total} unique target vessels")
+    if not quiet:
+        print(f"KB synced: {activities} fleet_activity rows, {total} unique target vessels")
     return kb
 
 
@@ -526,12 +567,13 @@ def collect(
     delay: float,
     only: list[str] | None = None,
     limit: int | None = None,
+    quiet: bool = False,
 ) -> None:
     params: list = []
-    sql = "SELECT * FROM vessels"
+    sql = "SELECT * FROM vessels WHERE in_watchlist=1"
     if only:
         keys = [vessel_key(name) for name in only]
-        sql += " WHERE vessel_key IN (" + ",".join("?" for _ in keys) + ")"
+        sql += " AND vessel_key IN (" + ",".join("?" for _ in keys) + ")"
         params.extend(keys)
     sql += " ORDER BY company, canonical_name"
     rows = conn.execute(sql, params).fetchall()
@@ -561,10 +603,11 @@ def collect(
                             "UPDATE vessels SET last_collected_at=?, last_collect_status=?, updated_at=? WHERE vessel_key=?",
                             (fetched_at, status, fetched_at, key),
                         )
-                    print(
-                        f"[MISS] {name} ({row['company']}): {status}; "
-                        f"candidates={[r['name'] for r in search_results[:5]]}"
-                    )
+                    if not quiet:
+                        print(
+                            f"[MISS] {name} ({row['company']}): {status}; "
+                            f"candidates={[r['name'] for r in search_results[:5]]}"
+                        )
                     failed += 1
                     continue
                 detail_url = f"https://www.vesselfinder.com/vessels/details/{chosen['id']}"
@@ -577,7 +620,8 @@ def collect(
                         "UPDATE vessels SET last_collected_at=?, last_collect_status=?, updated_at=? WHERE vessel_key=?",
                         (fetched_at, "no_position", fetched_at, key),
                     )
-                print(f"[NOPOS] {name} ({row['company']}): page has no position")
+                if not quiet:
+                    print(f"[NOPOS] {name} ({row['company']}): page has no position")
                 failed += 1
                 continue
             mmsi = parsed.get("mmsi")
@@ -587,7 +631,8 @@ def collect(
                         "UPDATE vessels SET last_collected_at=?, last_collect_status='no_mmsi', updated_at=? WHERE vessel_key=?",
                         (fetched_at, fetched_at, key),
                     )
-                print(f"[NOMMSI] {name} ({row['company']}): cannot resolve MMSI")
+                if not quiet:
+                    print(f"[NOMMSI] {name} ({row['company']}): cannot resolve MMSI")
                 failed += 1
                 continue
             current, track = fetch_vessel_positions(mmsi, delay)
@@ -677,14 +722,14 @@ def collect(
                         inserted += cur.rowcount
             ok += 1
             latest = track[-1] if track else current
-            if latest:
+            if latest and not quiet:
                 print(
                     f"[OK] {name} ({row['company']}) IMO={parsed['imo']} MMSI={mmsi} "
                     f"lat={latest['lat']:.4f} lon={latest['lon']:.4f} "
                     f"obs={latest.get('observed_at', parsed['observed_at'])} "
                     f"track={len(track)}pts(+{inserted} new)"
                 )
-            else:
+            elif not quiet:
                 print(f"[NOPOS] {name} ({row['company']}): endpoints returned no position")
         except Exception as exc:  # noqa: BLE001 - collection must not abort whole batch
             with conn:
@@ -692,9 +737,13 @@ def collect(
                     "UPDATE vessels SET last_collected_at=?, last_collect_status=?, updated_at=? WHERE vessel_key=?",
                     (fetched_at, f"error:{type(exc).__name__}", fetched_at, key),
                 )
-            print(f"[ERR] {name} ({row['company']}): {exc}")
+            if not quiet:
+                print(f"[ERR] {name} ({row['company']}): {exc}")
             failed += 1
-    print(f"Collect finished: ok={ok} failed={failed} total={len(rows)}")
+    if quiet:
+        print("Collect finished.")
+    else:
+        print(f"Collect finished: ok={ok} failed={failed} total={len(rows)}")
 
 
 def vessel_activity_status(
@@ -747,10 +796,13 @@ def export_tracks(
     intel_bundle_path: Path | None,
     kb_path: Path | None,
     standby_days: float = DEFAULT_STANDBY_DAYS,
+    quiet: bool = False,
 ) -> dict:
     now = utc_now()
     cutoff = (now - timedelta(days=window_days)).isoformat(timespec="seconds")
-    vessels = conn.execute("SELECT * FROM vessels ORDER BY company, canonical_name").fetchall()
+    vessels = conn.execute(
+        "SELECT * FROM vessels WHERE in_watchlist=1 ORDER BY company, canonical_name"
+    ).fetchall()
     vessel_payload = []
     for vessel in vessels:
         points = conn.execute(
@@ -845,15 +897,16 @@ def export_tracks(
             "fleet_tracks_30d": export,
         }
         atomic_write_json(intel_bundle_path, bundle)
-    print(
-        f"Exported {len(vessel_payload)} vessels "
-        f"(with latest position: {sum(1 for v in vessel_payload if v['latest_position'])}, "
-        f"with ≥2-point track: {sum(1 for v in vessel_payload if v['track'])}, "
-        f"suspected_standby: {standby_count}) "
-        f"window={window_days}d -> {export_path}"
-    )
-    if intel_bundle_path is not None:
-        print(f"Intel bundle -> {intel_bundle_path}")
+    if not quiet:
+        print(
+            f"Exported {len(vessel_payload)} vessels "
+            f"(with latest position: {sum(1 for v in vessel_payload if v['latest_position'])}, "
+            f"with ≥2-point track: {sum(1 for v in vessel_payload if v['track'])}, "
+            f"suspected_standby: {standby_count}) "
+            f"window={window_days}d -> {export_path}"
+        )
+        if intel_bundle_path is not None:
+            print(f"Intel bundle -> {intel_bundle_path}")
     return export
 
 
@@ -871,17 +924,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--window-days", type=int, default=30)
     parser.add_argument("--standby-days", type=float, default=DEFAULT_STANDBY_DAYS,
                         help="AIS latest position older than this many days is flagged suspected_standby")
+    parser.add_argument("--search-hints", type=Path, default=None,
+                        help="optional private JSON of vessel search aliases")
+    parser.add_argument("--quiet", action="store_true",
+                        help="suppress per-vessel names/positions and paths (use in public CI logs)")
     args = parser.parse_args(argv)
+    load_search_hints(args.search_hints)
     kb_path = None
     if args.command == "sync-kb" or (args.command == "export" and not args.no_intel_bundle):
         kb_path = resolve_kb_json(args.kb_json)
-        print(f"KB JSON: {kb_path}")
+        if not args.quiet:
+            print(f"KB JSON: {kb_path}")
     conn = connect(args.db)
     try:
         if args.command == "sync-kb":
-            sync_kb(conn, kb_path)
+            sync_kb(conn, kb_path, quiet=args.quiet)
         elif args.command == "collect":
-            collect(conn, delay=args.delay, only=args.only, limit=args.limit)
+            collect(conn, delay=args.delay, only=args.only, limit=args.limit, quiet=args.quiet)
         elif args.command == "export":
             export_tracks(
                 conn,
@@ -890,6 +949,7 @@ def main(argv: list[str] | None = None) -> int:
                 intel_bundle_path=None if args.no_intel_bundle else args.intel_bundle,
                 kb_path=kb_path,
                 standby_days=args.standby_days,
+                quiet=args.quiet,
             )
     finally:
         conn.close()
