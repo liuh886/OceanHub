@@ -33,10 +33,10 @@ jobs:
         id: config
         env:
           AIS_DATA_REPO: ${{ secrets.OCEANHUB_AIS_DATA_REPO }}
-          AIS_DATA_TOKEN: ${{ secrets.OCEANHUB_AIS_DATA_TOKEN }}
+          AIS_DATA_SSH_KEY: ${{ secrets.OCEANHUB_AIS_DATA_SSH_KEY }}
         run: |
           set -euo pipefail
-          if [[ -z "$AIS_DATA_REPO" || -z "$AIS_DATA_TOKEN" ]]; then
+          if [[ -z "$AIS_DATA_REPO" || -z "$AIS_DATA_SSH_KEY" ]]; then
             echo "::notice::AIS private data repository secrets are not configured; skipping scheduled collection. See docs/ops/ais-collection.md."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
@@ -48,7 +48,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: ${{ secrets.OCEANHUB_AIS_DATA_REPO }}
-          token: ${{ secrets.OCEANHUB_AIS_DATA_TOKEN }}
+          ssh-key: ${{ secrets.OCEANHUB_AIS_DATA_SSH_KEY }}
           path: .private-data
 
       - name: Collect AIS positions and refresh private snapshots
