@@ -11,7 +11,7 @@
 - 许可判断：美国联邦政府作品不受版权保护（17 U.S.C. §105）；本批记录使用官方文档标题、日期、机构、文档号与经改写的摘要，不复制第三方受版权保护文本。许可说明已写入每条事件的内部 `license_note`。
 - 核验方式：2026-12-23 通过 `https://www.federalregister.gov/api/v1/documents/<document_number>.json` 核对标题、发布日期、机构、摘要、日期说明、引文与官方 `html_url`；未使用搜索摘要或推测日期。
 
-### 已审核并公开发布（5 条）
+### 已审核并公开发布（8 条）
 
 | 文档号 | 机构 | 事件日期 | 发布日 | 地区 | 坐标精度 | 关联专题 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -20,9 +20,13 @@
 | 2026-20767 | BOEM | 2026-10-09 | 2026-10-09 | Gulf of America OCS | `region`（无坐标） | `subsurface-reservoir-evaluation` |
 | 2026-25196 | NMFS | 2026-12-11 | 2026-12-11 | Nauru Basin, NW Pacific | `region`（无坐标） | `offshore-site-investigation` |
 | 2026-25442 | NMFS | 2026-12-15 | 2026-12-15 | Gulf of America | `region`（无坐标） | `offshore-site-investigation` |
+| 2026-23145 | DOI / BSEE / BOEM | 2026-11-13 | 2026-11-13 | Arctic Outer Continental Shelf | `region`（无坐标） | `subsurface-reservoir-evaluation` |
+| 2026-18760 | NMFS | 2026-09-14 | 2026-09-14 | Gulf of America | `region`（无坐标） | `offshore-site-investigation` |
+| 2026-18142 | NMFS | 2026-09-04 | 2026-09-04 | Gulf of America | `region`（无坐标） | `offshore-site-investigation` |
 
-- 5 条均通过 `om_write_market_event` 幂等写入，经 `om_set_market_event_license(..., approved)` 与 `om_review_market_event(..., reviewed, public)` 发布；全部为 `region` 粒度、无捏造坐标、发布日期与事件日期分开记录。
-- 发布后匿名 REST 已验证 `om_public_market_events` 返回 5 条，字段仅含公开白名单，`source_license_status=approved`，无坐标、无内部备注/审核人/许可人字段。
+- 8 条均通过 `om_write_market_event` 幂等写入，经 `om_set_market_event_license(..., approved)` 与 `om_review_market_event(..., reviewed, public)` 发布；全部为 `region` 粒度、无捏造坐标、发布日期与事件日期分开记录。
+- 发布后匿名 REST 已验证 `om_public_market_events` 返回 8 条，字段仅含公开白名单，`source_license_status=approved`，无坐标、无内部备注/审核人/许可人字段。
+- 自动草案批次 `market/federal_register_drafts_latest.json` 共 4 条：3 条（2026-23145、2026-18760、2026-18142）经编辑补全地区/中文摘要/关联专题后发布；1 条（2026-21346，OCS 租赁法规引用更正 Rule）编辑决定不发布并已记入 seen，不入公开市场。
 
 ## 2. AIS 船位来源许可与公开船位决定（P3）
 

@@ -80,7 +80,7 @@
 
 ## 7. P0 待负责人确认项
 
-- [x] 公开市场事件首批可发布来源：Federal Register 官方文档（美国联邦政府公有领域作品）；已按官方 API 核对并发布 5 条，详见 `convergence-license-and-ownership.md`。
+- [x] 公开市场事件首批可发布来源：Federal Register 官方文档（美国联邦政府公有领域作品）；已按官方 API 核对并发布 8 条，详见 `convergence-license-and-ownership.md`。
 - [x] AIS 逐源许可（展示、历史留存、再分发范围）：2026-12-23 复核 VesselFinder Terms of Use 禁止系统性采集/归档及未经书面许可的再分发；决定暂停自动采集、公开船位保持关闭、既有快照仅内部留存。
 - [x] 个人 ITT 的真实归属清单与第二个人账号：15 条 `reviewed/internal` 记录逐条分配至活跃 owner，1 条 `rejected/internal` 旧合并记录排除；第二账号生产报告为 0 条、owner 报告为 15 条。
 - [x] `/europe-atlas/` 与 `/atlas/` 的最终 URL/canonical 决策：保留旧路径作为兼容入口，`/atlas/` 作为主题与地区索引，不强制重定向；三张交互页与旧链接保持 200。

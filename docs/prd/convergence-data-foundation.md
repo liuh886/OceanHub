@@ -30,7 +30,7 @@
 | 数据域 | 历史载体 | 最小字段/规则 | 当前状态 |
 | --- | --- | --- | --- |
 | AIS 船位 | 私有 SQLite `ais_positions` + 私有数据仓 git 历史 | `vessel_key, observed_at, lat, lon, sog, cog, source_provider, source_url, fetched_at`；唯一键去重；乱序补录不覆盖较新点；超时断段；30 天窗口仅供前端回放 | 已有采集与每日快照历史；公开再分发许可未确认 |
-| 市场事件 | 新 `om_market_events`（白名单） | `source_id/event_id`、发生日及精度、发布日、核验日、公开摘要、许可/审批/撤回、来源 URL、关联主题 | 本轮新增读模型；生产已发布 5 条 Federal Register 公开事件（2026-12-23） |
+| 市场事件 | 新 `om_market_events`（白名单） | `source_id/event_id`、发生日及精度、发布日、核验日、公开摘要、许可/审批/撤回、来源 URL、关联主题 | 本轮新增读模型；生产已发布 8 条 Federal Register 公开事件（2026-12-23；另有 1 条编辑决定不发布） |
 | ITT/项目状态 | ITTer `data/ledger.json` events[] + 生产 `om_opportunity_events` | 事件类型/发生日/记录时间/变更字段；设为追加记录；个人汇报按 `as_of` 冻结 | 共享台账已有事件；个人归属已分配，历史快照待后续 |
 | 授标/历史业绩 | Geotech 台账 + Atlas/案例内容；未来统一 `award` 历史 | 项目、中标方、日期、金额币种、来源与版本；缺值不填 0 | 分散在台账/数据文件，待统一事件化 |
 | 来源批次/版本 | 建议 `om_ingest_batches` | batch_id、来源、源版本/SHA、开始/结束、成功/拒绝/重复/隔离数、最后成功时间；异常批次不覆盖上次成功版本 | 本轮先在各导入脚本/文档保留；未建统一表 |
