@@ -184,7 +184,7 @@ src/lib/opportunity-map/client.ts（?data=supabase）
 
 - `sync-kb` 从 `layer_fleet_activity` 导入活动并抽取目标船，过滤 `TBD` / `UNKNOWN` / `N/A` 占位名，以归一化船名生成 `vessel_key`。
 - 采集时按船名及别名提示做候选检索，进入公开船舶详情页解析 IMO / MMSI / 呼号 / 船旗等，并写入 `vessel_identifiers` 与 `identity_confidence`；匹配结果需人工复核（尤其改名、同名或区域二线船只）。
-- 当前目标船 **37 艘**，采集成功 **37/37**；最近一次定时运行后私有仓快照约 **6,996** 个窗口内位置点（此前验收时约 6,685 点，持续累积中）。
+- 当前目标船 **37 艘**，采集成功 **37/37**；最新定时快照 **8,230** 个窗口内位置点（持续累积）。
 
 ### 5.3 采集与轨迹窗口
 
@@ -219,7 +219,7 @@ src/lib/opportunity-map/client.ts（?data=supabase）
 | --- | --- |
 | Layer 1 公司事件 | 46 条事件卡，14 家公司，事件类型枚举合法，全部有坐标；自身基准 / 二线跟踪标记正确 |
 | Layer 1 船队活动 | 26 条，状态 / 船型角色枚举合法 |
-| Layer 1 AIS | 37 艘目标船，近 30 天窗口导出；当前 37/37 采集成功、约 6,996 点（2026-12-22 最新快照）；>12h 断段、无坐标不补造 |
+| Layer 1 AIS | 37 艘目标船，近 30 天窗口导出；当前 37/37 采集成功、最新快照 8,230 点（持续累积）；>12h 断段、无坐标不补造 |
 | Layer 2 市场机会 | 29 条，v1.2 字段完整，兼容 v1.1 旧字段 |
 | Layer 3 ITT | 15 条内部标案，直接来自 OceanHub Canonical ITT，不在 225 重复 |
 | ITTer 导出 | 15 条 ITT 导出 0 errors |
@@ -228,7 +228,7 @@ src/lib/opportunity-map/client.ts（?data=supabase）
 | 生产通道代码 | `npm run intel:prepare-import` 对本机真实 bundle 校验产出 5 层 / 175 要素（46+26+37+37+29）；`npm run test:intel-import` 覆盖导入 Payload 与还原契约；保留图层 `oc-intel-*` 受数据库 CHECK 约束禁止 public/partner |
 | 生产通道上线 | 迁移 `20261222090000_oceanhub_intel_layers_internal_only` 已应用生产；5 层 175 要素经 `om_write_layer`/`om_write_features`/`om_review_layer` 导入为 `reviewed/internal`；生产 RLS 验证匿名 0、普通用户 0、成员 5/175；匿名 REST 返回 `[]` |
 | 生产 ITT | 15 条新包已对账导入为 `reviewed/internal`（预检 5 新增 / 10 更新 / 0 冲突）；旧拆分重复记录 1 条标记 `rejected/internal` 保留审计；生产旧编号 opportunityId 已绑定回 ITTer 台账 |
-| 生产页面验收 | main `fb1bdba` 经 `Validate OceanHub`（PR #54/#55 与 main）→ `Deploy validated OceanHub artifact` 部署并验证 Pages；真实 owner 会话生产 `?data=supabase` 显示 72 船队/26 事件卡+37 AIS 艘/6,996 点、29 市场机会、15 ITT，六类图层齐全、无控制台错误；匿名实时模式情报区隐藏且不创建情报图层；`npm run test:deployed` 通过 |
+| 生产页面验收 | main `3de6914` 经 `Validate OceanHub`（PR #54/#55/#56 与 main；含 PostgreSQL 16 本地 SQL CI）→ `Deploy validated OceanHub artifact` 部署并验证 Pages；真实 owner 会话生产 `?data=supabase` 显示 72 船队/26 事件卡+37 AIS 艘/8,230 点、29 市场机会、15 ITT，六类图层齐全、无控制台错误；匿名实时模式情报区隐藏且不创建情报图层；`npm run test:deployed` 通过 |
 | AIS 自动化 | `.github/workflows/ais-collect.yml` 已合并到 main，私有数据仓 `liuh886/OceanHub-intel-data` 已配置（private）并预置 KB/历史 DB；手动触发 run `50864394929` 成功，私有仓更新提交 `216047a` |
 | AIS 单元测试 | `python -m unittest discover -s tests -p "test_ais_tracker.py" -v` 12 tests OK（含二进制解码、断段、30 天窗口、28 天 standby 边界、私有 hints 加载、watchlist 删除/改名/降级与静默日志） |
 | Supabase 本地 SQL CI | `npm run test:supabase-local`：6 个迁移 + `oceanhub_access.sql` + `oceanhub_incremental_import.sql` + `oceanhub_intel_layers.sql` 全部通过（本机 PostgreSQL 16，无 Docker；`ci.yml` 已接入 PostgreSQL 16 并运行该测试）。
