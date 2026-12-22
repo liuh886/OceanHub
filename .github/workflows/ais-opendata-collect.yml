@@ -1,0 +1,99 @@
+name: Scheduled licensed open-data AIS collection
+
+on:
+  schedule:
+    # Twice daily; Fintraffic Digitraffic AIS is public CC BY 4.0 open data.
+    - cron: '15 3,15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oceanhub-ais-opendata
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: Collect Digitraffic CC BY 4.0 AIS history into private data repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout public OceanHub repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Check private intel data configuration
+        id: config
+        env:
+          INTEL_DATA_REPO: ${{ secrets.OCEANHUB_AIS_DATA_REPO }}
+          INTEL_DATA_SSH_KEY: ${{ secrets.OCEANHUB_AIS_DATA_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$INTEL_DATA_REPO" || -z "$INTEL_DATA_SSH_KEY" ]]; then
+            echo "::notice::Private intel data repository secrets are not configured; skipping licensed open-data AIS collection."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout private intel data repository
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ secrets.OCEANHUB_AIS_DATA_REPO }}
+          ssh-key: ${{ secrets.OCEANHUB_AIS_DATA_SSH_KEY }}
+          path: .private-data
+
+      - name: Collect licensed open-data AIS positions and export 30-day history
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .private/ais
+          if [[ -f .private-data/ais/opendata_tracking.sqlite ]]; then
+            cp .private-data/ais/opendata_tracking.sqlite .private/ais/opendata_tracking.sqlite
+          fi
+          if [[ -f .private-data/ais/opendata_extra_watchlist.json ]]; then
+            cp .private-data/ais/opendata_extra_watchlist.json .private/ais/opendata_extra_watchlist.json
+          fi
+          python -B scripts/ais_opendata.py collect --quiet \
+            --db .private/ais/opendata_tracking.sqlite \
+            --extra-watchlist .private/ais/opendata_extra_watchlist.json
+          python -B scripts/ais_opendata.py export --quiet \
+            --db .private/ais/opendata_tracking.sqlite \
+            --export-json .private/ais/opendata_tracks_30d.json --days 30
+
+      - name: Publish snapshots to private data repository
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .private-data/ais
+          python -B - <<'PY'
+          import sqlite3
+          src = sqlite3.connect('.private/ais/opendata_tracking.sqlite')
+          dst = sqlite3.connect('.private-data/ais/opendata_tracking.sqlite')
+          with dst:
+              src.backup(dst)
+          dst.execute('PRAGMA journal_mode=DELETE')
+          dst.close()
+          src.close()
+          PY
+          cp .private/ais/opendata_tracks_30d.json .private-data/ais/opendata_tracks_30d.json
+          cd .private-data
+          git config user.name "oceanhub-opendata-bot"
+          git config user.email "oceanhub-opendata-bot@users.noreply.github.com"
+          git add ais/opendata_tracking.sqlite ais/opendata_tracks_30d.json
+          if git diff --cached --quiet; then
+            echo "No new licensed open-data AIS points."
+          else
+            git commit -m "chore(ais): licensed Digitraffic CC BY 4.0 snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
+
+      - name: Cleanup temporary private data
+        if: always()
+        run: rm -rf .private .private-data

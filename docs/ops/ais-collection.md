@@ -1,6 +1,8 @@
 # OceanHub AIS 定时采集（GitHub Actions）
 
 > **2026-12-23 状态：自动采集已暂停。** VesselFinder 公开页面/未授权公共接口的 Terms of Use（第 5.2、5.3、7.4、8、9 条）禁止系统性采集、归档或构建数据集，也禁止未经书面许可的再分发或公开显示。当前工作流已移除定时触发，并增加 `OCEANHUB_AIS_COLLECT_ENABLED=true` 仓库变量门禁；在接入**有明确授权 API/数据许可**的 AIS 来源并更新采集 adapter 前，不要设置该变量或手动运行采集。既有内部快照仅保留作历史审计与内部研究，不公开任何船位点位；公开船位功能保持关闭。详见 [`docs/prd/convergence-license-and-ownership.md`](../prd/convergence-license-and-ownership.md)。
+>
+> **合法的独立开放 AIS 试点已另行启用**：Fintraffic Digitraffic（芬兰水域公开 AIS，CC BY 4.0）通过 `scripts/ais_opendata.py` + `.github/workflows/ais-opendata-collect.yml` 持续写入私有历史库（`ais/opendata_tracking.sqlite`），不触碰 VesselFinder 数据、不接入公开船位；范围、署名与边界见 [`docs/ops/ais-opendata-collection.md`](ais-opendata-collection.md)。
 
 `OceanHub` 是 **public 仓库**，而 AIS 船位 mini DB 与 `225_Strategy` 知识库属于**完全对内**情报，绝不能提交到本仓库或上传到公共 Actions artifact。因此定时工作流 `Scheduled AIS fleet collection` 设计为：
 
