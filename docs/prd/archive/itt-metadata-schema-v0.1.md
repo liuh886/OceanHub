@@ -1,4 +1,6 @@
 # OceanHub ITT 元数据 Schema v0.1（草案，待 Zhihao 确认）
+
+> **历史归档（2026-12-24）**：早期 2026-12-02 元数据草案。现行实现契约见 [`docs/prd/opportunity-map-data-contract.md`](../opportunity-map-data-contract.md) 与 [`docs/prd/opportunity-map-import-format.md`](../opportunity-map-import-format.md)。
 日期：2026-12-02
 前提（Zhihao 已定）：3000 条 ITT 量级假设；解析器要全格式（网站 / 邮件 / PDF / Word 等）；跑在现有 OceanHub 基础设施 + Supabase 上；地图加载速度是第一优先级。
 

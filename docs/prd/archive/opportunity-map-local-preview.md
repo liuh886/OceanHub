@@ -1,5 +1,7 @@
 # Opportunity Map — Local Private Preview
 
+> **历史归档（2026-12-24）**：早期用户系统上线前的本地私有预览工具说明。生产认证与实时读取流程见 [`docs/oceanhub-operations.md`](../../oceanhub-operations.md) 与 [`docs/ops/intel-supabase-delivery.md`](../../ops/intel-supabase-delivery.md)。
+
 Status: local-only development tool. Not a production access mechanism.
 
 ## Purpose

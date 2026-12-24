@@ -1,7 +1,7 @@
 # Map Atlas 接入（汇报渲染 + 交互地图组件接管）— 任务记录（M4）
 
 > 日期：2026-12-18
-> 说明：[`docs/prd/opportunity-atlas-report.md`](../docs/prd/opportunity-atlas-report.md) · 上级任务 [`opportunity-map-todo.md`](opportunity-map-todo.md)
+> 说明：[`docs/prd/opportunity-atlas-report.md`](../../docs/prd/opportunity-atlas-report.md) · 上级任务 [`opportunity-map-todo.md`](opportunity-map-todo.md)
 > 分支：`feat/map-atlas-report-integration`（本地）
 
 ## 已完成

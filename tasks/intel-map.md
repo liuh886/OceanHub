@@ -3,7 +3,7 @@
 > 日期：2026-12-22
 > 规格：[`docs/prd/intel-map-v1.md`](../docs/prd/intel-map-v1.md)
 > 知识库契约：`D:\Documents\zhihaol\200_Area\225_Strategy\_资料\OceanHub情报地图数据契约_v1.md`
-> 上级计划：[`tasks/task.md`](task.md)
+> 上级计划：[`tasks/convergence.md`](convergence.md) · 早期计划归档：[`tasks/archive/task.md`](archive/task.md)
 
 ## 已完成
 

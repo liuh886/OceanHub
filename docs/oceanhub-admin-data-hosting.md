@@ -4,7 +4,7 @@
 
 用户已批准本方案实施。账号、数据权限、ITT 工作台、私有附件与业务图层已实现；
 当前配置见 [Supabase 配置](supabase-setup.md)，使用方法见 [操作说明](oceanhub-operations.md)，
-部署验收见 [执行记录](../tasks/oceanhub-admin-deployment.md)。
+部署验收见 [执行记录](../tasks/archive/oceanhub-admin-deployment.md)。
 
 ## 部署现状
 

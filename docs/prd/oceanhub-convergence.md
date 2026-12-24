@@ -1,5 +1,7 @@
 # OceanHub 收敛工程提案  ·  2026-12-22
 
+> **状态更新（2026-12-24）**：本提案的 **P0–P5 已合入 `main` 并上线生产**，现作为产品边界与架构基线保留；实际交付与合规结论见 [`tasks/convergence.md`](../../tasks/convergence.md)、[`convergence-license-and-ownership.md`](convergence-license-and-ownership.md) 与 [`tasks/p6-closure.md`](../../tasks/p6-closure.md)。正文保留提案原貌供对照。
+
 **产品承诺**　打开地图看哪里有变化，核对船舶最近在哪里，再决定哪项投标需要行动。Atlas 解释区域背景，Solutions and Capabilities 回答团队能交付什么。
 
 **建议决策**　机会地图直接承担首页。三层情报共享地理范围，分别采用事件列表、船舶时间轴、投标汇报三种阅读方式。首个可上线版本只切换经过审核的市场情报，待船位和 ITT 分别过关后再启用。现有上线版本保留为回退入口。以下是设计提案，所有预算和阈值均为待验证目标。

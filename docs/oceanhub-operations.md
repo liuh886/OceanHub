@@ -2,10 +2,16 @@
 
 正式入口：
 
-- 网站：<https://liuh886.github.io/OceanHub/>
-- 实时地图：<https://liuh886.github.io/OceanHub/opportunity-map/?data=supabase>
+- 网站首页 / 机会地图：<https://liuh886.github.io/OceanHub/>（`/opportunity-map/` 保留兼容）
+- 公开市场情报：<https://liuh886.github.io/OceanHub/market/>
+- Atlas 专题图：<https://liuh886.github.io/OceanHub/atlas/>（欧洲合集 `/europe-atlas/`）
+- Solutions and Capabilities：<https://liuh886.github.io/OceanHub/capabilities/>
+- 实时内部地图：<https://liuh886.github.io/OceanHub/?data=supabase>
+- 个人 ITT 周汇报：<https://liuh886.github.io/OceanHub/itt/>
 - 数据工作台：<https://liuh886.github.io/OceanHub/manage/>
 - 统一管理员后台：<https://liuh886.github.io/admin/>
+
+> 2026-12-24 索引提示：公开市场草案审阅见 [`ops/public-market-collection.md`](ops/public-market-collection.md)，开放 AIS 试点见 [`ops/ais-opendata-collection.md`](ops/ais-opendata-collection.md)，`oc-intel-*` 内部图层导入与周更节奏见 [`ops/intel-supabase-delivery.md`](ops/intel-supabase-delivery.md)，全仓文档索引见 [`README.md`](README.md)。
 
 页面与地图程序由 GitHub Pages 提供；账号、ITT、图层及附件由同一 Supabase 项目提供。
 数据库内容变化后，地图刷新即可读取新内容；修改网站程序才需要重新构建部署。

@@ -45,5 +45,5 @@
 
 ## M4 试点 · Map Atlas 周报渲染接入（2026-12-18）
 
-- [x] **16 周报静图组件接管（试点）。** 公开数据集经 `scripts/lib/opportunity-atlas-adapter.mjs` 转为 Map Atlas spec，由 Map Atlas 引擎导出 1920×1080 PNG，并经现有 `html2pptx` 生成 PPTX；样例与 QA 见 [`docs/prd/opportunity-atlas-report.md`](../docs/prd/opportunity-atlas-report.md) 与 `docs/prd/assets/`。
+- [x] **16 周报静图组件接管（试点）。** 公开数据集经 `scripts/lib/opportunity-atlas-adapter.mjs` 转为 Map Atlas spec，由 Map Atlas 引擎导出 1920×1080 PNG，并经现有 `html2pptx` 生成 PPTX；样例与 QA 见 [`docs/prd/opportunity-atlas-report.md`](../../docs/prd/opportunity-atlas-report.md) 与 `docs/prd/assets/`。
 - [x] **17 交互地图生命周期接管。** `client.ts` 通过 Map Atlas `createAtlasMap` 组件接管地图创建、basemap/主题/降级、控件、基础 sources/图标/layers 安装与事件门面；`layers.ts` / `mapStyle.ts` 仅保留声明式配置；`npm run ci` 与 `npm run test:opportunity-map` 通过，边界与证据见 [`opportunity-map-atlas-integration.md`](opportunity-map-atlas-integration.md)。

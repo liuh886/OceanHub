@@ -1,7 +1,7 @@
 # Opportunity Map — Data Contract
 
 Status: M3 deployed to the existing shared Supabase project; public live repository implemented in PR #53. No real data has been imported.
-Source of truth: [`opportunity-map-prd-v0.1.md`](./opportunity-map-prd-v0.1.md) §7, §9, §13.
+Source of truth: [`archive/opportunity-map-prd-v0.1.md`](./archive/opportunity-map-prd-v0.1.md) §7, §9, §13.
 Schema migration: [`../../supabase/migrations/20261204170552_opportunity_map.sql`](../../supabase/migrations/20261204170552_opportunity_map.sql).
 
 ---
@@ -536,7 +536,7 @@ before hashing. Store the lowercase hex digest.
 - `createSupabaseRepository()` uses the publishable key in the `apikey` header and explicit REST selects. Only public rows are requested. First paint reads `om_countries` and `om_map_index`; a country dossier or opportunity detail is fetched only when its panel opens (or a deep link restores it). Source and organization names are resolved from visible metadata on that on-demand read.
 - Every read is paginated by stable order (1,000 rows/page, 10,000 rows/table limit). Country profiles and the map index are cached for the page lifetime; dossier/detail reads are not cached across panels. Missing map-enabled country centroids/ISO identifiers are errors, not invented coordinates.
 - Live boot also drops index rows whose `country_code` has no public map-enabled profile, matching the previous snapshot intersection. `loadDataset()` remains implemented for compatibility but is not part of the live boot path.
-- Local private preview: `?data=local&bundle=http://127.0.0.1:8787/opportunity-bundle.json` loads a local `MapDataset` with pending rows included. Run `npm run preview:bundle` and keep it on loopback; the server exposes only the bundle file. This mode is not deployed and is not an auth boundary — see `docs/prd/opportunity-map-local-preview.md`.
+- Local private preview: `?data=local&bundle=http://127.0.0.1:8787/opportunity-bundle.json` loads a local `MapDataset` with pending rows included. Run `npm run preview:bundle` and keep it on loopback; the server exposes only the bundle file. This mode is not deployed and is not an auth boundary — see `docs/prd/archive/opportunity-map-local-preview.md`.
 - A successful empty result shows “暂无公开商机”; failed requests show “读取失败”. No automatic seed fallback. The static dataset is never written into Supabase.
 - Auth and service-side ingestion/review remain separate workstreams. For real ingestion, prepare source-backed country profiles, organizations/sources and opportunities, set unreviewed items to `pending_review`, and only publish rows explicitly reviewed for public visibility.
 

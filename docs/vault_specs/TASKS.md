@@ -15,4 +15,4 @@
 
 ## OceanHub 产品开发 · 2026-12-12
 
-机会库维护与地图汇报优先。见[开发计划](../../tasks/task.md)和[执行清单](../../tasks/opportunity-map-todo.md)。上方幻灯片任务保留。
+机会库维护与地图汇报优先。当前收敛进度见 [convergence.md](../../tasks/convergence.md) 与 [p6-closure.md](../../tasks/p6-closure.md)；早期开发计划与执行清单已归档至 [task.md](../../tasks/archive/task.md) 和 [opportunity-map-todo.md](../../tasks/archive/opportunity-map-todo.md)。上方幻灯片任务保留。

@@ -2,7 +2,7 @@
 
 **首个可交付成果是一张能用于内部周报的真实机会地图。** ITTer 负责本地资料整理和导出，OceanHub 负责接收、审核、地图汇报和伙伴需求分析。
 
-[逐项执行](opportunity-map-todo.md) · [代码依据与本地验证](baseline-2026-12-12.md) · [早期地图设计](../docs/prd/opportunity-map-prd-v0.1.md)
+[逐项执行](opportunity-map-todo.md) · [代码依据与本地验证](baseline-2026-12-12.md) · [早期地图设计](../../docs/prd/archive/opportunity-map-prd-v0.1.md)
 
 ## 1. 开发前基线与本轮进度
 

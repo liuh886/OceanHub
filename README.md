@@ -53,7 +53,7 @@ python3 -m unittest discover -s tests -p "test_ais*.py" -v
 
 ## Key Documentation
 
-- **Product & Convergence:** [`docs/prd/oceanhub-convergence.md`](docs/prd/oceanhub-convergence.md) · [`tasks/convergence.md`](tasks/convergence.md) · [`tasks/p6-closure.md`](tasks/p6-closure.md)
+- **Docs Index:** [`docs/README.md`](docs/README.md) · **Product & Convergence:** [`docs/prd/oceanhub-convergence.md`](docs/prd/oceanhub-convergence.md) · [`tasks/convergence.md`](tasks/convergence.md) · [`tasks/p6-closure.md`](tasks/p6-closure.md)
 - **Governance & Licensing:** [`docs/prd/convergence-license-and-ownership.md`](docs/prd/convergence-license-and-ownership.md) · [`docs/prd/convergence-editorial-review.md`](docs/prd/convergence-editorial-review.md)
 - **Operations:** [`docs/ops/public-market-collection.md`](docs/ops/public-market-collection.md) · [`docs/ops/ais-opendata-collection.md`](docs/ops/ais-opendata-collection.md) · [`docs/ops/intel-supabase-delivery.md`](docs/ops/intel-supabase-delivery.md) · [`docs/oceanhub-operations.md`](docs/oceanhub-operations.md)
 - **Backend Setup:** [`docs/supabase-setup.md`](docs/supabase-setup.md) (`node --env-file-if-exists=.env.local scripts/check-supabase.mjs`)

@@ -4,7 +4,7 @@
 > P0 盘点：[`docs/prd/convergence-p0-inventory.md`](../docs/prd/convergence-p0-inventory.md)
 > 数据/内容基础：[`docs/prd/convergence-data-foundation.md`](../docs/prd/convergence-data-foundation.md)
 > 公开市场读模型：[`docs/prd/public-market-read-model.md`](../docs/prd/public-market-read-model.md)
-> 功能分支：`feat/oceanhub-convergence-p0-p1`
+> 集成状态：P0–P5 已合入 `main` 并上线生产（PR #58–#67）；当前处于 P6 收口阶段。
 
 ## 产品三步演进与 PRD 阶段映射
 

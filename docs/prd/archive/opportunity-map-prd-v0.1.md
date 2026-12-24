@@ -1,6 +1,6 @@
 # 机会地图（Opportunity Map）PRD v0.1 — 全球机会沙盘
 
-> 2026-12-12 更新。本页保留早期设计和当时的开发状态。当前主线、实现进度及验收以[开发计划](../../tasks/task.md)和[执行清单](../../tasks/opportunity-map-todo.md)为准。
+> **历史归档（2026-12-24）**：本页保留 2026-12-04 早期设计草案。现行方案与进度见 [`docs/prd/oceanhub-convergence.md`](../oceanhub-convergence.md)、[`tasks/convergence.md`](../../../tasks/convergence.md) 及 [`tasks/p6-closure.md`](../../../tasks/p6-closure.md)；2026-12-12 阶段计划已归档至 [`tasks/archive/task.md`](../../../tasks/archive/task.md) 和 [`tasks/archive/opportunity-map-todo.md`](../../../tasks/archive/opportunity-map-todo.md)。
 
 - 状态：**草案，待确认后进入开发**
 - 日期：2026-12-04

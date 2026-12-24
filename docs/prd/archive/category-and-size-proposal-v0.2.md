@@ -1,5 +1,7 @@
 # OceanHub ITT 业务类别词表 + 规模分档 — v0.2 提案（待 Zhihao 批改）
 
+> **历史归档（2026-12-24）**：早期 2026-12-02 词表与规模分档提案。现行字段与枚举见 [`docs/prd/opportunity-map-data-contract.md`](../opportunity-map-data-contract.md) 与 [`docs/prd/opportunity-map-import-format.md`](../opportunity-map-import-format.md)。
+
 日期：2026-12-02
 状态：提案，不是定稿。Zhihao 只需做三件事：删 / 改 / 批其中任何一条。
 来源：Schema v0.1（`itt-metadata-schema-v0.1.md`）里留下的两个最挡路的问题，外加其余三个开放点，本稿一次给齐提案。

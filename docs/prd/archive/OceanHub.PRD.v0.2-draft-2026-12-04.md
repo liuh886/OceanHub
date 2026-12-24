@@ -1,5 +1,7 @@
 # OceanHub PRD v0.2 — 重新定位修订稿（草案）
 
+> **历史归档（2026-12-24）**：本稿为 2026-12-04 早期重新定位草案，已被收敛方案 [`docs/prd/oceanhub-convergence.md`](../oceanhub-convergence.md) 与当前总进度 [`tasks/convergence.md`](../../../tasks/convergence.md) 取代。保留原文供溯源对照。
+
 - 状态：**草案，未写入 Drive**，待 Zhihao 审阅批改后，再以带日期的修订记录写入 Drive，不静默改写原 PRD。
 - 修订日期：2026-12-04
 - 基于：Drive `OceanHub.PRD.md`（2026-10-26，77 行，2026-12-02 拉取核对一致）+ 2026-12-02 brainstorm（`brainstorm-2026-12-02.md`）+ ITT 元数据 Schema v0.1 + 业务类别与规模分档 v0.2 提案。

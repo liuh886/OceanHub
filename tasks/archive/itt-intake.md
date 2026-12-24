@@ -1,6 +1,6 @@
 # M1 · ITTer 与 OceanHub 的交接约定
 
-[开发计划](task.md) · [现有导入格式](../docs/prd/opportunity-map-import-format.md) · 2026-12-12 · 本地联验通过，待发布和真实试用
+[开发计划](task.md) · [现有导入格式](../../docs/prd/opportunity-map-import-format.md) · 2026-12-12 · 本地联验通过，待发布和真实试用
 
 **交付物是一份经维护人确认的标准 JSON 资料包。** 首版在工作台选择文件，复用现有导入入口。两仓独立运行。此处只约定交接行为，字段、枚举及外键以现有导入格式和服务端校验器为准。
 
