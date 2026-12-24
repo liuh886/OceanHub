@@ -84,7 +84,7 @@ npm run ci
 1. **知识库刷新节奏（`225_Strategy` → 生产 `oc-intel-*`）**
    - **常规周更**：每周五（或周报前一日）在本地知识库运行 `_资料/build_oceanhub_map.py` 校验并重新生成 `oceanhub_map_layers.json`；若有重大竞对动向、区块招标或船队变更，可按事件即时触发。
    - **单向通道**：更新私有仓 `ais/oceanhub_map_layers.json` 并生成 `.private/itt-extraction/intel-map-bundle.json`，运行 `npm run intel:prepare-import` 校验通过后，按第 3 节或服务端 RPC 刷新 5 个保留图层并复核为 `reviewed / internal`。
-   - **AIS 暂停期口径**：在授权 AIS 来源接入前，保留图层中的 `oc-intel-ais-tracks` / `oc-intel-ais-latest` 维持既有历史快照，仅刷新 KB 对应的 `oc-intel-company-events`、`oc-intel-fleet-activity` 与 `oc-intel-market`，不触发暂停的 VesselFinder 采集。
+   - **AIS 默认积累口径（2026-12-24 起）**：`.github/workflows/ais-collect.yml` 已恢复每 2 天定时触发（`15 3 */2 * *` UTC），仅写入私有数据仓的 mini 船位数据库（`ais/fleet_tracking.sqlite`，30 天窗口导出），供后续上线积累历史数据；许可仅限负责人个人非商用内部留存、不可分发，不公开点位。每次采集后按本节流程把最新 `intel-map-bundle.json` 同步并审核到 `oc-intel-ais-tracks` / `oc-intel-ais-latest` 等 5 个保留图层。
 2. **凭据最小权限与轮换**
    - GitHub Actions 写入私有数据仓统一复用最小权限 SSH Deploy Key（`OCEANHUB_AIS_DATA_SSH_KEY`，参见 PR #62），不保留宽权限个人 PAT。
    - 若历史排查或首次初始化曾使用临时个人 Token，完成确认后应立即撤销或降权为仅单仓读写权限，并定期复核仓库 Secrets 清单。

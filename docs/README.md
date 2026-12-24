@@ -60,7 +60,7 @@
 | --- | --- |
 | [`ops/public-market-collection.md`](ops/public-market-collection.md) | Federal Register 公开市场草案自动采集与人工审核发布流程 |
 | [`ops/ais-opendata-collection.md`](ops/ais-opendata-collection.md) | Fintraffic Digitraffic（CC BY 4.0）开放 AIS 历史试点运维 |
-| [`ops/ais-collection.md`](ops/ais-collection.md) | VesselFinder 历史采集说明（**已暂停**，含门禁规则） |
+| [`ops/ais-collection.md`](ops/ais-collection.md) | AIS mini 船位库采集说明（每 2 天定时内部留存、不可分发，30 天展示窗口） |
 | [`ops/intel-supabase-delivery.md`](ops/intel-supabase-delivery.md) | 内部情报图层生产导入、`225_Strategy` 周更节奏与凭据轮换规范 |
 | [`ops/itt-production-reconciliation.md`](ops/itt-production-reconciliation.md) | ITT 导出与生产库只读对账流程 |
 

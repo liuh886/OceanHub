@@ -30,7 +30,7 @@
 
 ## 2. AIS 船位来源许可与公开船位决定（P3）
 
-- **AIS 许可标注（2026-12-24 负责人确认）**：已取得许可，**仅限内部留存、不可分发**；许可依据由负责人另行留存，不随公开仓库发布。公开船位点位、轨迹与比较模式保持关闭，数据不进入公开仓库、公开构建、公开 API 或 Actions artifact。
+- **AIS 许可标注（2026-12-24 负责人确认）**：已取得许可，**仅限 Owner 个人非商用内部留存、不可分发**；许可依据由负责人另行留存，不随公开仓库发布。公开船位点位、轨迹与比较模式保持关闭，数据不进入公开仓库、公开构建、公开 API 或 Actions artifact。
 - **采集状态**：`OCEANHUB_AIS_COLLECT_ENABLED=true` 已启用，`.github/workflows/ais-collect.yml` 每 2 天定时触发（`15 3 */2 * *` UTC）并保留手动触发，采集结果仅写入私有数据仓。
 - **船体身份复核记录。** 已对现有 37 艘船、111 个标识符（IMO/MMSI/callsign 各 37）完成一致性复核：全部 IMO 校验位有效、MMSI 为 9 位且无重复、callsign 格式有效且无重复、船名无重复；来源字段均为 `name_match_verified`。通过 `om_upsert_entity_alias` 将 148 条 vessel 别名（含 name 别名）提升为 `verified` 并写入审计事件；实体仍为 `is_public=false`，不暴露船名/号码/点位。
 - **合法开放 AIS 历史积累试点（2026-12-23 追加）：** 启用独立的 Fintraffic Digitraffic 采集（公开 API，CC BY 4.0，允许再分发并须署名）。`scripts/ais_opendata.py` + `.github/workflows/ais-opendata-collect.yml` 每 12 小时采集芬兰水域公开 AIS 中名称匹配 offshore/subsea/survey 等关键词的候选船（首次快照 951 个在线目标筛出 5 艘），写入私有数据仓 `ais/opendata_tracking.sqlite` 并导出 30 天带署名/许可元数据的历史，不触碰 VesselFinder 数据、不改内部地图图层、不公开点位。9 项离线测试加入 CI。2026-12-23 工作流运行 `51163717357` 成功：在线目标 961、筛选 5 艘，私有数据仓提交 `54dfc81` 保存 `ais/opendata_tracking.sqlite` 与 `ais/opendata_tracks_30d.json`。范围与后续见 `docs/ops/ais-opendata-collection.md`。
