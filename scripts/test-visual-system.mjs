@@ -213,6 +213,15 @@ try {
       // Accessibility: mobile menu Esc closes and returns focus to the toggle.
       if (viewport.width === 390) {
         await page.goto(route(''), { waitUntil: 'domcontentloaded' });
+        const drawerLabels = await page.locator('#mobile-drawer .mobile-nav-link').evaluateAll((links) =>
+          links.slice(0, 3).map((link) => (link.textContent || '').trim())
+        );
+        check(
+          JSON.stringify(drawerLabels) === JSON.stringify(['机会地图', 'Atlas 专题图', '能力与方案']),
+          a11yLabel,
+          'navLanguage',
+          `mobile drawer primary labels ${JSON.stringify(drawerLabels)}`
+        );
         const toggle = page.locator('#mobile-menu-toggle');
         await toggle.click();
         check(await toggle.getAttribute('aria-expanded') === 'true', a11yLabel, 'keyboard', 'mobile drawer did not open');

@@ -66,7 +66,7 @@
 | 类别 | 类名 | 约定 |
 | --- | --- | --- |
 | 按钮 | `.oh-btn` / `.oh-btn-primary` / `.oh-btn-secondary` / `.oh-btn-ghost` | 全站唯一按钮原语（已合并 `.itt-button` / `.conv-button`）；`min-height: 44px`，6px 圆角，1px 边框；主按钮 hover 用 `color-mix` 浅色加深 / 深色微提亮，不使用 `filter: brightness` |
-| 表单 | `.oh-input` / `.oh-select` / `.oh-textarea` | `min-height: 40px`，聚焦用 `--oh-accent-market` |
+| 表单 | `.oh-input` / `.oh-select` / `.oh-textarea` | `min-height: 44px`，聚焦用 `--oh-accent-market` |
 | 状态徽章 | `.oh-status-badge[data-tone='market'|'vessel'|'risk'|'warn']` | **形状 + 文字 + 语义色点**，禁止仅靠颜色编码 |
 | 面板 | `.oh-panel` / `.oh-panel-header` | 8px 圆角，1px Hairline |
 | 表格 | `.oh-table` | 13px，等宽数字，表头 `--oh-bg-elevated` |
