@@ -95,11 +95,11 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
             交互页支持图层开关、缩放与中 / EN 切换，需要 JavaScript。无脚本时可阅读本页静态图、定位观察、方法与来源。
           </p>
           <div class="topic-actions">
-            <a href={url(`europe-atlas/${mapSlug}/`)} class="conv-button">
+            <a href={url(`europe-atlas/${mapSlug}/`)} class="oh-btn">
               打开交互地图 <span aria-hidden="true">→</span>
             </a>
             {topic.heroImage && (
-              <a href={url(topic.heroImage)} target="_blank" rel="noopener" class="conv-button-secondary">
+              <a href={url(topic.heroImage)} target="_blank" rel="noopener" class="oh-btn oh-btn-secondary">
                 查看导出图
               </a>
             )}

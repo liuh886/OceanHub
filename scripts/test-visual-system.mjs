@@ -162,7 +162,7 @@ try {
             }
           }
 
-          const controlSelector = '[data-theme-toggle],#mobile-menu-toggle,.oh-btn,.om-icon-button,#om-report-open,#om-bd-open,.conv-button,.itt-badge';
+          const controlSelector = '[data-theme-toggle],#mobile-menu-toggle,.oh-btn,.om-icon-button,#om-report-open,#om-bd-open,.itt-badge';
           for (const element of document.querySelectorAll(controlSelector)) {
             const style = getComputedStyle(element);
             if (style.display === 'none' || style.visibility === 'hidden') continue;

@@ -30,7 +30,7 @@ try {
       .map((link) => ({ text: (link.textContent ?? '').trim(), href: link.getAttribute('href') ?? '' }));
     return { visibleNavLinks, footerLinks };
   });
-  assert.deepEqual(navState.visibleNavLinks, ['机会地图', 'Atlas 专题图', 'Solutions and Capabilities']);
+  assert.deepEqual(navState.visibleNavLinks, ['机会地图', 'Atlas 专题图', '能力与方案']);
   for (const target of ['europe-atlas/', 'jips/', 'partners/', 'about/', 'scope/']) {
     assert(navState.footerLinks.some((link) => link.href.endsWith(`/${target}`)), `footer missing legacy route ${target}`);
   }

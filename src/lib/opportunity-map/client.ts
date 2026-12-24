@@ -2661,10 +2661,12 @@ export async function initOpportunityMap(): Promise<void> {
       shell.dataset.source = 'error';
       el<HTMLElement>('om-data-badge').textContent = 'Supabase · 读取失败';
       el<HTMLElement>('om-data-notice').textContent = '实时数据读取失败，请刷新重试，或切换到样例地图。';
+      el<HTMLElement>('om-data-notice').classList.add('om-data-notice-error');
     } else if (previewMode) {
       shell.dataset.source = 'error';
       el<HTMLElement>('om-data-badge').textContent = '内部预览 · 读取失败';
       el<HTMLElement>('om-data-notice').textContent = '本地 bundle 读取失败：请确认本地 bundle 服务已启动，且 URL 为 http://127.0.0.1:8787/opportunity-bundle.json。';
+      el<HTMLElement>('om-data-notice').classList.add('om-data-notice-error');
     }
     mapRuntime.destroy();
   }

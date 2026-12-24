@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
 import { contentVersion } from '../lib/contentVersion';
 
 const base = import.meta.env.BASE_URL;
@@ -30,7 +31,7 @@ const catalogue = [
 <Layout title="Offline Briefcase | OceanHub" description="Manage OceanHub focus areas and marine intelligence saved deliberately for offline access.">
   <section class="max-w-6xl mx-auto px-6 py-16 md:py-24">
     <header class="max-w-3xl mb-12 reveal">
-      <div class="hud-badge mb-5"><i class="fa-solid fa-briefcase" aria-hidden="true"></i> OFFLINE BRIEFCASE</div>
+      <div class="hud-badge mb-5"><Icon name="briefcase" size={14} /> OFFLINE BRIEFCASE</div>
       <h1 class="text-4xl sm:text-6xl font-black text-white tracking-tight mb-6 font-display">Your saved marine intelligence</h1>
       <p class="text-lg text-slate-300 font-light leading-relaxed">
         OceanHub only downloads the pages you explicitly save. Use this view to confirm local availability, update changed material, or remove stored copies.
@@ -46,11 +47,11 @@ const catalogue = [
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <button id="briefcase-export-md" type="button" class="hidden px-4 py-2.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2">
-            <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
+            <Icon name="download" size={14} />
             <span>Export Dossier (.md)</span>
           </button>
           <button id="briefcase-print" type="button" class="hidden px-4 py-2.5 rounded-xl border border-white/15 bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2">
-            <i class="fa-solid fa-print text-xs" aria-hidden="true"></i>
+            <Icon name="print" size={14} />
             <span>Print Summary</span>
           </button>
           <button id="briefcase-clear" type="button" class="hidden px-4 py-2.5 rounded-xl border border-rose-400/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20 text-xs font-mono font-bold uppercase tracking-wider">
@@ -62,7 +63,7 @@ const catalogue = [
 
     <div id="briefcase-empty" class="hidden glass-card p-10 md:p-14 text-center reveal">
       <div class="w-16 h-16 mx-auto mb-6 rounded-2xl bg-cyan-500/10 border border-cyan-400/20 flex items-center justify-center text-cyan-300">
-        <i class="fa-solid fa-bookmark text-2xl" aria-hidden="true"></i>
+        <Icon name="bookmark" size={24} />
       </div>
       <h2 class="text-2xl font-black text-white font-display mb-3">Nothing saved yet</h2>
       <p class="text-slate-400 max-w-xl mx-auto mb-7">Open a Focus Area or Marine Intelligence note and choose “Save offline”. Saved pages will appear here with their real cache status.</p>

@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
 
 const base = import.meta.env.BASE_URL;
 const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
@@ -47,7 +48,7 @@ const maps = [
     <div class="max-w-[1600px] mx-auto px-6 sm:px-8 md:px-12">
       <div class="max-w-4xl mb-14 reveal">
         <div class="hud-badge mb-4">
-          <i class="fa-solid fa-layer-group" aria-hidden="true"></i> EUROPE ATLAS · 可叠加图层
+          <Icon name="layers" size={14} /> EUROPE ATLAS · 可叠加图层
         </div>
         <h1 class="heading-section text-white">三张欧洲专题地图，<br class="hidden sm:block" />一套可复用的图层方法</h1>
         <p class="text-lg md:text-xl text-slate-300 font-light leading-relaxed mt-6">
@@ -56,10 +57,10 @@ const maps = [
         </p>
         <div class="flex flex-wrap gap-3 mt-8">
           <a href={url('opportunity-map/')} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/50 hover:text-white">
-            <i class="fa-solid fa-globe" aria-hidden="true"></i> 返回机会地图
+            <Icon name="globe" size={14} /> 返回机会地图
           </a>
           <a href={url('')} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/50 hover:text-white">
-            <i class="fa-solid fa-house" aria-hidden="true"></i> OceanHub 首页
+            <Icon name="home" size={14} /> OceanHub 首页
           </a>
         </div>
       </div>
@@ -93,7 +94,7 @@ const maps = [
               </ul>
               <div class="flex flex-wrap items-center gap-3 pt-4 border-t border-white/10">
                 <a href={url(`europe-atlas/${map.slug}/`)} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-cyan-300/40 bg-cyan-300 px-4 text-sm font-bold text-slate-950 transition hover:bg-cyan-200">
-                  打开交互地图 <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+                  打开交互地图 <Icon name="arrow-right" size={14} class="oh-icon-link" />
                 </a>
                 <a href={url(map.image)} target="_blank" rel="noopener" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 px-3 text-xs font-mono text-slate-300 transition hover:border-white/30 hover:text-white">
                   查看 1920×1080 导出图

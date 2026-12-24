@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
+import Icon from '../../components/Icon.astro';
 
 const base = import.meta.env.BASE_URL;
 const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
@@ -59,17 +60,17 @@ if (!featured) throw new Error('Featured Atlas map is missing.');
       <div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
         <div class="reveal lg:col-span-5">
           <div class="oh-status-badge mb-4" data-tone="market">
-            <i class="fa-solid fa-layer-group" aria-hidden="true"></i> ATLAS · 专题图
+            <Icon name="layers" size={14} /> ATLAS · 专题图
           </div>
           <h1 class="oh-title text-[var(--oh-ink-primary)]">欧洲哪里分布着 0–5 米极浅水带？</h1>
           <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)] md:text-base">
             先看问题与地图，再读每张图的一句话结论。方法、数据来源、许可与使用边界放在专题索引之后，方便查阅但不挡住读图。
           </p>
           <div class="mt-8 flex flex-wrap gap-3">
-            <a href={url('europe-atlas/tz/')} class="conv-button">
-              打开 TZ 交互地图 <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+            <a href={url('europe-atlas/tz/')} class="oh-btn">
+              打开 TZ 交互地图 <Icon name="arrow-right" size={14} class="oh-icon-link" />
             </a>
-            <a href={url('capabilities/#topic-transition-zone-survey')} class="conv-button-secondary">
+            <a href={url('capabilities/#topic-transition-zone-survey')} class="oh-btn oh-btn-secondary">
               查看过渡带调查能力
             </a>
           </div>
@@ -112,10 +113,10 @@ if (!featured) throw new Error('Featured Atlas map is missing.');
               ))}
             </ul>
             <div class="mt-6 flex flex-wrap gap-3">
-              <a href={url(`europe-atlas/${featured.slug}/`)} class="conv-button">
-                打开交互地图 <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+              <a href={url(`europe-atlas/${featured.slug}/`)} class="oh-btn">
+                打开交互地图 <Icon name="arrow-right" size={14} class="oh-icon-link" />
               </a>
-              <a href={url(featured.image)} target="_blank" rel="noopener" class="conv-button-secondary">
+              <a href={url(featured.image)} target="_blank" rel="noopener" class="oh-btn oh-btn-secondary">
                 查看 1920×1080 导出图
               </a>
             </div>
@@ -179,10 +180,10 @@ if (!featured) throw new Error('Featured Atlas map is missing.');
                 ))}
               </ul>
               <div class="mt-auto flex flex-wrap gap-3 border-t border-white/10 pt-5">
-                <a href={url(`europe-atlas/${map.slug}/`)} class="conv-button">
-                  打开交互地图 <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+                <a href={url(`europe-atlas/${map.slug}/`)} class="oh-btn">
+                  打开交互地图 <Icon name="arrow-right" size={14} class="oh-icon-link" />
                 </a>
-                <a href={url(map.image)} target="_blank" rel="noopener" class="conv-button-secondary">
+                <a href={url(map.image)} target="_blank" rel="noopener" class="oh-btn oh-btn-secondary">
                   查看 1920×1080 导出图
                 </a>
               </div>
@@ -197,7 +198,7 @@ if (!featured) throw new Error('Featured Atlas map is missing.');
           三张图共用一套图层方法与离线数据包；旧版合集页继续可用，现有交互子页地址保持不变。
         </p>
         <div class="mt-4 flex flex-wrap gap-3">
-          <a href={url('europe-atlas/')} class="conv-button-secondary">打开 Europe Atlas 合集</a>
+          <a href={url('europe-atlas/')} class="oh-btn oh-btn-secondary">打开 Europe Atlas 合集</a>
           <a href={url('europe-atlas/geothermal/')} class="conv-inline-link">地热专题图</a>
           <a href={url('europe-atlas/tz/')} class="conv-inline-link">TZ 过渡带专题图</a>
           <a href={url('europe-atlas/cee-ukraine/')} class="conv-inline-link">中东欧与乌克兰专题图</a>

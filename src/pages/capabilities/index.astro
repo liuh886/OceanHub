@@ -128,7 +128,7 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
             autocomplete="off"
             aria-describedby="capability-search-hint capability-search-status"
           />
-          <button type="button" id="capability-search-clear" class="conv-button-secondary" hidden>Clear search</button>
+          <button type="button" id="capability-search-clear" class="oh-btn oh-btn-secondary" hidden>Clear search</button>
         </div>
         <p id="capability-search-status" class="conv-search-status" role="status" aria-live="polite"></p>
       </form>
@@ -136,7 +136,7 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
       <div id="capability-empty" class="conv-empty mt-6 max-w-4xl" hidden>
         <h2 class="font-display text-xl font-black text-white">No capabilities match that question.</h2>
         <p class="mt-2 text-sm leading-relaxed text-slate-300">Try a broader or different term, or clear the search to browse every capability by family.</p>
-        <button type="button" class="conv-button mt-4" data-clear-capability-search>Clear search and show all capabilities</button>
+        <button type="button" class="oh-btn mt-4" data-clear-capability-search>Clear search and show all capabilities</button>
       </div>
     </div>
   </section>

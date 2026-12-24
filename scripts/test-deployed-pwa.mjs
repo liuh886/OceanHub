@@ -142,7 +142,7 @@ try {
   await menuButton.click();
   assert((await menuButton.getAttribute('aria-expanded')) === 'true', 'Mobile navigation did not expose its expanded state.');
   assert((await mobileDrawer.getAttribute('aria-hidden')) === 'false', 'Mobile navigation drawer remained hidden from assistive technology.');
-  await mobileDrawer.getByRole('link', { name: 'Scope a Project' }).waitFor();
+  await mobileDrawer.getByRole('link', { name: '界定项目' }).waitFor();
   await mobile.close();
 
   const reducedMotion = await browser.newContext({ reducedMotion: 'reduce' });

@@ -11,11 +11,8 @@ import Layout from '../../layouts/Layout.astro';
   <section class="mx-auto max-w-7xl px-6 py-8 text-[var(--oh-ink-primary)] sm:px-8 md:py-10" id="market-preview">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="max-w-3xl">
-        <p class="text-xs font-medium text-[var(--oh-accent-market)]">Public Market · 预览</p>
-        <h1 class="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-[var(--oh-ink-primary)]">公开市场情报</h1>
-        <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
-          只展示来源许可获批、编辑审核通过且未撤回的公开市场事件。未定位与未知日期单独列出，不用国家中心或抓取日期补造。
-        </p>
+        <p class="text-xs font-medium text-[var(--oh-accent-market)]">公开市场情报</p>
+        <h1 class="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-[var(--oh-ink-primary)]">公开市场</h1>
       </div>
       <div class="flex flex-wrap gap-2">
         <a id="market-mode-live" class="oh-btn oh-btn-secondary" href="?">实时公开数据</a>
@@ -24,16 +21,16 @@ import Layout from '../../layouts/Layout.astro';
       </div>
     </div>
 
-    <p id="market-notice" class="oh-panel mt-5 px-4 py-3 text-xs leading-relaxed text-[var(--oh-accent-warn)]" role="status" aria-live="polite">
-      正在读取公开市场事件…
-    </p>
-
     <div id="market-filters" class="oh-panel mt-4 grid grid-cols-2 gap-3 p-3 md:grid-cols-4" aria-label="公开市场筛选">
       <label class="flex flex-col gap-1 text-xs text-[var(--oh-ink-secondary)]">地区<select id="market-filter-region" class="oh-select text-xs"><option value="">全部地区</option></select></label>
       <label class="flex flex-col gap-1 text-xs text-[var(--oh-ink-secondary)]">机构<select id="market-filter-source" class="oh-select text-xs"><option value="">全部机构</option></select></label>
       <label class="flex flex-col gap-1 text-xs text-[var(--oh-ink-secondary)]">时间<select id="market-filter-time" class="oh-select text-xs"><option value="">全部时间</option><option value="dated">有日期</option><option value="undated">未知日期</option></select></label>
       <label class="flex flex-col gap-1 text-xs text-[var(--oh-ink-secondary)]">定位粒度<select id="market-filter-precision" class="oh-select text-xs"><option value="">全部粒度</option><option value="located">已定位</option><option value="region">仅区域</option></select></label>
     </div>
+
+    <p id="market-notice" class="mt-3 text-xs leading-relaxed text-[var(--oh-ink-muted)]" role="status" aria-live="polite">
+      正在读取公开市场事件…
+    </p>
 
     <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_.85fr]">
       <div id="public-market-map" class="h-[420px] overflow-hidden rounded-[8px] border border-[var(--oh-border-subtle)]" style="background:var(--oh-map-water)" role="application" aria-label="公开市场事件地图"></div>
@@ -48,10 +45,20 @@ import Layout from '../../layouts/Layout.astro';
     </div>
 
     <div id="public-market-detail" class="oh-panel mt-4 p-5" hidden aria-live="polite"></div>
-    <p class="mt-4 text-xs leading-relaxed text-[var(--oh-ink-muted)]">
-      当前真实公开事件以审核发布为准；本页不展示内部情报、内部研判或未授权船位。
+    <p class="mt-4 border-t border-[var(--oh-border-subtle)] pt-4 text-xs leading-relaxed text-[var(--oh-ink-muted)]">
+      仅展示来源许可获批、编辑审核通过且未撤回的公开市场事件；未定位与未知日期单独列出，不用国家中心或抓取日期补造。当前真实公开事件以审核发布为准，本页不展示内部情报、内部研判或未授权船位。
     </p>
   </section>
+
+  <style>
+    #market-notice[data-source='error'] {
+      border: 1px solid var(--oh-accent-risk);
+      border-radius: 6px;
+      background: var(--oh-bg-elevated);
+      padding: 0.5rem 0.75rem;
+      color: var(--oh-accent-risk);
+    }
+  </style>
 </Layout>
 
 <script>

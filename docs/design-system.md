@@ -33,6 +33,9 @@
 
 - 界面与正文：`'Inter', 'IBM Plex Sans', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif`
 - 精密数据等宽：`'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace`
+- **字体加载收敛**：仅加载 Inter 400 / 500 / 600 与 JetBrains Mono 400 / 500；移除 Space Grotesk、Font Awesome 及多余字重，`@theme` 将 `font-bold` / `font-extrabold` / `font-black` 统一映射为 600，避免伪粗体与展示字体混用。
+- **图标收口**：全站统一使用 `src/components/Icon.astro` 的 1.75px 线性 SVG 图标集（`.oh-icon-link` 处理链接微动效），不再混用实心粗图标。
+- **门面语言统一**：顶栏、移动抽屉与页脚统一中文口径（机会地图 / Atlas 专题图 / 能力与方案），移除「旧首页回退」「登录」「预览」等括号式工程备注。
 - 强制 `font-variant-numeric: tabular-nums`：日期、坐标、金额、KPI、IMO/MMSI、文档号、表格数字列（已在 `html[data-theme]` 全局启用）。
 
 | 层级 | 字号 / 字重 / 行高 |
@@ -62,14 +65,16 @@
 
 | 类别 | 类名 | 约定 |
 | --- | --- | --- |
-| 按钮 | `.oh-btn` / `.oh-btn-primary` / `.oh-btn-secondary` / `.oh-btn-ghost` | `min-height: 40px`，6px 圆角，1px 边框 |
+| 按钮 | `.oh-btn` / `.oh-btn-primary` / `.oh-btn-secondary` / `.oh-btn-ghost` | 全站唯一按钮原语（已合并 `.itt-button` / `.conv-button`）；`min-height: 44px`，6px 圆角，1px 边框；主按钮 hover 用 `color-mix` 浅色加深 / 深色微提亮，不使用 `filter: brightness` |
 | 表单 | `.oh-input` / `.oh-select` / `.oh-textarea` | `min-height: 40px`，聚焦用 `--oh-accent-market` |
 | 状态徽章 | `.oh-status-badge[data-tone='market'|'vessel'|'risk'|'warn']` | **形状 + 文字 + 语义色点**，禁止仅靠颜色编码 |
 | 面板 | `.oh-panel` / `.oh-panel-header` | 8px 圆角，1px Hairline |
 | 表格 | `.oh-table` | 13px，等宽数字，表头 `--oh-bg-elevated` |
 | 状态块 | `.oh-state-block` | 空态 / 错误态 / 加载态统一虚线边框容器 |
 
-其他历史外壳类（`.conv-*`、`.om-*`、`.itt-*`）已收束至同一 Token 与字号下限；新页面应优先使用上述原语。
+其他历史外壳类（`.conv-*`、`.om-*`、`.itt-*`）已收束至同一 Token 与字号下限；`#om-left-rail`、`#om-bd-panel` 与所有 `.glass-*` 表面在深浅双主题下统一使用 `--oh-bg-surface` + 1px `--oh-border-subtle`，仅地图 HUD 悬浮控件保留 `blur(8px)`。合规/口径说明下沉为 12px 注脚（错误态才升级为警示边框），首屏由地图、筛选器与核心信号主导。
+
+新页面应优先使用上述原语与 `Icon.astro`，不得新增平行按钮、图标或玻璃拟态样式。
 
 ## 6. 禁用模式（反模式红线）
 
@@ -98,7 +103,9 @@
 
 | 配置 | 吞吐 / 延迟 | `/market/` | `/`（机会地图） | `/capabilities/` | 市场筛选 | 能力搜索 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 桌面 1440×900 | 10 / 5 Mbps，70 ms | 1336 ms | 2229 ms | 512 ms | 32 ms | 37 ms |
-| 移动 390×844（Slow 4G） | 1.6 / 0.73 Mbps，150 ms | 3715 ms | 3049 ms | 450 ms | 27 ms | 36 ms |
+| 桌面 1440×900 | 10 / 5 Mbps，70 ms | 1296 ms | 2154 ms | 380 ms | 28 ms | 34 ms |
+| 移动 390×844（Slow 4G） | 1.6 / 0.73 Mbps，150 ms | 3590 ms | 2893 ms | 341 ms | 18 ms | 30 ms |
 
-复测命令：`OCEANHUB_PERF_REPORT=.private/visual-audit/performance-baseline.json npm run test:performance-baseline`。慢 4G 下 `/market/` 与 `/` 首屏 > 3s 为已知差距（外部字体与账户外壳脚本、MapLibre 初始化），不作为 CI 硬门禁以免受宿主网络波动影响。
+移除 Font Awesome 与 Space Grotesk、精简字重后，能力库首屏桌面 512→380 ms / 慢 4G 450→341 ms，机会地图慢 4G 3049→2893 ms，市场筛选慢 4G 27→18 ms。
+
+复测命令：`OCEANHUB_PERF_REPORT=.private/visual-audit/performance-baseline.json npm run test:performance-baseline`。慢 4G 下 `/market/` 首屏 3.59s 为已知差距（外部字体与账户外壳脚本、MapLibre 初始化），不作为 CI 硬门禁以免受宿主网络波动影响。

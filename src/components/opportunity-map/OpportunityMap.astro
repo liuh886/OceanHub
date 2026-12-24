@@ -140,32 +140,26 @@ const familyLegend = [
 
   <!-- Left rail: search, filters, layers, dynamic feed, opportunity/country lists -->
   <aside id="om-left-rail" class="om-rail glass-panel" data-open="false" aria-label={ui.filtersLabel}>
-    <header class="om-rail-head border-b border-white/10 px-4 py-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <p class="text-xs font-medium text-[var(--oh-accent-market)]">{ui.titleEn}</p>
-          <h1 class="mt-1 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--oh-ink-primary)]">{ui.title}</h1>
-          <p class="mt-1.5 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{ui.subtitle}</p>
-        </div>
-        <div class="flex shrink-0 flex-col items-end gap-2">
-          <span id="om-source-header" class="hud-badge whitespace-nowrap">{ui.prototypeBadge}</span>
-          <a id="om-source-switch" href="?data=supabase" class="om-link text-xs">实时数据</a>
-          <button id="om-account" type="button" class="om-link text-xs">登录 / 账户</button>
-          <a href={`${import.meta.env.BASE_URL}manage/`} class="om-link text-xs">数据工作台</a>
-          <button
-            type="button"
-            data-om-rail-close
-            class="om-icon-button om-mobile-only"
-            aria-label={ui.closePanel}
-            title={ui.closePanel}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        </div>
+    <header class="om-rail-head border-b border-[var(--oh-border-subtle)] px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <h1 class="text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[var(--oh-ink-primary)]">{ui.title}</h1>
+        <button
+          type="button"
+          data-om-rail-close
+          class="om-icon-button om-mobile-only"
+          aria-label={ui.closePanel}
+          title={ui.closePanel}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
       </div>
-      <p id="om-data-notice" class="mt-3 rounded-[6px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-3 py-2 text-xs leading-relaxed text-[var(--oh-accent-warn)]">
-        {ui.sampleNotice}
-      </p>
+      <p class="mt-1 text-xs leading-relaxed text-[var(--oh-ink-muted)]">{ui.subtitle}</p>
+      <div class="om-rail-tools mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span id="om-source-header" class="om-mode-badge whitespace-nowrap">{ui.prototypeBadge}</span>
+        <a id="om-source-switch" href="?data=supabase" class="om-link text-xs">实时数据</a>
+        <button id="om-account" type="button" class="om-link text-xs">登录 / 账户</button>
+        <a href={`${import.meta.env.BASE_URL}manage/`} class="om-link text-xs">数据工作台</a>
+      </div>
     </header>
 
     <div class="om-rail-scroll">
@@ -309,6 +303,10 @@ const familyLegend = [
         <h2 id="om-country-list-label" class="sr-only">{ui.countriesLabel}</h2>
         <div id="om-country-list" class="space-y-2"></div>
       </section>
+
+      <p id="om-data-notice" class="om-data-notice mt-4 text-xs leading-relaxed text-[var(--oh-ink-muted)]">
+        {ui.sampleNotice}
+      </p>
     </div>
   </aside>
 
@@ -522,6 +520,32 @@ const familyLegend = [
     flex-shrink: 0;
   }
 
+  .om-mode-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 2px 8px;
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 4px;
+    background: var(--oh-bg-elevated);
+    color: var(--oh-ink-secondary);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .om-data-notice {
+    border-top: 1px solid var(--oh-border-subtle);
+    padding-top: 0.75rem;
+  }
+
+  .om-data-notice-error {
+    border: 1px solid var(--oh-accent-risk);
+    border-radius: 6px;
+    background: var(--oh-bg-elevated);
+    padding: 0.5rem 0.65rem;
+    color: var(--oh-accent-risk);
+  }
+
   .om-rail-scroll {
     min-height: 0;
     flex: 1;
@@ -547,51 +571,47 @@ const familyLegend = [
   .om-chip {
     display: inline-flex;
     align-items: center;
-    border: 1px solid var(--theme-border);
-    border-radius: 9999px;
-    background: var(--theme-surface-soft);
-    padding: 0.28rem 0.55rem;
-    font-size: 10px;
-    font-weight: 600;
-    line-height: 1.25;
-    color: var(--theme-text);
-    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    min-height: 32px;
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 4px;
+    background: var(--oh-bg-elevated);
+    padding: 0.2rem 0.5rem;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--oh-ink-secondary);
+    transition: border-color var(--oh-motion), background-color var(--oh-motion), color var(--oh-motion);
   }
 
   .om-chip:hover {
-    border-color: rgba(34, 211, 238, 0.55);
-    color: var(--theme-heading);
+    border-color: var(--oh-border-strong);
+    color: var(--oh-ink-primary);
   }
 
   .om-chip[aria-pressed='true'] {
-    border-color: rgba(34, 211, 238, 0.85);
-    background: rgba(34, 211, 238, 0.16);
-    color: #67e8f9;
-  }
-
-  html[data-theme='light'] .om-chip[aria-pressed='true'] {
-    background: #cffafe;
-    color: #0e7490;
+    border-color: var(--oh-accent-market);
+    background: var(--oh-bg-elevated);
+    color: var(--oh-ink-primary);
   }
 
   .om-secondary-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 2.25rem;
-    border: 1px solid var(--theme-border);
-    border-radius: 0.75rem;
-    background: var(--theme-surface-soft);
+    min-height: 40px;
+    border: 1px solid var(--oh-border-strong);
+    border-radius: 6px;
+    background: var(--oh-bg-elevated);
     padding: 0.45rem 0.75rem;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--theme-text);
-    transition: border-color 140ms ease, background-color 140ms ease;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--oh-ink-primary);
+    transition: border-color var(--oh-motion), background-color var(--oh-motion);
   }
 
   .om-secondary-button:hover:not(:disabled) {
-    border-color: rgba(34, 211, 238, 0.55);
-    color: var(--theme-heading);
+    border-color: var(--oh-accent-market);
+    color: var(--oh-ink-primary);
   }
 
   .om-secondary-button:disabled {
@@ -938,9 +958,21 @@ const familyLegend = [
   }
 
   .om-link {
-    color: var(--theme-cyan);
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    color: var(--oh-ink-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color var(--oh-motion);
+  }
+
+  .om-link:hover,
+  .om-link:focus-visible {
+    color: var(--oh-accent-market);
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-underline-offset: 3px;
   }
 
   .om-org-list {

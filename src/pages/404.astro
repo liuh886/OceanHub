@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
 
 const base = import.meta.env.BASE_URL;
 const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
@@ -8,7 +9,7 @@ const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
 <Layout title="Page not found | OceanHub" description="The requested OceanHub page could not be found.">
   <section class="min-h-[72vh] flex items-center px-6 py-24">
     <div class="max-w-3xl mx-auto text-center">
-      <div class="hud-badge mb-6"><i class="fa-solid fa-compass" aria-hidden="true"></i> 404 · ROUTE NOT FOUND</div>
+      <div class="hud-badge mb-6"><Icon name="compass" size={14} /> 404 · ROUTE NOT FOUND</div>
       <h1 class="text-4xl sm:text-6xl font-black text-white font-display mb-6">This route is outside the current chart.</h1>
       <p class="text-lg text-slate-400 leading-relaxed mb-10">The page may have moved, or the link may point outside the OceanHub GitHub Pages scope.</p>
       <div class="flex flex-wrap gap-4 justify-center">

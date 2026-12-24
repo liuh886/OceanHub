@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import Icon from '../../components/Icon.astro';
 import { getCollection } from 'astro:content';
 
 const base = import.meta.env.BASE_URL;
@@ -14,25 +15,25 @@ const metaMap: Record<string, {
   techTags: string[];
 }> = {
   ccus: {
-    icon: 'fa-cloud-arrow-up',
+    icon: 'cloud-upload',
     badge: 'CARBON STORAGE & MRV',
     depthHorizon: '800m – 3,200m Sub-seabed',
     techTags: ['4D DAS Seismic', 'Plume Imaging', 'Caprock Integrity']
   },
   'marine-ecology': {
-    icon: 'fa-leaf',
+    icon: 'leaf',
     badge: 'ENVIRONMENTAL INTELLIGENCE',
     depthHorizon: 'Full Water Column & Benthos',
     techTags: ['PAM Acoustics', 'eDNA Sequencing', 'Habitat Baseline']
   },
   'offshore-energy': {
-    icon: 'fa-wind',
+    icon: 'wind',
     badge: 'SITE CHARACTERISATION',
     depthHorizon: '0m – 120m Seabed Penetration',
     techTags: ['Deep CPTu In-Situ', 'UHR 3D Seismic', 'Foundation Ground Model']
   },
   'offshore-infrastructure': {
-    icon: 'fa-anchor',
+    icon: 'anchor',
     badge: 'ASSET & ROUTE INTEGRITY',
     depthHorizon: 'Seabed Surface & Trench Horizon',
     techTags: ['Autonomous USV', 'Sub-bottom Profiler', 'Free-span / Scour']
@@ -49,7 +50,7 @@ const metaMap: Record<string, {
       <!-- Header -->
       <div class="text-center max-w-4xl mx-auto mb-20 reveal">
         <div class="hud-badge mb-4">
-          <i class="fa-solid fa-layer-group" aria-hidden="true"></i> OFFSHORE PROBLEM SPACES
+          <Icon name="layers" size={14} /> OFFSHORE PROBLEM SPACES
         </div>
         <h1 class="heading-section">Four connected focus areas</h1>
         <p class="text-lg md:text-2xl text-slate-300 font-light leading-relaxed">
@@ -61,7 +62,7 @@ const metaMap: Record<string, {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
         {sortedFocusAreas.map((area, index) => {
           const meta = metaMap[area.id] || {
-            icon: 'fa-anchor',
+            icon: 'anchor',
             badge: 'OFFSHORE',
             depthHorizon: 'Sub-surface & Seabed',
             techTags: ['Marine Survey']
@@ -75,13 +76,13 @@ const metaMap: Record<string, {
               <div>
                 <div class="flex items-center justify-between mb-8">
                   <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/30 border border-cyan-400/30 flex items-center justify-center text-cyan-300 group-hover:bg-cyan-400 group-hover:text-slate-950 transition-all duration-300 shadow-lg">
-                    <i class={`fa-solid ${meta.icon} text-2xl`} aria-hidden="true"></i>
+                    <Icon name={meta.icon as 'cloud-upload' | 'leaf' | 'wind' | 'anchor'} size={24} />
                   </div>
                   <span class="hud-badge text-[11px]">{meta.badge}</span>
                 </div>
 
                 <div class="flex items-center gap-2 mb-4 text-xs font-mono text-sky-400">
-                  <i class="fa-solid fa-arrows-up-down text-[10px]" aria-hidden="true"></i>
+                  <Icon name="sort" size={12} />
                   <span>{meta.depthHorizon}</span>
                 </div>
 
@@ -105,7 +106,7 @@ const metaMap: Record<string, {
                 <span class="text-xs font-mono font-bold text-cyan-400 group-hover:text-cyan-300 uppercase tracking-wider">
                   View problem & evidence approach
                 </span>
-                <i class="fa-solid fa-arrow-right text-cyan-400 group-hover:translate-x-2 transition-transform" aria-hidden="true"></i>
+                <Icon name="arrow-right" size={16} class="oh-icon-link" />
               </div>
             </a>
           );

@@ -7,7 +7,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--oh-space-2);
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 var(--oh-space-4);
     border: 1px solid var(--oh-border-strong);
     border-radius: var(--oh-radius-control);
@@ -22,9 +22,18 @@
   }
   .oh-btn:hover { background: var(--oh-bg-elevated); border-color: var(--oh-accent-market); }
   .oh-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .oh-btn[hidden] { display: none !important; }
   .oh-btn-primary { background: var(--oh-accent-market); border-color: var(--oh-accent-market); color: #FFFFFF; }
-  .oh-btn-primary:hover { background: var(--oh-accent-market); color: #FFFFFF; filter: brightness(1.08); }
+  .oh-btn-primary:hover {
+    background: color-mix(in srgb, var(--oh-accent-market) 88%, black);
+    border-color: color-mix(in srgb, var(--oh-accent-market) 88%, black);
+    color: #FFFFFF;
+  }
   html[data-theme='dark'] .oh-btn-primary { color: var(--oh-bg-canvas); }
+  html[data-theme='dark'] .oh-btn-primary:hover {
+    background: color-mix(in srgb, var(--oh-accent-market) 88%, white);
+    border-color: color-mix(in srgb, var(--oh-accent-market) 88%, white);
+  }
   .oh-btn-secondary { background: var(--oh-bg-elevated); border-color: var(--oh-border-strong); }
   .oh-btn-ghost { background: transparent; border-color: transparent; color: var(--oh-ink-secondary); }
   .oh-btn-ghost:hover { background: var(--oh-bg-elevated); border-color: var(--oh-border-subtle); color: var(--oh-ink-primary); }
@@ -32,7 +41,7 @@
   .oh-input,
   .oh-select,
   .oh-textarea {
-    min-height: 40px;
+    min-height: 44px;
     padding: var(--oh-space-2) var(--oh-space-3);
     border: 1px solid var(--oh-border-strong);
     border-radius: var(--oh-radius-control);
