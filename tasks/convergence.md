@@ -25,7 +25,7 @@
 - [x] 路由/受众/许可 P0 盘点：`docs/prd/convergence-p0-inventory.md`。
 - [x] 确认当前生产基线 `b39abc5`、内部数据/ITT/AIS 通道与 RLS 边界。
 - [x] 确认当前没有可发布真实公开市场事件；公开市场模型只能使用合成测试数据，真实数据须逐条审核。
-- [x] 首批来源许可与个人 ITT 归属清单已复核：公开市场采用美国 Federal Register 官方公开源；AIS 公开再分发许可未获批准，自动采集暂停、公开船位关闭；15 条 ITT 完成 owner 分配与第二账号隔离验证（见 `docs/prd/convergence-license-and-ownership.md` 与 P0 文档 §7）。
+- [x] 首批来源许可与个人 ITT 归属清单已复核：公开市场采用美国 Federal Register 官方公开源；AIS 已确认许可仅限内部留存、不可分发（2026-12-24 启用手动采集门禁），公开船位关闭；15 条 ITT 完成 owner 分配与第二账号隔离验证（见 `docs/prd/convergence-license-and-ownership.md` 与 P0 文档 §7）。
 
 ## P1 · 产品外壳与导航
 
@@ -71,8 +71,8 @@
 ## P3 · 船位情报
 
 - [x] 前端船位时间轴：`src/lib/opportunity-map/vesselTimeline.ts` + 既有 AIS 详情面板集成（24h/7d/30d、截止滑块、缺口段、越界/过期/无信号、明确不可据此判断闲置/停租/未来运力）；`test:intel-map` 合成回归通过。
-- [x] 授权 AIS 开放数据历史积累试点：新增 `scripts/ais_opendata.py`、9 项离线测试与 `.github/workflows/ais-opendata-collect.yml`，基于 Fintraffic Digitraffic 公开 AIS（CC BY 4.0）每 12 小时采集芬兰水域 offshore/subsea/survey 关键词候选船（首次快照 951 个在线目标筛出 5 艘），写入私有历史库 `ais/opendata_tracking.sqlite` 并导出 30 天带署名/许可元数据历史；与暂停的 VesselFinder 采集完全隔离，不公开点位（2026-12-23 工作流运行 `51163717357` 成功，在线 961 → 筛选 5 艘，私有仓提交 `54dfc81`；详见 `docs/ops/ais-opendata-collection.md`）。
-- [x] 逐源公开/再分发许可复核（2026-12-23）：VesselFinder Terms of Use §5.2/5.3/7.4/8/9 禁止系统性采集、归档/构建数据集以及未经书面许可的再分发或公开显示。决定：公开船位视图与比较模式保持关闭、无公开点位；`.github/workflows/ais-collect.yml` 已移除定时触发并增加 `OCEANHUB_AIS_COLLECT_ENABLED=true` 门禁，待接入授权 AIS 来源后再恢复历史累积；PostGIS/受控单船历史查询随授权来源替换一并接入（详见 `docs/prd/convergence-license-and-ownership.md`）。
+- [x] 授权 AIS 开放数据历史积累试点：新增 `scripts/ais_opendata.py`、9 项离线测试与 `.github/workflows/ais-opendata-collect.yml`，基于 Fintraffic Digitraffic 公开 AIS（CC BY 4.0）每 12 小时采集芬兰水域 offshore/subsea/survey 关键词候选船（首次快照 951 个在线目标筛出 5 艘），写入私有历史库 `ais/opendata_tracking.sqlite` 并导出 30 天带署名/许可元数据历史；与按需手动触发的 VesselFinder 采集完全隔离，不公开点位（2026-12-23 工作流运行 `51163717357` 成功，在线 961 → 筛选 5 艘，私有仓提交 `54dfc81`；详见 `docs/ops/ais-opendata-collection.md`）。
+- [x] 逐源公开/再分发许可复核（2026-12-23）：VesselFinder Terms of Use §5.2/5.3/7.4/8/9 禁止系统性采集、归档/构建数据集以及未经书面许可的再分发或公开显示。决定：公开船位视图与比较模式保持关闭、无公开点位；`.github/workflows/ais-collect.yml` 已移除定时触发并增加 `OCEANHUB_AIS_COLLECT_ENABLED=true` 门禁；2026-12-24 负责人确认已取得许可（仅限内部留存、不可分发）并启用该变量，定时触发已调整为每 2 天一次（`15 3 */2 * *` UTC）；PostGIS/受控单船历史查询随授权来源替换一并接入（详见 `docs/prd/convergence-license-and-ownership.md`）。
 
 ## P4 · ITT 跟踪
 

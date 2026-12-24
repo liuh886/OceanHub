@@ -1,12 +1,11 @@
 name: Scheduled AIS fleet collection
 
 on:
-  # Scheduled collection paused 2026-12-23 pending a licensed AIS source.
-  # VesselFinder's Terms of Use prohibit systematic collection/archiving and
-  # redistribution without written permission; see docs/ops/ais-collection.md.
-  # Manual dispatch remains disabled unless the repository variable
-  # OCEANHUB_AIS_COLLECT_ENABLED is explicitly set to 'true' after a licensed
-  # source adapter is configured.
+  # Every 2 days (odd days of month, 03:15 UTC); internal retention only,
+  # no redistribution. Requires OCEANHUB_AIS_COLLECT_ENABLED=true.
+  # See docs/ops/ais-collection.md.
+  schedule:
+    - cron: '15 3 */2 * *'
   workflow_dispatch:
 
 permissions:
@@ -39,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$AIS_COLLECT_ENABLED" != "true" ]]; then
-            echo "::notice::AIS collection is paused pending an authorized AIS data licence; set repository variable OCEANHUB_AIS_COLLECT_ENABLED=true only after configuring a licensed source. See docs/ops/ais-collection.md."
+            echo "::notice::AIS collection is disabled; set repository variable OCEANHUB_AIS_COLLECT_ENABLED=true to enable (internal retention only, no redistribution). See docs/ops/ais-collection.md."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           elif [[ -z "$AIS_DATA_REPO" || -z "$AIS_DATA_SSH_KEY" ]]; then
             echo "::notice::AIS private data repository secrets are not configured; skipping collection. See docs/ops/ais-collection.md."
