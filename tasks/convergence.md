@@ -1,8 +1,6 @@
 # OceanHub 收敛工程 · 落地任务板
 
 > 方案：[`docs/prd/oceanhub-convergence.md`](../docs/prd/oceanhub-convergence.md)
-> P0 盘点：[`docs/prd/convergence-p0-inventory.md`](../docs/prd/convergence-p0-inventory.md)
-> 数据/内容基础：[`docs/prd/convergence-data-foundation.md`](../docs/prd/convergence-data-foundation.md)
 > 公开市场读模型：[`docs/prd/public-market-read-model.md`](../docs/prd/public-market-read-model.md)
 > 集成状态：P0–P5 已合入 `main` 并上线生产（PR #58–#67）；当前处于 P6 收口阶段。
 
@@ -12,20 +10,19 @@
 | --- | --- | --- | --- |
 | 第一阶段 · 产品工程 | Astro/TypeScript、MapLibre、Design System、Supabase 权限、CI/CD | P0 基线、P1 外壳、PR-02/03 | 三入口导航、Atlas `/atlas/` 入口、能力库问题检索、地图运行时/会话模块拆分、PWA 私有路径绕过、远端构建部署 |
 | 第二阶段 · 数据工程 | 实体与事件模型、PostGIS、历史数据体系、自动化采集、数据质量治理、来源与版本、内容生产流程 | P2 市场读模型、P3 船位、P4 ITT、P5 内容规范、PR-04 | 公开市场白名单读模型与可撤回测试、统一实体 ID/来源版本契约、历史数据与内容标准任务化 |
-| 第三阶段 · 智能分析 | 分析服务、时空分析、趋势与异常、自然语言查询、AI 辅助研究、自动报告、证据追溯 | P6 之后 | 仅在数据资产与证据链稳定后启动；不提前扩张产品边界 |
+| 第三阶段 · 智能分析 | 分析服务、时空分析、趋势与异常、自然语言查询、AI 辅助研究、自动报告、证据追溯 | P6 之后 | 数据资产与证据链稳定后启动 |
 
 ## 三个时间积累型基础（越早越好）
 
 - [x] **历史数据起点**：AIS 定时采集已积累 SQLite/私有仓历史（2026-12-22 快照 8,230 点，持续增长）；生产内部图层已可刷新。
 - [x] **统一行业实体体系（最小基础）**：`20261224090000_entity_source_foundation.sql` 落地 `om_entities`/`om_entity_aliases`/`om_source_batches`、审批与审计 RPC、公开白名单视图及 SQL 测试（`docs/prd/entity-source-foundation.md`）；已回填内部实体 127 个 / 别名 202 条（全部 `is_public=false`），37 艘船 148 条标识符别名完成复核并提升为 `verified`。
-- [x] **高质量专题内容标准（首批）**：新增 `atlasTopics`/`capabilityTopics` 内容集合与构建时 schema 校验、3 篇 Atlas + 3 篇能力专题样稿、`scripts/check-content-contracts.mjs`；已接入 `npm run ci`；六篇样稿完成编辑审阅（`docs/prd/convergence-editorial-review.md`）。
+- [x] **高质量专题内容标准（首批）**：新增 `atlasTopics`/`capabilityTopics` 内容集合与构建时 schema 校验、3 篇 Atlas + 3 篇能力专题样稿、`scripts/check-content-contracts.mjs`；已接入 `npm run ci`；六篇样稿完成编辑审阅。
 
-## P0 · 基线、库存与发布边界
+## P0 · 基线与通道
 
-- [x] 路由/受众/许可 P0 盘点：`docs/prd/convergence-p0-inventory.md`。
-- [x] 确认当前生产基线 `b39abc5`、内部数据/ITT/AIS 通道与 RLS 边界。
-- [x] 确认当前没有可发布真实公开市场事件；公开市场模型只能使用合成测试数据，真实数据须逐条审核。
-- [x] 首批来源许可与个人 ITT 归属清单已复核：公开市场采用美国 Federal Register 官方公开源；AIS 已确认许可仅限内部留存、不可分发（2026-12-24 启用手动采集门禁），公开船位关闭；15 条 ITT 完成 owner 分配与第二账号隔离验证（见 `docs/prd/convergence-license-and-ownership.md` 与 P0 文档 §7）。
+- [x] 路由与受众盘点完成，生产基线 `b39abc5`、内部数据/ITT/AIS 通道与 RLS 边界落地。
+- [x] 公开市场白名单读模型与真实事件审核发布链路已在生产跑通（详见 `docs/ops/public-market-collection.md`）。
+- [x] 公开市场采用美国 Federal Register 官方公开源；AIS 已取得许可，仅限 Owner 个人非商用内部留存、不可分发，每 2 天采集，公开船位关闭；15 条 ITT 完成 owner 分配与第二账号隔离验证。
 
 ## P1 · 产品外壳与导航
 
@@ -65,28 +62,28 @@
 - [x] 公开市场界面预览：新增 `/market/`，使用 `createPublicMarketFetcher` 读取 `om_public_market_events`，分别展示已定位 / 仅区域 / 未知日期，来源与关联专题可点击，读取失败显式报错且不静默切样例；`?sample=1` 仅展示明确标注的合成样例（北海水深/过渡带 → Atlas TZ 专题 → 过渡带能力专题跨产品路径）。
 - [x] 地图首页切换：根 `/` 已渲染机会地图组件，`/opportunity-map/` 兼容并统一 canonical；旧首页完整保留于 `/overview/` 回退入口；`test:convergence` 已断言根地图、overview 回退与 `/market/` 200。
 - [x] 公开市场读模型迁移 `20261223090000` 已应用到生产 Supabase（仅白名单视图结构，当前真实公开事件 0 条）；生产匿名读取返回 `[]`。
-- [x] 首批真实公开事件来源许可与编辑审核发布：来源为 Federal Register 官方文档（美国联邦政府作品，公有领域）；已发布 8 条经核对的事件（DOI/BOEM 4 条、NMFS 海洋地球物理调查公告 4 条），全部为 region 粒度、无坐标，匿名 API 已返回 8 条（详见 `docs/prd/convergence-license-and-ownership.md`）。
+- [x] 首批真实公开事件来源许可与编辑审核发布：来源为 Federal Register 官方文档（美国联邦政府作品，公有领域）；已发布 8 条经核对的事件（DOI/BOEM 4 条、NMFS 海洋地球物理调查公告 4 条），全部为 region 粒度、无坐标，匿名 API 已返回 8 条。
 - [x] 公开市场持续采集管线：新增 `scripts/federal-register-market-events.mjs`、离线测试（7 项）与 `.github/workflows/market-collect.yml`，定时从 Federal Register 官方 API 生成 BOEM/NMFS 海洋能源与地球物理调查**待编辑审核草案**并写入私有数据仓 `market/`；不自动发布、不猜坐标，按文档号去重（详见 `docs/ops/public-market-collection.md`）。
 
 ## P3 · 船位情报
 
 - [x] 前端船位时间轴：`src/lib/opportunity-map/vesselTimeline.ts` + 既有 AIS 详情面板集成（24h/7d/30d、截止滑块、缺口段、越界/过期/无信号、明确不可据此判断闲置/停租/未来运力）；`test:intel-map` 合成回归通过。
 - [x] 授权 AIS 开放数据历史积累试点：新增 `scripts/ais_opendata.py`、9 项离线测试与 `.github/workflows/ais-opendata-collect.yml`，基于 Fintraffic Digitraffic 公开 AIS（CC BY 4.0）每 12 小时采集芬兰水域 offshore/subsea/survey 关键词候选船（首次快照 951 个在线目标筛出 5 艘），写入私有历史库 `ais/opendata_tracking.sqlite` 并导出 30 天带署名/许可元数据历史；与按需手动触发的 VesselFinder 采集完全隔离，不公开点位（2026-12-23 工作流运行 `51163717357` 成功，在线 961 → 筛选 5 艘，私有仓提交 `54dfc81`；详见 `docs/ops/ais-opendata-collection.md`）。
-- [x] 逐源公开/再分发许可复核（2026-12-23）：VesselFinder Terms of Use §5.2/5.3/7.4/8/9 禁止系统性采集、归档/构建数据集以及未经书面许可的再分发或公开显示。决定：公开船位视图与比较模式保持关闭、无公开点位；`.github/workflows/ais-collect.yml` 已移除定时触发并增加 `OCEANHUB_AIS_COLLECT_ENABLED=true` 门禁；2026-12-24 负责人确认已取得许可（仅限内部留存、不可分发）并启用该变量，定时触发已调整为每 2 天一次（`15 3 */2 * *` UTC）；PostGIS/受控单船历史查询随授权来源替换一并接入（详见 `docs/prd/convergence-license-and-ownership.md`）。
+- [x] AIS 许可与定时采集（2026-12-24 负责人确认）：已取得许可，仅限 Owner 个人非商用内部留存、不可分发；`OCEANHUB_AIS_COLLECT_ENABLED=true` 已启用，`.github/workflows/ais-collect.yml` 每 2 天定时采集（`15 3 */2 * *` UTC），公开船位关闭；PostGIS/受控单船历史查询随授权来源替换一并接入。
 
 ## P4 · ITT 跟踪
 
 - [x] 个人归属基础：`20261224091000_personal_itt_report.sql`（`om_itt_assignments`、仅本人 RLS、服务端管理员分配/撤销、`om_my_itt_report` / `om_my_itt_detail` 本人隔离与 7 天窗口/逾期/缺日期/币种口径、审计）及 SQL 测试；迁移已应用到生产，尚未分配真实 owner。
 - [x] `/itt/` 周汇报页：统一账号登录、未来 7 天/逾期/需决策/缺日期、里程碑与变更详情、16:9 冻结演示、退出清理与无私有缓存；`scripts/test-itt-report.mjs` 通过。
 - [x] `20261224091000_personal_itt_report.sql` 已应用到生产 Supabase（迁移记录与函数/表已核对；owner 无归属时返回安全空报告）。
-- [x] 真实 owner 归属清单、分配与第二账号实测：15 条 `reviewed/internal` ITT 逐条分配至当前活跃 owner（15 条 active assignment / 15 条审计事件，1 条 `rejected/internal` 旧合并记录排除）；生产 owner 报告返回 `unique_itt=15`，第二账号返回 `unique_itt=0`（详见 `docs/prd/convergence-license-and-ownership.md`）。
+- [x] 真实 owner 归属清单、分配与第二账号实测：15 条 `reviewed/internal` ITT 逐条分配至当前活跃 owner（15 条 active assignment / 15 条审计事件，1 条 `rejected/internal` 旧合并记录排除）；生产 owner 报告返回 `unique_itt=15`，第二账号返回 `unique_itt=0`。
 
 ## P5 · Atlas / 能力内容
 
 - [x] 内容集合与构建校验：`src/content.config.ts` 新增 `atlasTopics` / `capabilityTopics` schema；`scripts/check-content-contracts.mjs` 校验 slug/语言/负责人/审阅日期/来源/关联 ID/旧锚点/禁止私有字段，已接入 `npm run ci`。
 - [x] 首批 3 篇 Atlas 专题与 3 篇能力专题样稿及独立路由（`/atlas/<slug>/`、`/capabilities/topics/<slug>/`）；`/atlas/` 与 `/capabilities/` 已加专题入口，原有锚点和搜索保留。
 - [x] 跨产品合成验收路径：`/market/?sample=1` 合成北海浅水事件链接 `/atlas/europe-tz-shallow-water/` 与 `/capabilities/topics/transition-zone-survey/`；`test:public-market-ui` 覆盖样例/空态/错误态与关联链接。
-- [x] 6 篇样稿的编辑审阅签字：逐篇核对图面统计、标准与案例引用、边界措辞及关联 ID，修正 CEE 图 3D 区块计数表述；审阅记录见 `docs/prd/convergence-editorial-review.md`（OceanHub Editorial 在产品负责人授权下完成，AI 辅助核对；不代表外部人类专家意见）。
+- [x] 6 篇样稿完成编辑审阅：逐篇核对图面统计、标准与案例引用及关联 ID，修正 CEE 图 3D 区块计数表述。
 
 ## P6 · 放量试运行、运营固化与冗余清理
 
@@ -108,8 +105,6 @@ npm run test:supabase-local
 npm run test:deployed   # 需先部署到 Pages 或设置 OCEANHUB_TEST_BASE_URL
 ```
 
-## 约束
+## 已确认边界
 
-- 公共仓库只提交代码、公开内容与合成样例；内部 KB/AIS/ITT/私有 bundle 绝不进入公开构建、公共 API、日志或 artifacts。
-- 不新增第四个工作台；不开放专题制图器；不在首期做全球实时 AIS、团队 CRM、在线 Wiki 或全站框架替换。
-- 任何越权/数据泄漏优先关闭对应通道，不回退到更宽权限版本。
+- 公开端只读取白名单视图；AIS 仅限 Owner 个人非商用内部留存、不可分发。

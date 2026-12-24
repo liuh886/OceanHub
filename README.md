@@ -1,6 +1,6 @@
 # OceanHub
 
-**Current focus · 2026-12-23** — Convergence phases **P0–P5** are live in production (`main`). OceanHub now centers on three top-level public pillars — **Opportunity Map** (root `/`), **Atlas** (`/atlas/`), and **Solutions and Capabilities** (`/capabilities/`) — backed by a whitelisted public market feed (`/market/`), an authenticated personal ITT weekly report (`/itt/`), and strictly isolated internal intelligence layers. Current work is in **P6** (operational cadence, real weekly reporting closure, public source expansion, and legacy route governance). See the [convergence board](tasks/convergence.md), [P6 closure plan](tasks/p6-closure.md), and [governance review](docs/prd/convergence-license-and-ownership.md).
+**Current focus · 2026-12-23** — Convergence phases **P0–P5** are live in production (`main`). OceanHub now centers on three top-level public pillars — **Opportunity Map** (root `/`), **Atlas** (`/atlas/`), and **Solutions and Capabilities** (`/capabilities/`) — backed by a whitelisted public market feed (`/market/`), an authenticated personal ITT weekly report (`/itt/`), and strictly isolated internal intelligence layers. Current work is in **P6** (operational cadence, real weekly reporting closure, public source expansion, and legacy route governance). See the [convergence board](tasks/convergence.md) and [P6 closure plan](tasks/p6-closure.md).
 
 ## Product Surfaces
 
@@ -54,6 +54,5 @@ python3 -m unittest discover -s tests -p "test_ais*.py" -v
 ## Key Documentation
 
 - **Docs Index:** [`docs/README.md`](docs/README.md) · **Product & Convergence:** [`docs/prd/oceanhub-convergence.md`](docs/prd/oceanhub-convergence.md) · [`tasks/convergence.md`](tasks/convergence.md) · [`tasks/p6-closure.md`](tasks/p6-closure.md)
-- **Governance & Licensing:** [`docs/prd/convergence-license-and-ownership.md`](docs/prd/convergence-license-and-ownership.md) · [`docs/prd/convergence-editorial-review.md`](docs/prd/convergence-editorial-review.md)
 - **Operations:** [`docs/ops/public-market-collection.md`](docs/ops/public-market-collection.md) · [`docs/ops/ais-opendata-collection.md`](docs/ops/ais-opendata-collection.md) · [`docs/ops/intel-supabase-delivery.md`](docs/ops/intel-supabase-delivery.md) · [`docs/oceanhub-operations.md`](docs/oceanhub-operations.md)
 - **Backend Setup:** [`docs/supabase-setup.md`](docs/supabase-setup.md) (`node --env-file-if-exists=.env.local scripts/check-supabase.mjs`)

@@ -1,8 +1,7 @@
 -- ============================================================================
 -- OceanHub convergence: unified entity / alias / source-batch foundation
 -- ============================================================================
--- Source of truth: docs/prd/oceanhub-convergence.md §05,
--- docs/prd/convergence-data-foundation.md §1-2 and
+-- Source of truth: docs/prd/oceanhub-convergence.md §05 and
 -- docs/prd/entity-source-foundation.md.
 --
 -- This migration is additive and standalone:

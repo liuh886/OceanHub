@@ -1,6 +1,6 @@
 # OceanHub AIS 定时采集（GitHub Actions）
 
-> **2026-12-24 状态：已取得许可，仅限内部留存、不可分发。** `OCEANHUB_AIS_COLLECT_ENABLED=true` 已设置；工作流每 2 天定时触发（`15 3 */2 * *` UTC，保留手动触发），采集结果仅写入私有数据仓，不公开任何船位点位，公开船位功能保持关闭。详见 [`docs/prd/convergence-license-and-ownership.md`](../prd/convergence-license-and-ownership.md)。
+> **2026-12-24 状态：已取得许可，仅限内部留存、不可分发。** `OCEANHUB_AIS_COLLECT_ENABLED=true` 已设置；工作流每 2 天定时触发（`15 3 */2 * *` UTC，保留手动触发），采集结果仅写入私有数据仓，不公开任何船位点位，公开船位功能保持关闭。
 >
 > **合法的独立开放 AIS 试点已另行启用**：Fintraffic Digitraffic（芬兰水域公开 AIS，CC BY 4.0）通过 `scripts/ais_opendata.py` + `.github/workflows/ais-opendata-collect.yml` 持续写入私有历史库（`ais/opendata_tracking.sqlite`），不触碰 VesselFinder 数据、不接入公开船位；范围、署名与边界见 [`docs/ops/ais-opendata-collection.md`](ais-opendata-collection.md)。
 
@@ -30,7 +30,7 @@
    - 无需为知识库快照配置 Secret（存放在私有数据仓 `ais/oceanhub_map_layers.json`）。
 4. **许可与门禁（2026-12-24 负责人确认）**：已取得许可，**仅限内部留存、不可分发**；许可依据由负责人另行留存，不随公开仓库发布。`OCEANHUB_AIS_COLLECT_ENABLED=true` 已设置，定时 cron 为每 2 天一次（`15 3 */2 * *` UTC），也可手动 `Run workflow`。
    - 历史配置沿用 `OCEANHUB_AIS_DATA_REPO` 与 `OCEANHUB_AIS_DATA_SSH_KEY`（write deploy key，仅限私有数据仓）；旧 Token 已删除。
-   - 旧版每 12 小时定时采集逻辑仅见 Git 历史，不再运行；`docs/prd/convergence-license-and-ownership.md` 记录许可边界。
+   - 旧版每 12 小时定时采集逻辑仅见 Git 历史，不再运行。
 
 5. 历史快照：2026-12-22 手动触发成功（Actions run `50864394929`），私有仓 `liuh886/OceanHub-intel-data` 保存了 SQLite、近 30 天轨迹与 intel bundle；更新知识库快照时，把新的 `oceanhub_map_layers.json` 提交到私有数据仓库 `ais/oceanhub_map_layers.json`（此操作不触发 AIS 采集）。
 

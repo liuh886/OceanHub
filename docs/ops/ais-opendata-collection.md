@@ -41,4 +41,4 @@ python -B scripts/ais_opendata.py export --db .private/ais/opendata_tracking.sql
 
 - 本试点先只写私有历史库，不接入公开船位视图/比较模式，不改变公开 `/market/` 或内部情报地图图层；避免在数据质量与展示规则未验收前扩大产品边界。
 - 由于许可允许再分发，后续如启用公开船位，须在界面展示 `Source: Fintraffic / digitraffic.fi, license CC BY 4.0` 及条款链接、明确“仅芬兰水域公开 AIS、非全球/实时完整船队”，并继续将无许可来源（VesselFinder）排除在公开范围之外。
-- 覆盖范围仅芬兰水域；全球关注船队仍需接入商业/书面授权的 AIS API 后再恢复相应来源采集。详见 `docs/prd/convergence-license-and-ownership.md`。
+- 覆盖范围仅芬兰水域；全球关注船队按授权来源接入。

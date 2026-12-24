@@ -36,7 +36,7 @@
 2. 为每条编辑补齐：准确的发生日期/精度、地区名称、国家代码、事件中文摘要、关联公开专题 ID；不编造坐标，需要区域级时保持 `geometry_precision=region` 且 `lat/lon=null`。
 3. 通过 service-role 调用 `om_write_market_event`（若同一 `source_key`/`source_event_ref` 已存在会重置为待审核草案，需重新走审批），再调用 `om_set_market_event_license(approved, 许可说明)` 与 `om_review_market_event(reviewed, public)`。
 4. 发布后验证匿名 `om_public_market_events` 与 `/market/` 页面可见；撤回使用 `om_withdraw_market_event` 即时隐藏。
-5. 已在生产发布的历史批次（2026-12-23）：首发 5 条（BOEM 3 条、NMFS 2 条）+ 自动草案批次审核发布 3 条（DOI/BSEE/BOEM 1 条、NMFS 2 条），累计 8 条，全部 region 粒度无坐标；自动批次另有 1 条 OCS 租赁法规引用更正文档由编辑决定不发布并记入 seen。记录见 `docs/prd/convergence-license-and-ownership.md`。
+5. 已在生产发布的历史批次（2026-12-23）：首发 5 条（BOEM 3 条、NMFS 2 条）+ 自动草案批次审核发布 3 条（DOI/BSEE/BOEM 1 条、NMFS 2 条），累计 8 条，全部 region 粒度无坐标；自动批次另有 1 条 OCS 租赁法规引用更正文档由编辑决定不发布并记入 seen。
 6. 自动采集工作流已实测成功（`market-collect.yml` 手动触发）：私有数据仓新增 `market/federal_register_drafts_20261222T191014Z.json`、`federal_register_drafts_latest.json` 与更新后的 `federal_register_seen.json`（9 个文档号）。
 
 ## 本地运行与测试

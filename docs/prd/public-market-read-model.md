@@ -107,6 +107,5 @@ copying private business details or withdrawal reasons.
   verified through the anonymous view; all are region-level without
   coordinates. A scheduled draft collector (`docs/ops/public-market-collection.md`)
   now discovers new Federal Register notices into a private review queue; it
-  never auto-publishes. See `docs/prd/convergence-license-and-ownership.md` for
-  the source/license record. Any further real public event still requires
-  per-event license approval and editorial review.
+  never auto-publishes. Any further real public event requires per-event
+  license approval and editorial review.

@@ -3,7 +3,7 @@
 实施迁移：`supabase/migrations/20261224090000_entity_source_foundation.sql`  
 SQL 测试：`supabase/tests/entity_source_foundation.sql`
 
-本文件对应 `docs/prd/oceanhub-convergence.md` §05 与 `docs/prd/convergence-data-foundation.md` §1–2 的契约，只描述本轮实际新增的 `om_` 对象。迁移为纯增量：不修改既有表、策略、函数或授权，不对私有业务数据（`om_opportunities`、ITTer 台账、业务盘文件）或外部私有表建立外键。所有测试数据均为合成数据，当前未回填任何真实来源。
+本文件对应 `docs/prd/oceanhub-convergence.md` §05 的契约，只描述本轮实际新增的 `om_` 对象。迁移为纯增量：不修改既有表、策略、函数或授权，不对私有业务数据（`om_opportunities`、ITTer 台账、业务盘文件）或外部私有表建立外键。所有测试数据均为合成数据，当前未回填任何真实来源。
 
 ## 1. 实体注册表 `public.om_entities`
 
@@ -137,4 +137,4 @@ npm run test:supabase-local
 
 - 已通过 service-role RPC 回填 127 个内部实体与 202 条别名（company 14、vessel 37、project 15、country 10、capability 51；全部 `is_public=false`）。
 - 37 艘船的 111 个核心标识符（IMO/MMSI/callsign 各 37）完成一致性复核：IMO 校验位、MMSI 9 位、callsign 格式与唯一性、名称唯一性全部通过；148 条 vessel 别名（含 name 别名）通过 `om_upsert_entity_alias` 提升为 `verified` 并记录审计事件。
-- 公开视图仍只暴露获管理员批准的 active 实体；本批实体没有公开标记。来源许可与船位公开边界见 `docs/prd/convergence-license-and-ownership.md`。
+- 公开视图仍只暴露获管理员批准的 active 实体；本批实体没有公开标记。
