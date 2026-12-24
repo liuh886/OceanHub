@@ -61,7 +61,7 @@
 - [x] 配置 GitHub Secrets：`OCEANHUB_AIS_DATA_REPO`（`liuh886/OceanHub-intel-data`，private）与 `OCEANHUB_AIS_DATA_TOKEN`；KB 快照存入私有仓 `ais/oceanhub_map_layers.json`（因 95 KB 超过 Secret 大小限制）；手动触发 `Scheduled AIS fleet collection` run `50864394929` 成功，私有仓更新提交 `216047a`。
 - [x] 提交/推送（PR #54/#55/#56 → main `3de6914`）并在 Pages 部署后用真实 owner 会话验收生产 `?data=supabase`：Layer 1 72 条 + AIS 37 艘/8,230 点、Layer 2 29、Layer 3 15；匿名实时模式隐藏情报区；`npm run test:deployed` 通过；定时采集最新快照已同步刷新到生产内部图层。
 - [x] 跑通远端 `Validate OceanHub`（PR + main）、`Deploy validated OceanHub artifact` 与 Pages `build-info.json` revision 校验。
-- [ ] 确认 Vault 知识库源文件（`_竞争对手/`、`_区域市场/`）更新流程与 `oceanhub_map_layers.json` 重新导出节奏；后续将临时使用的 GitHub token 轮换为仅私有数据仓权限的细粒度 PAT。
+- [x] 确认 Vault 知识库源文件（`_竞争对手/`、`_区域市场/`）更新流程与 `oceanhub_map_layers.json` 重新导出节奏（已固化至 `docs/ops/intel-supabase-delivery.md` §6）；细粒度 PAT 撤销与 Deploy Key 复核转入 `tasks/p6-closure.md` §1 跟踪。
 
 ### 后续优化
 

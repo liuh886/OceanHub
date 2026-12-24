@@ -79,4 +79,14 @@ npm run ci
 - [x] GitHub Pages 部署后（main `3de6914`，自审加固版），以真实 owner 会话访问生产 `?data=supabase` 验收通过：页面显示 Layer 1 = 46 事件 + 26 船队活动 + AIS 37 艘 / 8,230 点（近 30 天，最新定时采集快照）、Layer 2 = 29、Layer 3 = 15；六个情报 MapLibre 图层全部安装；匿名实时模式情报区隐藏且图层未创建；控制台无错误；`npm run test:deployed` 通过。
 - 后续刷新数据：从私有数据仓最新 `itt-extraction/intel-map-bundle.json` 经 `buildIntelMapImportLayers`/`cleanFeatures` 生成 `om_write_layer` → `om_write_features` → `om_review_layer(..., 'reviewed', 'internal')` SQL（或通过 `/manage/` 上传 GeoJSON），导入并审核后生产快照即更新；不要直接写入 `public` / `partner` 可见性。
 
-相关：`docs/prd/intel-map-v1.md`、`docs/ops/ais-collection.md`、`docs/supabase-setup.md`。
+## 6. 日常同步节奏与凭据治理（P6 固化）
+
+1. **知识库刷新节奏（`225_Strategy` → 生产 `oc-intel-*`）**
+   - **常规周更**：每周五（或周报前一日）在本地知识库运行 `_资料/build_oceanhub_map.py` 校验并重新生成 `oceanhub_map_layers.json`；若有重大竞对动向、区块招标或船队变更，可按事件即时触发。
+   - **单向通道**：更新私有仓 `ais/oceanhub_map_layers.json` 并生成 `.private/itt-extraction/intel-map-bundle.json`，运行 `npm run intel:prepare-import` 校验通过后，按第 3 节或服务端 RPC 刷新 5 个保留图层并复核为 `reviewed / internal`。
+   - **AIS 暂停期口径**：在授权 AIS 来源接入前，保留图层中的 `oc-intel-ais-tracks` / `oc-intel-ais-latest` 维持既有历史快照，仅刷新 KB 对应的 `oc-intel-company-events`、`oc-intel-fleet-activity` 与 `oc-intel-market`，不触发暂停的 VesselFinder 采集。
+2. **凭据最小权限与轮换**
+   - GitHub Actions 写入私有数据仓统一复用最小权限 SSH Deploy Key（`OCEANHUB_AIS_DATA_SSH_KEY`，参见 PR #62），不保留宽权限个人 PAT。
+   - 若历史排查或首次初始化曾使用临时个人 Token，完成确认后应立即撤销或降权为仅单仓读写权限，并定期复核仓库 Secrets 清单。
+
+相关：`docs/prd/intel-map-v1.md`、`docs/ops/ais-collection.md`、`docs/supabase-setup.md`、`tasks/p6-closure.md`。

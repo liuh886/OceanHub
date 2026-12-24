@@ -88,6 +88,15 @@
 - [x] 跨产品合成验收路径：`/market/?sample=1` 合成北海浅水事件链接 `/atlas/europe-tz-shallow-water/` 与 `/capabilities/topics/transition-zone-survey/`；`test:public-market-ui` 覆盖样例/空态/错误态与关联链接。
 - [x] 6 篇样稿的编辑审阅签字：逐篇核对图面统计、标准与案例引用、边界措辞及关联 ID，修正 CEE 图 3D 区块计数表述；审阅记录见 `docs/prd/convergence-editorial-review.md`（OceanHub Editorial 在产品负责人授权下完成，AI 辅助核对；不代表外部人类专家意见）。
 
+## P6 · 放量试运行、运营固化与冗余清理
+
+> 执行看板：[`tasks/p6-closure.md`](p6-closure.md)
+
+- [x] 文档权威对齐与运维收口：`README.md` 已同步至 2026-12-23 收敛版现状；`docs/ops/intel-supabase-delivery.md` 已补充 KB 定期同步节奏与凭据轮换规范。
+- [ ] 真实业务闭环：在 `ITTer` 源台账补齐 13 条活跃 ITT 缺失的截止日期并增量重导，完成首期 `/itt/` 16:9 真实周报试跑。
+- [ ] 公开市场数据源扩展与周度审阅：固化 Federal Register 草案周审节奏，并评估接入 1–2 个欧洲/北海合规免版权官方源。
+- [ ] 验收基线与旧入口治理：补齐 390px 移动端与带网络配置的性能实测；待连续两轮发布稳定后评估 `/overview/`、`/scope/`、`/partners/`、`/respond/`、`/briefcase/` 去留。
+
 ## 当前验证命令
 
 ```powershell
