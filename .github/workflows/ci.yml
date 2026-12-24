@@ -42,7 +42,7 @@ jobs:
 
           git diff --name-only "$BASE_SHA" "$GITHUB_SHA" > changed-files.txt
           cat changed-files.txt
-          if grep -Eq '^(src/|public/|scripts/(import-opportunity-map|build-intel-map-import|stage-europe-atlas|check-content-contracts|test-import-opportunity-map|test-(briefcase|deployed-pwa|theme|decision-scoper|eoi-studio|jip-capabilities|engineering-references|capability-library|conversion-paths|opportunity-map|intel-map|intel-import|convergence|atlas-assets|atlas-interactive|public-market|public-market-ui|itt-report|review-queue|oceanhub-data-ui))\.mjs$|scripts/(serve-private-opportunity-bundle\.mjs|test-supabase-local\.mjs)$|astro\.config\.mjs$|package(-lock)?\.json$|tsconfig\.json$|\.github/workflows/(ci|deploy)\.yml$)' changed-files.txt; then
+          if grep -Eq '^(src/|public/|scripts/(import-opportunity-map|build-intel-map-import|stage-europe-atlas|check-content-contracts|test-import-opportunity-map|test-(briefcase|deployed-pwa|theme|visual-system|performance-baseline|decision-scoper|eoi-studio|jip-capabilities|engineering-references|capability-library|conversion-paths|opportunity-map|intel-map|intel-import|convergence|atlas-assets|atlas-interactive|public-market|public-market-ui|itt-report|review-queue|oceanhub-data-ui))\.mjs$|scripts/(serve-private-opportunity-bundle\.mjs|test-supabase-local\.mjs)$|astro\.config\.mjs$|package(-lock)?\.json$|tsconfig\.json$|\.github/workflows/(ci|deploy)\.yml$)' changed-files.txt; then
             echo "browser=true" >> "$GITHUB_OUTPUT"
           else
             echo "browser=false" >> "$GITHUB_OUTPUT"
@@ -143,6 +143,7 @@ jobs:
           export OCEANHUB_TEST_BASE_URL=http://127.0.0.1:4321/OceanHub/
           npm run test:deployed
           npm run test:theme
+          npm run test:visual-system
           npm run test:scoper
           npm run test:eoi
           npm run test:jips

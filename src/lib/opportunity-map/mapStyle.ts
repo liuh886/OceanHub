@@ -48,7 +48,7 @@ export function getFallbackStyle(theme: MapTheme): StyleSpecification {
         id: 'om-fallback-background',
         type: 'background',
         paint: {
-          'background-color': theme === 'light' ? '#eef3f8' : '#040812'
+          'background-color': theme === 'light' ? '#EAF2F6' : '#0E1C2A'
         }
       }
     ]
@@ -56,15 +56,28 @@ export function getFallbackStyle(theme: MapTheme): StyleSpecification {
 }
 
 /**
- * Listens for the site-wide `data-theme` attribute. Returns an unsubscribe
- * function so the map can be torn down cleanly in tests/HMR.
+ * Listens for the site-wide `data-theme` attribute and `oceanhub:theme-change`
+ * event, deduplicating notifications so MapLibre swaps the style without
+ * destroying or rebuilding the instance. Returns an unsubscribe function.
  */
 export function observeThemeChange(listener: (theme: MapTheme) => void): () => void {
   if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') {
     return () => undefined;
   }
   const root = document.documentElement;
-  const observer = new MutationObserver(() => listener(resolveTheme()));
+  let lastTheme: MapTheme = resolveTheme();
+  const notify = () => {
+    const next = resolveTheme();
+    if (next === lastTheme) return;
+    lastTheme = next;
+    listener(next);
+  };
+  const onThemeEvent = () => notify();
+  const observer = new MutationObserver(notify);
   observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  return () => observer.disconnect();
+  window.addEventListener('oceanhub:theme-change', onThemeEvent);
+  return () => {
+    observer.disconnect();
+    window.removeEventListener('oceanhub:theme-change', onThemeEvent);
+  };
 }

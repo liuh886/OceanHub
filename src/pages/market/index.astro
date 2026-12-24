@@ -8,40 +8,47 @@ import Layout from '../../layouts/Layout.astro';
   description="OceanHub 公开市场情报预览：仅展示经审核、许可批准且未撤回的公开市场事件；无坐标与未知日期单列。"
   lang="zh-CN"
 >
-  <section class="mx-auto max-w-7xl px-6 py-10 sm:px-8 md:py-14" id="market-preview">
+  <section class="mx-auto max-w-7xl px-6 py-8 text-[var(--oh-ink-primary)] sm:px-8 md:py-10" id="market-preview">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="max-w-3xl">
-        <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">Public Market · 预览</p>
-        <h1 class="mt-3 font-display text-3xl font-black tracking-tight text-white sm:text-5xl">公开市场情报</h1>
-        <p class="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
+        <p class="text-xs font-medium text-[var(--oh-accent-market)]">Public Market · 预览</p>
+        <h1 class="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-[var(--oh-ink-primary)]">公开市场情报</h1>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
           只展示来源许可获批、编辑审核通过且未撤回的公开市场事件。未定位与未知日期单独列出，不用国家中心或抓取日期补造。
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <a id="market-mode-live" class="conv-button-secondary" href="?">实时公开数据</a>
-        <a id="market-mode-sample" class="conv-button-secondary" href="?sample=1">合成样例</a>
-        <a class="conv-button-secondary" href="../atlas/">浏览 Atlas 专题</a>
+        <a id="market-mode-live" class="oh-btn oh-btn-secondary" href="?">实时公开数据</a>
+        <a id="market-mode-sample" class="oh-btn oh-btn-secondary" href="?sample=1">合成样例</a>
+        <a class="oh-btn oh-btn-secondary" href="../atlas/">浏览 Atlas 专题</a>
       </div>
     </div>
 
-    <p id="market-notice" class="mt-5 rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-100" role="status" aria-live="polite">
+    <p id="market-notice" class="oh-panel mt-5 px-4 py-3 text-xs leading-relaxed text-[var(--oh-accent-warn)]" role="status" aria-live="polite">
       正在读取公开市场事件…
     </p>
 
-    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_.85fr]">
-      <div id="public-market-map" class="h-[420px] overflow-hidden rounded-2xl border border-white/10 bg-slate-950/60" role="application" aria-label="公开市场事件地图"></div>
-      <div class="market-panel rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+    <div id="market-filters" class="oh-panel mt-4 grid grid-cols-2 gap-3 p-3 md:grid-cols-4" aria-label="公开市场筛选">
+      <label class="flex flex-col gap-1 text-xs text-[var(--oh-ink-secondary)]">地区<select id="market-filter-region" class="oh-select text-xs"><option value="">全部地区</option></select></label>
+      <label class="flex flex-col gap-1 text-xs text-[var(--oh-ink-secondary)]">机构<select id="market-filter-source" class="oh-select text-xs"><option value="">全部机构</option></select></label>
+      <label class="flex flex-col gap-1 text-xs text-[var(--oh-ink-secondary)]">时间<select id="market-filter-time" class="oh-select text-xs"><option value="">全部时间</option><option value="dated">有日期</option><option value="undated">未知日期</option></select></label>
+      <label class="flex flex-col gap-1 text-xs text-[var(--oh-ink-secondary)]">定位粒度<select id="market-filter-precision" class="oh-select text-xs"><option value="">全部粒度</option><option value="located">已定位</option><option value="region">仅区域</option></select></label>
+    </div>
+
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_.85fr]">
+      <div id="public-market-map" class="h-[420px] overflow-hidden rounded-[8px] border border-[var(--oh-border-subtle)]" style="background:var(--oh-map-water)" role="application" aria-label="公开市场事件地图"></div>
+      <div class="market-panel oh-panel p-4 sm:p-5">
         <div class="flex items-center justify-between gap-3">
-          <h2 class="font-display text-lg font-bold text-white">事件列表</h2>
-          <span id="public-market-count" class="font-mono text-xs text-slate-400">0</span>
+          <h2 class="text-[18px] font-semibold text-[var(--oh-ink-primary)]">事件列表</h2>
+          <span id="public-market-count" class="font-mono text-xs text-[var(--oh-ink-secondary)]">0</span>
         </div>
-        <div id="public-market-list" class="mt-4 space-y-3" aria-live="polite"></div>
-        <div id="public-market-empty" class="mt-4 rounded-xl border border-white/10 p-4 text-sm text-slate-300" hidden></div>
+        <div id="public-market-list" class="mt-3 space-y-2" aria-live="polite"></div>
+        <div id="public-market-empty" class="oh-state-block mt-3" hidden></div>
       </div>
     </div>
 
-    <div id="public-market-detail" class="mt-6 rounded-2xl border border-cyan-300/20 bg-white/[0.025] p-5" hidden aria-live="polite"></div>
-    <p class="mt-4 text-xs leading-relaxed text-slate-500">
+    <div id="public-market-detail" class="oh-panel mt-4 p-5" hidden aria-live="polite"></div>
+    <p class="mt-4 text-xs leading-relaxed text-[var(--oh-ink-muted)]">
       当前真实公开事件以审核发布为准；本页不展示内部情报、内部研判或未授权船位。
     </p>
   </section>
@@ -82,13 +89,20 @@ import Layout from '../../layouts/Layout.astro';
       .join(' · ');
   }
 
+  const regionBadge = (event: PublicMarketEvent): string =>
+    event.classification === 'located'
+      ? '<span class="oh-status-badge" data-tone="market">已定位</span>'
+      : event.isUndated
+        ? '<span class="oh-status-badge" data-tone="warn">未知日期</span>'
+        : '<span class="oh-status-badge" data-tone="vessel">仅区域 · 无精确点位</span>';
+
   function eventCard(event: PublicMarketEvent): string {
     const date = event.occurredOn ?? '日期未知';
     const location = event.classification === 'located' ? '已定位' : event.isUndated ? '未知日期' : '仅区域';
-    return `<button type="button" class="block w-full rounded-xl border border-white/10 bg-white/[0.02] p-3 text-left transition hover:border-cyan-300/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300" data-event-id="${escapeHtml(event.eventId)}">
-      <span class="flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-wide text-slate-400"><span>${escapeHtml(date)} · ${escapeHtml(event.region)}</span><span>${location}</span></span>
-      <span class="mt-1 block text-sm font-bold text-white">${escapeHtml(event.publicSummary.slice(0, 110))}${event.publicSummary.length > 110 ? '…' : ''}</span>
-      <span class="mt-1 block text-xs text-slate-500">来源：${escapeHtml(event.sourceName)}</span>
+    return `<button type="button" class="oh-panel block w-full p-3 text-left transition-colors hover:border-[var(--oh-border-strong)]" data-event-id="${escapeHtml(event.eventId)}" data-region="${escapeHtml(event.region)}" data-source="${escapeHtml(event.sourceName)}" data-precision="${escapeHtml(event.geometryPrecision)}" data-dated="${event.isUndated ? 'undated' : 'dated'}" data-classification="${escapeHtml(event.classification)}">
+      <span class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--oh-ink-secondary)]"><span class="font-mono">${escapeHtml(date)} · ${escapeHtml(event.region)}</span>${regionBadge(event)}</span>
+      <span class="mt-1 block text-[15px] font-semibold leading-snug text-[var(--oh-ink-primary)]">${escapeHtml(event.publicSummary.slice(0, 110))}${event.publicSummary.length > 110 ? '…' : ''}</span>
+      <span class="mt-1.5 flex items-center justify-between gap-2 border-t border-[var(--oh-border-subtle)] pt-1.5 text-xs text-[var(--oh-ink-muted)]"><span>来源证据：${escapeHtml(event.sourceName)}</span><span>${location}</span></span>
     </button>`;
   }
 
@@ -102,37 +116,79 @@ import Layout from '../../layouts/Layout.astro';
       ? `纬度 ${event.lat.toFixed(3)} · 经度 ${event.lon.toFixed(3)}`
       : '无精确点位（不补造）';
     detail.innerHTML = `<div class="flex flex-wrap items-start justify-between gap-3">
-      <div><p class="font-mono text-[11px] uppercase tracking-wide text-cyan-300">${sampleMode ? '合成样例 · 非真实事件' : '公开市场事件'}</p>
-      <h2 class="mt-1 font-display text-xl font-black text-white">${escapeHtml(event.publicSummary)}</h2></div>
-      <button type="button" id="public-market-close" class="conv-button-secondary">收起</button>
+      <div><p class="text-xs font-medium text-[var(--oh-accent-market)]">${sampleMode ? '合成样例 · 非真实事件' : '公开市场事件'}</p>
+      <h2 class="mt-1 text-[19px] font-semibold leading-snug text-[var(--oh-ink-primary)]">${escapeHtml(event.publicSummary)}</h2></div>
+      <button type="button" id="public-market-close" class="oh-btn oh-btn-secondary">收起</button>
     </div>
-    <dl class="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-      <div><dt class="text-xs text-slate-500">发生日期 / 精度</dt><dd>${escapeHtml(event.occurredOn ?? '未知')} · ${escapeHtml(event.occurredDatePrecision)}</dd></div>
-      <div><dt class="text-xs text-slate-500">发布 / 核验</dt><dd>${escapeHtml(event.publishedOn ?? '未标注')} / ${escapeHtml(event.verifiedOn ?? '未标注')}</dd></div>
-      <div><dt class="text-xs text-slate-500">区域 / 国家</dt><dd>${escapeHtml(event.region)} · ${escapeHtml(event.countryCode ?? '未标注')}</dd></div>
-      <div><dt class="text-xs text-slate-500">位置</dt><dd>${escapeHtml(coords)} · ${escapeHtml(event.geometryPrecision)}</dd></div>
-      <div><dt class="text-xs text-slate-500">来源</dt><dd>${source}</dd></div>
-      <div><dt class="text-xs text-slate-500">关联专题</dt><dd>${topics || '暂无公开关联'}</dd></div>
+    <div class="mt-3">${regionBadge(event)}</div>
+    <dl class="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+      <div><dt class="text-xs text-[var(--oh-ink-muted)]">发生日期 / 精度</dt><dd class="font-mono text-[var(--oh-ink-primary)]">${escapeHtml(event.occurredOn ?? '未知')} · ${escapeHtml(event.occurredDatePrecision)}</dd></div>
+      <div><dt class="text-xs text-[var(--oh-ink-muted)]">发布 / 核验</dt><dd class="font-mono text-[var(--oh-ink-primary)]">${escapeHtml(event.publishedOn ?? '未标注')} / ${escapeHtml(event.verifiedOn ?? '未标注')}</dd></div>
+      <div><dt class="text-xs text-[var(--oh-ink-muted)]">区域 / 国家</dt><dd class="text-[var(--oh-ink-primary)]">${escapeHtml(event.region)} · ${escapeHtml(event.countryCode ?? '未标注')}</dd></div>
+      <div><dt class="text-xs text-[var(--oh-ink-muted)]">位置</dt><dd class="font-mono text-[var(--oh-ink-primary)]">${escapeHtml(coords)} · ${escapeHtml(event.geometryPrecision)}</dd></div>
     </dl>
-    <p class="mt-3 text-xs text-slate-500">来源许可：${escapeHtml(event.sourceLicenseStatus)} · 事件 ID：${escapeHtml(event.eventId)}</p>`;
+    <div class="mt-3 border-t border-[var(--oh-border-subtle)] pt-3 text-sm text-[var(--oh-ink-secondary)]">
+      <p>来源证据：${source}</p>
+      <p class="mt-1">关联专题：${topics || '暂无公开关联'}</p>
+      <p class="mt-1 text-xs text-[var(--oh-ink-muted)]">来源许可：${escapeHtml(event.sourceLicenseStatus)} · 事件 ID：${escapeHtml(event.eventId)}</p>
+    </div>`;
     const close = document.getElementById('public-market-close');
     close?.addEventListener('click', () => { detail.hidden = true; });
   }
 
+  function populateFilters(events: PublicMarketEvent[]): void {
+    const fill = (id: string, values: string[], label: string) => {
+      const select = document.getElementById(id) as HTMLSelectElement | null;
+      if (!select) return;
+      const unique = [...new Set(values.filter(Boolean))].sort();
+      select.innerHTML = `<option value="">${label}</option>${unique.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')}`;
+    };
+    fill('market-filter-region', events.map((event) => event.region), '全部地区');
+    fill('market-filter-source', events.map((event) => event.sourceName), '全部机构');
+  }
+
+  function applyFilters(events: PublicMarketEvent[]): PublicMarketEvent[] {
+    const value = (id: string) => (document.getElementById(id) as HTMLSelectElement | null)?.value ?? '';
+    const region = value('market-filter-region');
+    const source = value('market-filter-source');
+    const time = value('market-filter-time');
+    const precision = value('market-filter-precision');
+    return events.filter((event) => {
+      if (region && event.region !== region) return false;
+      if (source && event.sourceName !== source) return false;
+      if (time === 'undated' && !event.isUndated) return false;
+      if (time === 'dated' && event.isUndated) return false;
+      if (precision === 'located' && event.classification !== 'located') return false;
+      if (precision === 'region' && event.geometryPrecision !== 'region') return false;
+      return true;
+    });
+  }
+
+  let allEvents: PublicMarketEvent[] = [];
+  let noticeText = '';
+
   function renderEvents(events: PublicMarketEvent[], sourceLabel: string): void {
+    allEvents = events;
+    noticeText = sourceLabel;
+    populateFilters(events);
+    renderFilteredEvents();
+  }
+
+  function renderFilteredEvents(): void {
+    const events = applyFilters(allEvents);
     const split = splitPublicMarketEvents(events);
     const ordered = [...split.located, ...split.unlocated, ...split.undated];
     count.textContent = String(ordered.length);
-    notice.textContent = sourceLabel;
+    notice.textContent = noticeText;
     notice.dataset.source = sampleMode ? 'sample' : 'live';
     list.innerHTML = [
-      split.located.length ? `<p class="font-mono text-[11px] uppercase tracking-wide text-slate-400">已定位 · ${split.located.length}</p>${split.located.map(eventCard).join('')}` : '',
-      split.unlocated.length ? `<p class="mt-4 font-mono text-[11px] uppercase tracking-wide text-slate-400">仅区域（无精确点位）· ${split.unlocated.length}</p>${split.unlocated.map(eventCard).join('')}` : '',
-      split.undated.length ? `<p class="mt-4 font-mono text-[11px] uppercase tracking-wide text-slate-400">未知日期 · ${split.undated.length}</p>${split.undated.map(eventCard).join('')}` : ''
+      split.located.length ? `<p class="text-xs font-medium text-[var(--oh-ink-secondary)]">已定位 · ${split.located.length}</p>${split.located.map(eventCard).join('')}` : '',
+      split.unlocated.length ? `<p class="mt-3 text-xs font-medium text-[var(--oh-ink-secondary)]">仅区域（无精确点位）· ${split.unlocated.length}</p>${split.unlocated.map(eventCard).join('')}` : '',
+      split.undated.length ? `<p class="mt-3 text-xs font-medium text-[var(--oh-ink-secondary)]">未知日期 · ${split.undated.length}</p>${split.undated.map(eventCard).join('')}` : ''
     ].join('');
     list.querySelectorAll<HTMLButtonElement>('[data-event-id]').forEach((button) => {
       button.addEventListener('click', () => {
-        const event = events.find((item) => item.eventId === button.dataset.eventId);
+        const event = allEvents.find((item) => item.eventId === button.dataset.eventId);
         if (!event) return;
         renderDetail(event);
         if (event.lat !== null && event.lon !== null) map?.flyTo({ center: [event.lon, event.lat], zoom: 6 });
@@ -147,10 +203,14 @@ import Layout from '../../layouts/Layout.astro';
     renderMap(split.located);
   }
 
+  ['market-filter-region', 'market-filter-source', 'market-filter-time', 'market-filter-precision'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('change', renderFilteredEvents);
+  });
+
   function renderMap(events: PublicMarketEvent[]): void {
     if (map) { map.remove(); map = null; }
     if (!events.length) {
-      mapNode.innerHTML = '<div class="flex h-full items-center justify-center p-6 text-sm text-slate-400">当前没有可绘制的已定位公开事件（无定位数据时不会生成虚构点位）。</div>';
+      mapNode.innerHTML = '<div class="flex h-full items-center justify-center p-6 text-sm text-[var(--oh-ink-secondary)]">当前没有可绘制的已定位公开事件（无定位数据时不会生成虚构点位）。</div>';
       return;
     }
     mapNode.innerHTML = '';
@@ -182,7 +242,7 @@ import Layout from '../../layouts/Layout.astro';
         type: 'circle',
         source: 'public-market-events',
         paint: {
-          'circle-color': '#1559B7',
+          'circle-color': getComputedStyle(document.documentElement).getPropertyValue('--oh-accent-market').trim() || '#1559B7',
           'circle-radius': 7,
           'circle-stroke-color': '#ffffff',
           'circle-stroke-width': 1.5
@@ -219,7 +279,7 @@ import Layout from '../../layouts/Layout.astro';
       empty.hidden = false;
       empty.textContent = '读取失败：请检查网络或稍后重试。';
       count.textContent = '0';
-      mapNode.innerHTML = '<div class="flex h-full items-center justify-center p-6 text-sm text-slate-400">地图暂不可用。</div>';
+      mapNode.innerHTML = '<div class="flex h-full items-center justify-center p-6 text-sm text-[var(--oh-ink-secondary)]">地图暂不可用。</div>';
     }
   }
 

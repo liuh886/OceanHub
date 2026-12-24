@@ -1,0 +1,120 @@
+/* OceanHub shared UI primitives — Modern Cartographic Precision Terminal.
+ * Uses --oh-* tokens exclusively; 8px grid, restrained radii, 1px hairlines.
+ */
+@layer components {
+  .oh-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--oh-space-2);
+    min-height: 40px;
+    padding: 0 var(--oh-space-4);
+    border: 1px solid var(--oh-border-strong);
+    border-radius: var(--oh-radius-control);
+    background: var(--oh-bg-surface);
+    color: var(--oh-ink-primary);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-transform: none;
+    letter-spacing: 0;
+    transition: background var(--oh-motion), border-color var(--oh-motion), color var(--oh-motion);
+  }
+  .oh-btn:hover { background: var(--oh-bg-elevated); border-color: var(--oh-accent-market); }
+  .oh-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .oh-btn-primary { background: var(--oh-accent-market); border-color: var(--oh-accent-market); color: #FFFFFF; }
+  .oh-btn-primary:hover { background: var(--oh-accent-market); color: #FFFFFF; filter: brightness(1.08); }
+  html[data-theme='dark'] .oh-btn-primary { color: var(--oh-bg-canvas); }
+  .oh-btn-secondary { background: var(--oh-bg-elevated); border-color: var(--oh-border-strong); }
+  .oh-btn-ghost { background: transparent; border-color: transparent; color: var(--oh-ink-secondary); }
+  .oh-btn-ghost:hover { background: var(--oh-bg-elevated); border-color: var(--oh-border-subtle); color: var(--oh-ink-primary); }
+
+  .oh-input,
+  .oh-select,
+  .oh-textarea {
+    min-height: 40px;
+    padding: var(--oh-space-2) var(--oh-space-3);
+    border: 1px solid var(--oh-border-strong);
+    border-radius: var(--oh-radius-control);
+    background: var(--oh-bg-surface);
+    color: var(--oh-ink-primary);
+    font-family: var(--oh-font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    transition: border-color var(--oh-motion);
+  }
+  .oh-input:focus,
+  .oh-select:focus,
+  .oh-textarea:focus { border-color: var(--oh-accent-market); outline: none; }
+  .oh-input::placeholder,
+  .oh-textarea::placeholder { color: var(--oh-ink-muted); }
+
+  /* Status encodes shape + text + semantic dot, never colour alone. */
+  .oh-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-badge);
+    background: var(--oh-bg-elevated);
+    color: var(--oh-ink-primary);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .oh-status-badge::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 2px;
+    background: var(--oh-ink-muted);
+  }
+  .oh-status-badge[data-tone='market']::before { background: var(--oh-accent-market); border-radius: 50%; }
+  .oh-status-badge[data-tone='vessel']::before { background: var(--oh-accent-vessel); transform: rotate(45deg); }
+  .oh-status-badge[data-tone='risk']::before { background: var(--oh-accent-risk); }
+  .oh-status-badge[data-tone='warn']::before { background: var(--oh-accent-warn); border-radius: 50%; }
+  .oh-status-badge[data-tone='market'] { color: var(--oh-accent-market); }
+  .oh-status-badge[data-tone='vessel'] { color: var(--oh-accent-vessel); }
+  .oh-status-badge[data-tone='risk'] { color: var(--oh-accent-risk); }
+  .oh-status-badge[data-tone='warn'] { color: var(--oh-accent-warn); }
+
+  .oh-panel {
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-card);
+    background: var(--oh-bg-surface);
+    color: var(--oh-ink-primary);
+  }
+  .oh-panel-header {
+    padding: var(--oh-space-3) var(--oh-space-4);
+    border-bottom: 1px solid var(--oh-border-subtle);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .oh-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .oh-table th {
+    padding: var(--oh-space-2) var(--oh-space-3);
+    border-bottom: 1px solid var(--oh-border-subtle);
+    background: var(--oh-bg-elevated);
+    color: var(--oh-ink-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .oh-table td { padding: var(--oh-space-3); border-bottom: 1px solid var(--oh-border-subtle); color: var(--oh-ink-primary); }
+  .oh-state-block {
+    padding: var(--oh-space-6);
+    border: 1px dashed var(--oh-border-strong);
+    border-radius: var(--oh-radius-card);
+    background: var(--oh-bg-surface);
+    color: var(--oh-ink-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}

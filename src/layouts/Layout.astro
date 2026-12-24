@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/components.css';
 import { Image } from 'astro:assets';
 import logo from '../assets/oceanhub-logo-v2.png';
 import PWAController from '../components/PWAController.astro';
@@ -30,6 +31,17 @@ const {
 
 const base = import.meta.env.BASE_URL;
 const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
+const normalizePath = (value: string) => value.replace(/\/+$/, '');
+const currentPath = normalizePath(Astro.url.pathname);
+const primaryNav = [
+  { href: url('opportunity-map/'), label: '机会地图' },
+  { href: url('atlas/'), label: 'Atlas 专题图' },
+  { href: url('capabilities/'), label: 'Solutions and Capabilities' }
+].map((item) => ({
+  ...item,
+  active: normalizePath(item.href) === currentPath ||
+    (currentPath === normalizePath(url()) && item.href === url('opportunity-map/'))
+}));
 const canonical = canonicalPath === undefined
   ? new URL(Astro.url.pathname, Astro.site)
   : new URL(`${base}${canonicalPath.replace(/^\/+/, '')}`, Astro.site);
@@ -56,23 +68,7 @@ const accountConfig = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
-    <link rel="alternate icon" href={url('favicon.ico')} />
-    <link rel="apple-touch-icon" href={url('apple-touch-icon.png')} />
-    <link rel="manifest" href={url('manifest.webmanifest')} />
-    <link rel="canonical" href={canonical} />
-    <meta name="generator" content={Astro.generator} />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="stylesheet" href="https://liuh886.github.io/admin/shared/account-shell.css?v=6" />
-    <script is:inline define:vars={{ accountConfig, base }}>
-      if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
-        accountConfig.redirectUrl = new URL(base, window.location.origin).href;
-      }
-      window.HaoAccountConfig = Object.freeze(accountConfig);
-    </script>
-    <script is:inline defer src="https://liuh886.github.io/admin/shared/account-shell.js?v=7"></script>
-    <meta name="theme-color" content="#040812" />
+    <meta name="theme-color" content="#0B141E" />
     <script is:inline>
       (() => {
         const root = document.documentElement;
@@ -90,10 +86,25 @@ const accountConfig = {
         root.dataset.theme = theme;
         root.classList.toggle('dark', theme === 'dark');
         root.style.colorScheme = theme;
-        const themeColor = document.querySelector('meta[name="theme-color"]');
-        themeColor?.setAttribute('content', theme === 'light' ? lightThemeColor : darkThemeColor);
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? lightThemeColor : darkThemeColor);
       })();
     </script>
+    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    <link rel="alternate icon" href={url('favicon.ico')} />
+    <link rel="apple-touch-icon" href={url('apple-touch-icon.png')} />
+    <link rel="manifest" href={url('manifest.webmanifest')} />
+    <link rel="canonical" href={canonical} />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="stylesheet" href="https://liuh886.github.io/admin/shared/account-shell.css?v=6" />
+    <script is:inline define:vars={{ accountConfig, base }}>
+      if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+        accountConfig.redirectUrl = new URL(base, window.location.origin).href;
+      }
+      window.HaoAccountConfig = Object.freeze(accountConfig);
+    </script>
+    <script is:inline defer src="https://liuh886.github.io/admin/shared/account-shell.js?v=7"></script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -119,17 +130,26 @@ const accountConfig = {
   <body class="min-h-screen selection:bg-cyan-500/20 selection:text-cyan-200">
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
-    <nav id="main-nav" class="site-nav fixed top-0 z-50 w-full border-b py-3.5 backdrop-blur-xl transition-all duration-300" aria-label="Primary navigation">
-      <div class="mx-auto flex max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
+    <nav id="main-nav" class="site-nav fixed top-0 z-50 h-14 w-full border-b backdrop-blur-md transition-[box-shadow] duration-150" aria-label="Primary navigation">
+      <div class="mx-auto flex h-full max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
         <a href={url()} class="flex shrink-0 items-center" aria-label="OceanHub home">
           <Image src={logo} alt="OceanHub" width={220} class="oceanhub-logo w-36 opacity-95 sm:w-40" />
         </a>
 
         <div class="hidden min-w-0 items-center gap-4 lg:flex">
-          <div class="flex items-center gap-6 border-r border-white/10 pr-5">
-            <a href={url('opportunity-map/')} class="inline-flex min-h-11 items-center text-xs font-semibold text-slate-300 transition-colors hover:text-white">机会地图</a>
-            <a href={url('atlas/')} class="inline-flex min-h-11 items-center text-xs font-semibold text-slate-300 transition-colors hover:text-white">Atlas 专题图</a>
-            <a href={url('capabilities/')} class="inline-flex min-h-11 items-center text-xs font-semibold text-slate-300 transition-colors hover:text-white">Solutions and Capabilities</a>
+          <div class="flex h-14 items-stretch gap-5 border-r border-[var(--oh-border-subtle)] pr-5">
+            {primaryNav.map((item) => (
+              <a
+                href={item.href}
+                aria-current={item.active ? 'page' : undefined}
+                class:list={[
+                  'oh-nav-link inline-flex items-center border-b-2 px-1 text-sm font-medium transition-colors duration-150',
+                  item.active
+                    ? 'border-[var(--oh-accent-market)] text-[var(--oh-ink-primary)]'
+                    : 'border-transparent text-[var(--oh-ink-secondary)] hover:text-[var(--oh-ink-primary)]'
+                ]}
+              >{item.label}</a>
+            ))}
           </div>
           <ThemeToggle />
         </div>
@@ -138,7 +158,7 @@ const accountConfig = {
         <button
           id="mobile-menu-toggle"
           type="button"
-          class="mobile-menu-toggle group grid h-10 w-10 place-items-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-200 transition hover:border-white/20 hover:bg-white/[0.08] lg:hidden"
+          class="mobile-menu-toggle group grid h-10 w-10 place-items-center rounded-[6px] border border-[var(--oh-border-strong)] bg-[var(--oh-bg-surface)] text-[var(--oh-ink-primary)] transition-colors duration-150 hover:bg-[var(--oh-bg-elevated)] lg:hidden"
           aria-label="Open navigation menu"
           aria-controls="mobile-drawer"
           aria-expanded="false"
@@ -150,24 +170,24 @@ const accountConfig = {
         </button>
       </div>
 
-      <div id="mobile-drawer" class="mobile-drawer-surface hidden border-t border-white/10 px-5 py-5 lg:hidden" aria-hidden="true">
+      <div id="mobile-drawer" class="mobile-drawer-surface hidden border-t border-[var(--oh-border-subtle)] px-5 py-5 lg:hidden" aria-hidden="true">
         <div class="mx-auto flex max-w-7xl flex-col">
-          <a href={url('opportunity-map/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">机会地图</a>
-          <a href={url('atlas/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Atlas 专题图</a>
-          <a href={url('capabilities/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Solutions and Capabilities</a>
-          <p class="pt-4 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">More</p>
-          <a href={url('europe-atlas/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Europe Atlas</a>
-          <a href={url('jips/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">JIPs</a>
-          <a href={url('partners/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Partners</a>
-          <a href={url('about/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">About</a>
-          <a href={url('insights/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Engineering Intelligence</a>
-          <a href={url('status/')} class="mobile-nav-link border-b border-white/5 py-3 text-sm font-semibold text-slate-200">Status</a>
+          <a href={url('opportunity-map/')} class="mobile-nav-link border-b border-[var(--oh-border-subtle)] py-3 text-sm font-semibold text-[var(--oh-ink-primary)]">机会地图</a>
+          <a href={url('atlas/')} class="mobile-nav-link border-b border-[var(--oh-border-subtle)] py-3 text-sm font-semibold text-[var(--oh-ink-primary)]">Atlas 专题图</a>
+          <a href={url('capabilities/')} class="mobile-nav-link border-b border-[var(--oh-border-subtle)] py-3 text-sm font-semibold text-[var(--oh-ink-primary)]">Solutions and Capabilities</a>
+          <p class="pt-4 pb-1 text-xs font-medium text-[var(--oh-ink-muted)]">More</p>
+          <a href={url('europe-atlas/')} class="mobile-nav-link border-b border-[var(--oh-border-subtle)] py-3 text-sm font-semibold text-[var(--oh-ink-primary)]">Europe Atlas</a>
+          <a href={url('jips/')} class="mobile-nav-link border-b border-[var(--oh-border-subtle)] py-3 text-sm font-semibold text-[var(--oh-ink-primary)]">JIPs</a>
+          <a href={url('partners/')} class="mobile-nav-link border-b border-[var(--oh-border-subtle)] py-3 text-sm font-semibold text-[var(--oh-ink-primary)]">Partners</a>
+          <a href={url('about/')} class="mobile-nav-link border-b border-[var(--oh-border-subtle)] py-3 text-sm font-semibold text-[var(--oh-ink-primary)]">About</a>
+          <a href={url('insights/')} class="mobile-nav-link border-b border-[var(--oh-border-subtle)] py-3 text-sm font-semibold text-[var(--oh-ink-primary)]">Engineering Intelligence</a>
+          <a href={url('status/')} class="mobile-nav-link border-b border-[var(--oh-border-subtle)] py-3 text-sm font-semibold text-[var(--oh-ink-primary)]">Status</a>
           <div class="mt-4">
             <ThemeToggle variant="row" />
           </div>
           <a
             href={url('scope/')}
-            class="mobile-nav-link mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-cyan-300 px-4 text-sm font-bold text-slate-950"
+            class="mobile-nav-link mt-3 inline-flex min-h-11 items-center justify-center rounded-[6px] bg-[var(--oh-accent-market)] px-4 text-sm font-semibold text-white"
           >
             Scope a Project
           </a>
@@ -175,7 +195,7 @@ const accountConfig = {
       </div>
     </nav>
 
-    <main id="main-content" class={fullBleed ? 'min-h-screen' : 'min-h-screen pt-16'} tabindex="-1">
+    <main id="main-content" class={fullBleed ? 'min-h-screen' : 'min-h-screen pt-14'} tabindex="-1">
       <slot />
     </main>
 
@@ -183,38 +203,38 @@ const accountConfig = {
     <CollaborationModal />
     <CollaborationEmailAction />
 
-    <footer class="site-footer border-t py-14 text-slate-400" hidden={fullBleed}>
+    <footer class="site-footer border-t py-10 text-[var(--oh-ink-secondary)]" hidden={fullBleed}>
       <div class="mx-auto max-w-7xl px-6 sm:px-8">
-        <div class="grid grid-cols-1 gap-10 md:grid-cols-12 md:gap-12">
+        <div class="grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-12">
           <div class="md:col-span-6">
-            <Image src={logo} alt="OceanHub" width={220} class="oceanhub-logo w-40 opacity-90" />
-            <p class="mt-5 max-w-xl text-sm leading-relaxed text-slate-400">
+            <Image src={logo} alt="OceanHub" width={220} class="oceanhub-logo w-36 opacity-90" />
+            <p class="mt-4 max-w-xl text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
               Offshore decision intelligence that connects engineering questions to traceable evidence, delivery capabilities and collaboration pathways.
             </p>
           </div>
           <div class="md:col-span-3">
-            <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Product</p>
-            <div class="mt-4 flex flex-col gap-3 text-sm">
-              <a href={url('scope/')} class="hover:text-white">Scope a Project</a>
-              <a href={url('capabilities/')} class="hover:text-white">Solutions and Capabilities</a>
-              <a href={url('europe-atlas/')} class="hover:text-white">Europe Atlas</a>
-              <a href={url('insights/')} class="hover:text-white">Engineering Intelligence</a>
-              <a href={url('itt/')} class="hover:text-white">ITT 周报（登录）</a>
-              <a href={url('overview/')} class="hover:text-white">Overview（旧首页回退）</a>
-              <a href={url('market/')} class="hover:text-white">Public Market 预览</a>
+            <p class="text-xs font-medium text-[var(--oh-ink-muted)]">Product</p>
+            <div class="mt-3 flex flex-col gap-2.5 text-sm">
+              <a href={url('scope/')} class="hover:text-[var(--oh-ink-primary)]">Scope a Project</a>
+              <a href={url('capabilities/')} class="hover:text-[var(--oh-ink-primary)]">Solutions and Capabilities</a>
+              <a href={url('europe-atlas/')} class="hover:text-[var(--oh-ink-primary)]">Europe Atlas</a>
+              <a href={url('insights/')} class="hover:text-[var(--oh-ink-primary)]">Engineering Intelligence</a>
+              <a href={url('itt/')} class="hover:text-[var(--oh-ink-primary)]">ITT 周报（登录）</a>
+              <a href={url('overview/')} class="hover:text-[var(--oh-ink-primary)]">Overview（旧首页回退）</a>
+              <a href={url('market/')} class="hover:text-[var(--oh-ink-primary)]">Public Market 预览</a>
             </div>
           </div>
           <div class="md:col-span-3">
-            <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Collaboration</p>
-            <div class="mt-4 flex flex-col gap-3 text-sm">
-              <a href={url('jips/')} class="hover:text-white">Proposed JIPs</a>
-              <a href={url('partners/')} class="hover:text-white">Partner Capability Evidence</a>
-              <a href={url('about/')} class="hover:text-white">About OceanHub</a>
-              <a href={url('status/')} class="hover:text-white">System Status</a>
+            <p class="text-xs font-medium text-[var(--oh-ink-muted)]">Collaboration</p>
+            <div class="mt-3 flex flex-col gap-2.5 text-sm">
+              <a href={url('jips/')} class="hover:text-[var(--oh-ink-primary)]">Proposed JIPs</a>
+              <a href={url('partners/')} class="hover:text-[var(--oh-ink-primary)]">Partner Capability Evidence</a>
+              <a href={url('about/')} class="hover:text-[var(--oh-ink-primary)]">About OceanHub</a>
+              <a href={url('status/')} class="hover:text-[var(--oh-ink-primary)]">System Status</a>
             </div>
           </div>
         </div>
-        <div class="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+        <div class="mt-8 flex flex-col gap-2 border-t border-[var(--oh-border-subtle)] pt-5 text-xs text-[var(--oh-ink-muted)] sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {new Date().getFullYear()} OceanHub.</p>
           <p>Green Offshore Technology Alliance is a forming collaboration initiative.</p>
         </div>
@@ -264,6 +284,7 @@ const accountConfig = {
           } catch {}
         }
         updateThemeControls(theme);
+        window.dispatchEvent(new CustomEvent('oceanhub:theme-change', { detail: { theme } }));
       }
 
       const initialTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';

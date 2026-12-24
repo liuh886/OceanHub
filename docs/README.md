@@ -24,7 +24,7 @@
 | [`prd/oceanhub-convergence.md`](prd/oceanhub-convergence.md) | 收敛工程总方案（P0–P5 已上线，作为架构与边界基线） |
 | [`prd/convergence-p0-inventory.md`](prd/convergence-p0-inventory.md) | P0 路由、受众、来源与许可盘点基线 |
 | [`prd/convergence-data-foundation.md`](prd/convergence-data-foundation.md) | 统一实体、来源版本与内容规范工作底稿 |
-| [`prd/convergence-license-and-ownership.md`](prd/convergence-license-and-ownership.md) | 公开来源许可、AIS 暂停决策与 ITT 归属复核结论（权威治理记录） |
+| [`prd/convergence-license-and-ownership.md`](prd/convergence-license-and-ownership.md) | 公开来源许可、AIS 内部留存许可与 ITT 归属复核结论（权威治理记录） |
 | [`prd/convergence-editorial-review.md`](prd/convergence-editorial-review.md) | 首批 6 篇 Atlas / 能力专题样稿编辑审阅签字记录 |
 
 ### 已上线模块规格与数据契约
@@ -51,6 +51,7 @@
 | [`supabase-setup.md`](supabase-setup.md) | 共享 Supabase 项目配置与校验说明 |
 | [`oceanhub-admin-data-hosting.md`](oceanhub-admin-data-hosting.md) | 管理员数据托管与架构记录 |
 | [`FRONTEND_DATA_BOUNDARIES.md`](FRONTEND_DATA_BOUNDARIES.md) | 前端数据载荷与缓存边界规范 |
+| [`design-system.md`](design-system.md) | 设计 Token、双主题架构、共享组件与视觉验收契约 |
 | [`itt-intake-research.md`](itt-intake-research.md) | ITT 多格式录入调研与落地顺序 |
 | [`dependency-audit.md`](dependency-audit.md) | 依赖安全审计历史记录 |
 

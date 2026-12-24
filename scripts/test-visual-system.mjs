@@ -1,0 +1,280 @@
+import { chromium } from 'playwright';
+
+function normalizeBaseUrl(value) {
+  const url = new URL(value);
+  if (!url.pathname.endsWith('/')) url.pathname += '/';
+  url.search = '';
+  url.hash = '';
+  return url.href;
+}
+
+const origin = process.env.OCEANHUB_TEST_ORIGIN ?? 'http://127.0.0.1:4321';
+const base = normalizeBaseUrl(process.env.OCEANHUB_TEST_BASE_URL ?? `${origin.replace(/\/+$/, '')}/OceanHub/`);
+const route = (path) => new URL(path, base).href;
+
+const VIEWPORTS = [
+  { width: 390, height: 844, label: '390' },
+  { width: 768, height: 1024, label: '768' },
+  { width: 1280, height: 800, label: '1280' },
+  { width: 1440, height: 900, label: '1440' }
+];
+const THEMES = ['light', 'dark'];
+const ROUTES = [
+  '',
+  'market/',
+  'itt/',
+  'atlas/',
+  'capabilities/',
+  'scope/',
+  'overview/'
+];
+const EXPECTED = {
+  light: { canvas: 'rgb(246, 249, 251)', themeColor: '#F6F9FB' },
+  dark: { canvas: 'rgb(11, 20, 30)', themeColor: '#0B141E' }
+};
+
+const failures = [];
+let assertions = 0;
+
+function check(condition, label, category, detail) {
+  assertions += 1;
+  if (!condition) failures.push({ label, category, detail });
+}
+
+const browser = await chromium.launch();
+
+try {
+  for (const viewport of VIEWPORTS) {
+    for (const theme of THEMES) {
+      const context = await browser.newContext({
+        colorScheme: theme,
+        viewport: { width: viewport.width, height: viewport.height }
+      });
+      await context.addInitScript((forcedTheme) => {
+        try {
+          localStorage.setItem('oceanhub-theme', forcedTheme);
+        } catch {}
+      }, theme);
+      const page = await context.newPage();
+
+      for (const path of ROUTES) {
+        const target = route(path);
+        const label = `${viewport.label}/${theme} ${path || '/'}`;
+        await page.goto(target, { waitUntil: 'domcontentloaded' });
+        await page.evaluate(() => document.fonts?.ready);
+        await page.waitForTimeout(150);
+
+        const report = await page.evaluate(() => {
+          const root = document.documentElement;
+          const bodyStyle = getComputedStyle(document.body);
+          const issues = {
+            overflow: root.scrollWidth - root.clientWidth,
+            clipping: [],
+            microCaps: [],
+            contrast: [],
+            touchTargets: [],
+            hudOverlap: []
+          };
+
+          const parseRgb = (value) => {
+            const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+            if (!match) return null;
+            return {
+              r: Number(match[1]),
+              g: Number(match[2]),
+              b: Number(match[3]),
+              a: match[4] === undefined ? 1 : Number(match[4])
+            };
+          };
+          const luminance = ({ r, g, b }) => {
+            const channel = (v) => {
+              const s = v / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+          };
+          const composite = (fg, bg) => ({
+            r: fg.r * fg.a + bg.r * (1 - fg.a),
+            g: fg.g * fg.a + bg.g * (1 - fg.a),
+            b: fg.b * fg.a + bg.b * (1 - fg.a),
+            a: 1
+          });
+          const effectiveBackground = (element) => {
+            const layers = [];
+            let node = element;
+            while (node && node !== document.documentElement) {
+              const style = getComputedStyle(node);
+              if (style.backgroundImage && style.backgroundImage !== 'none') return null;
+              const color = parseRgb(style.backgroundColor);
+              if (color && color.a > 0) layers.push(color);
+              if (color && color.a >= 0.99) break;
+              node = node.parentElement;
+            }
+            let result = parseRgb(getComputedStyle(document.body).backgroundColor) ?? { r: 255, g: 255, b: 255, a: 1 };
+            for (let i = layers.length - 1; i >= 0; i -= 1) result = composite(layers[i], result);
+            return result;
+          };
+
+          const textSelector = 'h1,h2,h3,h4,p,a,button,span,label,td,th,li,code,time,small,strong';
+          const seen = new Set();
+          for (const element of document.querySelectorAll(textSelector)) {
+            if (element.closest('.sr-only') || element.getAttribute('aria-hidden') === 'true') continue;
+            const style = getComputedStyle(element);
+            if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
+            const rect = element.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) continue;
+            const ownText = [...element.childNodes]
+              .filter((node) => node.nodeType === Node.TEXT_NODE)
+              .map((node) => node.textContent.trim())
+              .join(' ')
+              .trim();
+            if (!ownText) continue;
+            const key = `${ownText.slice(0, 48)}|${Math.round(rect.top)}|${Math.round(rect.left)}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+
+            const fontSize = parseFloat(style.fontSize);
+            const weight = parseInt(style.fontWeight, 10) || 400;
+            const description = ownText.slice(0, 48);
+
+            if (fontSize < 12 && style.textTransform === 'uppercase') {
+              issues.microCaps.push(`${description} (${fontSize}px uppercase)`);
+            }
+            if (rect.right > window.innerWidth + 2 || rect.left < -2) {
+              issues.clipping.push(`${description} rect=[${Math.round(rect.left)},${Math.round(rect.right)}]`);
+            }
+            if (style.overflowX === 'hidden' || style.overflowX === 'clip') {
+              if (element.scrollWidth > element.clientWidth + 2 && style.textOverflow !== 'ellipsis') {
+                issues.clipping.push(`${description} clipped ${element.scrollWidth}>${element.clientWidth}`);
+              }
+            }
+
+            const fg = parseRgb(style.color);
+            const bg = effectiveBackground(element);
+            if (fg && bg) {
+              const l1 = luminance(fg);
+              const l2 = luminance(bg);
+              const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+              const minRatio = (fontSize >= 24 || (fontSize >= 18.66 && weight >= 700)) ? 3 : 4.5;
+              if (ratio + 0.05 < minRatio) {
+                issues.contrast.push(`${description} ${ratio.toFixed(2)}:1 < ${minRatio}:1`);
+              }
+            }
+          }
+
+          const controlSelector = '[data-theme-toggle],#mobile-menu-toggle,.oh-btn,.om-icon-button,#om-report-open,#om-bd-open,.conv-button,.itt-badge';
+          for (const element of document.querySelectorAll(controlSelector)) {
+            const style = getComputedStyle(element);
+            if (style.display === 'none' || style.visibility === 'hidden') continue;
+            const rect = element.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) continue;
+            if (rect.height < 40 || rect.width < 40) {
+              issues.touchTargets.push(`${element.id || element.className} ${Math.round(rect.width)}x${Math.round(rect.height)}`);
+            }
+          }
+
+          const nav = document.getElementById('main-nav');
+          const navBottom = nav ? nav.getBoundingClientRect().bottom : 0;
+          for (const selector of ['#om-left-rail', '#om-bd-panel', '#om-report-open', '#om-bd-open']) {
+            const element = document.querySelector(selector);
+            if (!element) continue;
+            const style = getComputedStyle(element);
+            if (style.display === 'none' || style.visibility === 'hidden') continue;
+            const rect = element.getBoundingClientRect();
+            if (rect.height > 0 && rect.top < navBottom - 1) {
+              issues.hudOverlap.push(`${selector} top=${Math.round(rect.top)} < navBottom=${Math.round(navBottom)}`);
+            }
+          }
+
+          return {
+            theme: root.dataset.theme,
+            themeColor: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+            canvas: bodyStyle.backgroundColor,
+            backgroundImage: bodyStyle.backgroundImage,
+            tabular: getComputedStyle(document.body).fontVariantNumeric,
+            ...issues
+          };
+        });
+
+        check(report.theme === theme, label, 'theme', `expected data-theme=${theme}, got ${report.theme}`);
+        check(report.themeColor === EXPECTED[theme].themeColor, label, 'theme-color', `theme-color=${report.themeColor}`);
+        check(report.canvas === EXPECTED[theme].canvas, label, 'canvas', `canvas=${report.canvas}`);
+        check(report.backgroundImage === 'none', label, 'backgroundImage', `residual background image ${report.backgroundImage}`);
+        check(report.tabular === 'tabular-nums', label, 'tabular', 'tabular numerals missing');
+        check(report.overflow <= 1, label, 'overflow', `horizontal overflow ${report.overflow}px`);
+        for (const item of report.clipping) check(false, label, 'clipping', item);
+        for (const item of report.microCaps) check(false, label, 'microCaps', item);
+        for (const item of report.contrast) check(false, label, 'contrast', item);
+        for (const item of report.touchTargets) check(false, label, 'touchTargets', item);
+        for (const item of report.hudOverlap) check(false, label, 'hudOverlap', item);
+      }
+
+      const a11yLabel = `${viewport.label}/${theme} a11y`;
+      // Accessibility: mobile menu Esc closes and returns focus to the toggle.
+      if (viewport.width === 390) {
+        await page.goto(route(''), { waitUntil: 'domcontentloaded' });
+        const toggle = page.locator('#mobile-menu-toggle');
+        await toggle.click();
+        check(await toggle.getAttribute('aria-expanded') === 'true', a11yLabel, 'keyboard', 'mobile drawer did not open');
+        await page.keyboard.press('Escape');
+        check(await toggle.getAttribute('aria-expanded') === 'false', a11yLabel, 'keyboard', 'Escape did not close mobile drawer');
+      }
+
+      // 200% zoom equivalence: halve the CSS viewport so media queries match browser zoom.
+      await page.goto(route('market/'), { waitUntil: 'domcontentloaded' });
+      await page.setViewportSize({ width: Math.round(viewport.width / 2), height: viewport.height });
+      const zoomOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      check(zoomOverflow <= 2, a11yLabel, 'zoom', `200% zoom overflow ${zoomOverflow}px`);
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+      // Reduced motion contract.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const reduced = await page.evaluate(() => ({
+        scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
+        transitionDuration: getComputedStyle(document.querySelector('[data-theme-toggle]') || document.body).transitionDuration
+      }));
+      check(reduced.scrollBehavior === 'auto', a11yLabel, 'reducedMotion', `scroll-behavior=${reduced.scrollBehavior}`);
+      check(parseFloat(reduced.transitionDuration) <= 0.001, a11yLabel, 'reducedMotion', `transition=${reduced.transitionDuration}`);
+
+      await context.close();
+    }
+  }
+} finally {
+  await browser.close();
+}
+
+if (failures.length) {
+  const byCategory = new Map();
+  const byRoute = new Map();
+  const examples = new Map();
+  for (const { label, category, detail } of failures) {
+    byCategory.set(category, (byCategory.get(category) ?? 0) + 1);
+    const routeKey = label.split(' ').slice(1).join(' ');
+    byRoute.set(`${routeKey} (${category})`, (byRoute.get(`${routeKey} (${category})`) ?? 0) + 1);
+    const key = `${category} :: ${detail.replace(/[\d.]+(?=:1|>|\s)/g, '#').slice(0, 64)}`;
+    if (!examples.has(key)) examples.set(key, `${label}: ${detail}`);
+  }
+  console.error(`OceanHub visual system contract failed (${failures.length}/${assertions}):`);
+  console.error('  By category:');
+  for (const [key, count] of [...byCategory.entries()].sort((a, b) => b[1] - a[1])) {
+    console.error(`    ${String(count).padStart(4)}x ${key}`);
+  }
+  console.error('  By route:');
+  for (const [key, count] of [...byRoute.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40)) {
+    console.error(`    ${String(count).padStart(4)}x ${key}`);
+  }
+  if (process.env.OCEANHUB_VISUAL_DEBUG) {
+    const needle = process.env.OCEANHUB_VISUAL_DEBUG;
+    for (const { label, category, detail } of failures) {
+      if (`${label} ${category} ${detail}`.includes(needle)) console.error(`${label} [${category}] ${detail}`);
+    }
+  } else {
+    console.error('  Examples:');
+    for (const [key, example] of [...examples.entries()].sort().slice(0, 40)) {
+      console.error(`    ${example}`);
+    }
+  }
+  process.exit(1);
+}
+
+console.log(`OceanHub visual system contract passed (${assertions} assertions, ${VIEWPORTS.length} widths x ${THEMES.length} themes x ${ROUTES.length} routes)`);

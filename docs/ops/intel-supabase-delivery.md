@@ -77,6 +77,7 @@ npm run ci
 - [x] 通过生产服务端 RPC 流程 `om_write_layer` → `om_write_features` → `om_review_layer` 导入 5 个保留图层、175 个要素，均为 `reviewed / internal`；`om_admin_events` 记录 `upsert_layer=5`、`import_features=5`、`review_layer=5`。
 - [x] 生产 RLS 验证：匿名角色 0 层、普通登录非成员 0 层、owner 成员 5 层 / 175 要素；匿名 REST `GET /rest/v1/om_layers?layer_id=like.oc-intel-*` 返回 `[]`。
 - [x] GitHub Pages 部署后（main `3de6914`，自审加固版），以真实 owner 会话访问生产 `?data=supabase` 验收通过：页面显示 Layer 1 = 46 事件 + 26 船队活动 + AIS 37 艘 / 8,230 点（近 30 天，最新定时采集快照）、Layer 2 = 29、Layer 3 = 15；六个情报 MapLibre 图层全部安装；匿名实时模式情报区隐藏且图层未创建；控制台无错误；`npm run test:deployed` 通过。
+- 2026-12-24 刷新：基于私有仓快照 `a884aa5`（`generated_at=2026-12-24T06:52:00+00:00`）通过 Supabase CLI `db query --linked` 重导并复核 5 层 / 175 要素（均由 `reviewed / internal`）；AIS 由 8,230 点更新为 **37 艘 / 15,733 点**；匿名只读检查 19/19 通过。
 - 后续刷新数据：从私有数据仓最新 `itt-extraction/intel-map-bundle.json` 经 `buildIntelMapImportLayers`/`cleanFeatures` 生成 `om_write_layer` → `om_write_features` → `om_review_layer(..., 'reviewed', 'internal')` SQL（或通过 `/manage/` 上传 GeoJSON），导入并审核后生产快照即更新；不要直接写入 `public` / `partner` 可见性。
 
 ## 6. 日常同步节奏与凭据治理（P6 固化）

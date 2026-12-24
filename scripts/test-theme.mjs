@@ -22,16 +22,26 @@ const browser = await chromium.launch();
 try {
   const lightContext = await browser.newContext({ colorScheme: 'light', viewport: { width: 1280, height: 800 } });
   const page = await lightContext.newPage();
+  await page.addInitScript(() => {
+    window.__oceanhubThemeEvents = [];
+    window.addEventListener('oceanhub:theme-change', (event) => window.__oceanhubThemeEvents.push(event.detail?.theme));
+  });
   await page.goto(overviewUrl, { waitUntil: 'networkidle' });
 
   assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'First visit did not follow the OS light preference.');
   assert(await page.evaluate(() => localStorage.getItem('oceanhub-theme')) === null, 'System-derived theme was incorrectly persisted as an explicit user choice.');
-  assert(await page.locator('meta[name="theme-color"]').getAttribute('content') === '#F5F8FC', 'Light theme did not update the browser theme-color.');
+  assert(await page.locator('meta[name="theme-color"]').getAttribute('content') === '#F6F9FB', 'Light theme did not update the browser theme-color.');
+  assert(await page.evaluate(() => document.documentElement.dataset.themeStorageKey === 'oceanhub-theme'), 'Anti-FOUC theme storage key is missing.');
 
-  const lightBodyBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const lightBody = await page.evaluate(() => {
+    const style = getComputedStyle(document.body);
+    return { backgroundColor: style.backgroundColor, backgroundImage: style.backgroundImage };
+  });
   const lightHeading = await page.locator('h1').first().evaluate((element) => getComputedStyle(element).color);
-  assert(lightBodyBackground === 'rgb(245, 248, 252)', `Light canvas color is incorrect: ${lightBodyBackground}`);
-  assert(lightHeading === 'rgb(15, 23, 42)', `Light heading contrast is incorrect: ${lightHeading}`);
+  assert(lightBody.backgroundColor === 'rgb(246, 249, 251)', `Light canvas color is incorrect: ${lightBody.backgroundColor}`);
+  assert(lightBody.backgroundImage === 'none', `Light canvas must not rely on a background image: ${lightBody.backgroundImage}`);
+  assert(lightHeading === 'rgb(20, 44, 64)', `Light heading contrast is incorrect: ${lightHeading}`);
+  assert(await page.evaluate(() => getComputedStyle(document.body).fontVariantNumeric) === 'tabular-nums', 'Tabular numerals are not enabled.');
 
   const desktopToggle = page.locator('[data-theme-toggle][data-theme-variant="icon"]');
   assert(await desktopToggle.getAttribute('aria-label') === 'Switch to dark theme', 'Theme toggle did not expose the next dark-theme action.');
@@ -39,7 +49,14 @@ try {
 
   assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'Desktop theme toggle did not switch to dark.');
   assert(await page.evaluate(() => localStorage.getItem('oceanhub-theme')) === 'dark', 'Dark preference was not persisted.');
-  assert(await page.locator('meta[name="theme-color"]').getAttribute('content') === '#040812', 'Dark theme did not restore the browser theme-color.');
+  assert(await page.locator('meta[name="theme-color"]').getAttribute('content') === '#0B141E', 'Dark theme did not restore the browser theme-color.');
+  assert(await page.evaluate(() => window.__oceanhubThemeEvents.includes('dark')), 'Theme toggle did not dispatch oceanhub:theme-change.');
+  const darkBody = await page.evaluate(() => {
+    const style = getComputedStyle(document.body);
+    return { backgroundColor: style.backgroundColor, backgroundImage: style.backgroundImage };
+  });
+  assert(darkBody.backgroundColor === 'rgb(11, 20, 30)', `Dark canvas color is incorrect: ${darkBody.backgroundColor}`);
+  assert(darkBody.backgroundImage === 'none', `Dark canvas must not rely on a background image: ${darkBody.backgroundImage}`);
 
   await page.goto(scopeUrl, { waitUntil: 'networkidle' });
   assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'Theme preference did not persist across navigation.');
@@ -52,9 +69,13 @@ try {
 
   const scoper = page.locator('#decision-scoper-root');
   await scoper.waitFor();
-  const scoperBackground = await scoper.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const scoperSurface = await scoper.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { backgroundColor: style.backgroundColor, backgroundImage: style.backgroundImage };
+  });
   const scoperSelectBackground = await page.locator('#scoper-stage').evaluate((element) => getComputedStyle(element).backgroundColor);
-  assert(scoperBackground === 'rgb(255, 255, 255)', `Decision Scoper did not translate to a light surface: ${scoperBackground}`);
+  assert(scoperSurface.backgroundColor === 'rgb(255, 255, 255)', `Decision Scoper did not translate to a light surface: ${scoperSurface.backgroundColor}`);
+  assert(scoperSurface.backgroundImage === 'none', `Decision Scoper light surface must not be an inverted gradient: ${scoperSurface.backgroundImage}`);
   assert(scoperSelectBackground === 'rgb(255, 255, 255)', `Decision Scoper form control did not translate to a light surface: ${scoperSelectBackground}`);
 
   await lightContext.close();
@@ -72,7 +93,7 @@ try {
   assert(overflow <= 1, `Theme controls introduced horizontal mobile overflow: ${overflow}px`);
   await mobileContext.close();
 
-  console.log(`OceanHub light/dark theme contract passed against ${base}`);
+  console.log(`OceanHub light/dark design-token contract passed against ${base}`);
 } finally {
   await browser.close();
 }

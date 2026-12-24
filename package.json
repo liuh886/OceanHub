@@ -14,6 +14,8 @@
     "test:briefcase": "node scripts/test-briefcase.mjs",
     "test:deployed": "node scripts/test-deployed-pwa.mjs",
     "test:theme": "node scripts/test-theme.mjs",
+    "test:visual-system": "node scripts/test-visual-system.mjs",
+    "test:performance-baseline": "node scripts/test-performance-baseline.mjs",
     "test:scoper": "node scripts/test-decision-scoper.mjs",
     "test:jips": "node scripts/test-jip-capabilities.mjs",
     "test:references": "node scripts/test-engineering-references.mjs",
