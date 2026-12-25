@@ -11,25 +11,25 @@
       "bytes": 2340,
       "sha256": "d969a865cd6bb50d5f43aea22862e9c4057f083c4ea23e6a0c52fd5ba432ca9b"
     },
-    "chunk-chunk-IG22KKWZ.cdf1a0a77a04ef67.js": {
-      "bytes": 11442,
-      "sha256": "cdf1a0a77a04ef678d7e096e90ff12a5b7b4950752c7e71a7ec72ed36a6cdb9e"
+    "chunk-chunk-TICHZUXM.bbde1f2e3d95427f.js": {
+      "bytes": 13138,
+      "sha256": "bbde1f2e3d95427f68d8800f7b0c9e18d2a239e39b53adbf6ff2d6ca7dadce89"
     },
-    "chunk-city-card-AX6BVPF2.e4ff00d9da164020.js": {
+    "chunk-city-card-KDEUMZ6P.6aab3deaebd9bbb6.js": {
       "bytes": 7855,
-      "sha256": "e4ff00d9da1640204c6bcacf2621b4e0e91b7b6263182e6d2982dabcff28794f"
+      "sha256": "6aab3deaebd9bbb6fd35c321b20fea4557c6d8ee5429a230623f9b57edd6d56a"
     },
     "chunk-esm-3ODKRV4U.04d6ab70d6b80e31.js": {
       "bytes": 19465,
       "sha256": "04d6ab70d6b80e317757df078e0345fe1ce3d5927d905486826d2a1c5456d1ca"
     },
-    "engine.1901befba90269ac.js": {
-      "bytes": 1185542,
-      "sha256": "1901befba90269ac280c4a33f3e94ee61aff7a7e53dbb81170a78790549c539e"
+    "engine.cecc50be97186a54.css": {
+      "bytes": 64644,
+      "sha256": "cecc50be97186a549084a8d14414f1fcb57809cf5699a2a23f42d4e560ed7b64"
     },
-    "engine.3452b732dc157e95.css": {
-      "bytes": 48940,
-      "sha256": "3452b732dc157e952157949bd1afb3d16eb5f8ca3434ef7ed9ae3f3fad219ec1"
+    "engine.d3536362e33af284.js": {
+      "bytes": 1227656,
+      "sha256": "d3536362e33af2847387e32860c034d6df50e655a51cbede8863a52d284af2bb"
     },
     "maplibre-gl-worker.eadb2839d78d0a00.mjs": {
       "bytes": 524573,
@@ -46,31 +46,31 @@
       "source": {
         "files": {
           "web/assets/atlas-projection-worker.d969a865cd6bb50d.js": "d969a865cd6bb50d5f43aea22862e9c4057f083c4ea23e6a0c52fd5ba432ca9b",
-          "web/assets/chunk-chunk-IG22KKWZ.cdf1a0a77a04ef67.js": "cdf1a0a77a04ef678d7e096e90ff12a5b7b4950752c7e71a7ec72ed36a6cdb9e",
-          "web/assets/chunk-city-card-AX6BVPF2.e4ff00d9da164020.js": "e4ff00d9da1640204c6bcacf2621b4e0e91b7b6263182e6d2982dabcff28794f",
+          "web/assets/chunk-chunk-TICHZUXM.bbde1f2e3d95427f.js": "bbde1f2e3d95427f68d8800f7b0c9e18d2a239e39b53adbf6ff2d6ca7dadce89",
+          "web/assets/chunk-city-card-KDEUMZ6P.6aab3deaebd9bbb6.js": "6aab3deaebd9bbb6fd35c321b20fea4557c6d8ee5429a230623f9b57edd6d56a",
           "web/assets/chunk-esm-3ODKRV4U.04d6ab70d6b80e31.js": "04d6ab70d6b80e317757df078e0345fe1ce3d5927d905486826d2a1c5456d1ca",
-          "web/assets/engine.1901befba90269ac.js": "1901befba90269ac280c4a33f3e94ee61aff7a7e53dbb81170a78790549c539e",
-          "web/assets/engine.3452b732dc157e95.css": "3452b732dc157e952157949bd1afb3d16eb5f8ca3434ef7ed9ae3f3fad219ec1",
+          "web/assets/engine.cecc50be97186a54.css": "cecc50be97186a549084a8d14414f1fcb57809cf5699a2a23f42d4e560ed7b64",
+          "web/assets/engine.d3536362e33af284.js": "d3536362e33af2847387e32860c034d6df50e655a51cbede8863a52d284af2bb",
           "web/assets/maplibre-gl-worker.eadb2839d78d0a00.mjs": "eadb2839d78d0a00fa401e7442f870a64af9a51155d2e269881b8e6312229b4d",
           "web/assets/noto-serif-sc.dd60bf5a7a3f9c5a.woff2": "dd60bf5a7a3f9c5aba8df30c6d7bdc5324e9e6f90cb6a0cbad67ab98b61edf9f",
           "web/data/map.json": "ad7676a1d36ba8c67988ebf7074c1d222a49c79fa4e4074fca10061d53882b1e",
-          "web/index.html": "3ed03ca36a9e54c58c0ed2602f1eb7168394af87af690c784ce168a26fd774e0",
-          "cee-ukraine-energy/exports/cee-ukraine-energy.png": "c1e398cbb928feadd8d1b0f1c17eaf0aab0691cb737537982c6e42d5334e5caf"
+          "web/index.html": "8af3a9845e755747d606528625d0e2c6510655d2c92cae44e368f1a2b0f75993",
+          "cee-ukraine-energy/exports/cee-ukraine-energy.png": "1b4a56b7f84017ca07f3024aa274679ab9e9b84a9b3333973a2282b7faaf146b"
         },
-        "indexSha256": "3ed03ca36a9e54c58c0ed2602f1eb7168394af87af690c784ce168a26fd774e0",
+        "indexSha256": "8af3a9845e755747d606528625d0e2c6510655d2c92cae44e368f1a2b0f75993",
         "mapJsonSha256": "ad7676a1d36ba8c67988ebf7074c1d222a49c79fa4e4074fca10061d53882b1e",
         "previewSource": {
           "kind": "exports",
           "path": "cee-ukraine-energy/exports/cee-ukraine-energy.png",
-          "sha256": "c1e398cbb928feadd8d1b0f1c17eaf0aab0691cb737537982c6e42d5334e5caf",
-          "bytes": 466124
+          "sha256": "1b4a56b7f84017ca07f3024aa274679ab9e9b84a9b3333973a2282b7faaf146b",
+          "bytes": 467227
         }
       },
       "staged": {
         "index": {
           "path": "cee-ukraine/index.html",
-          "bytes": 3904,
-          "sha256": "792f597100c3c3807b2510ac0b687881c1a9a52a03ec0d2c86406f6a16f293e9"
+          "bytes": 4134,
+          "sha256": "89479d1f1622152681206424f387f34832d2f8c32c0e52d5e8dc8556deedd0fa"
         },
         "data": {
           "map.json": {
@@ -80,8 +80,8 @@
         },
         "preview": {
           "path": "cee-ukraine.jpg",
-          "bytes": 72288,
-          "sha256": "d8a74ae92ccb53f51cff61f95d82366d428152f1ea21d012bad1f18c7b368ee0",
+          "bytes": 72398,
+          "sha256": "595b472296a557a31584d6dbcc97d03ca277fa564c258f297728e73c24685996",
           "sourceKind": "exports",
           "sourcePath": "cee-ukraine-energy/exports/cee-ukraine-energy.png"
         }
@@ -92,34 +92,34 @@
       "source": {
         "files": {
           "web/assets/atlas-projection-worker.d969a865cd6bb50d.js": "d969a865cd6bb50d5f43aea22862e9c4057f083c4ea23e6a0c52fd5ba432ca9b",
-          "web/assets/chunk-chunk-IG22KKWZ.cdf1a0a77a04ef67.js": "cdf1a0a77a04ef678d7e096e90ff12a5b7b4950752c7e71a7ec72ed36a6cdb9e",
-          "web/assets/chunk-city-card-AX6BVPF2.e4ff00d9da164020.js": "e4ff00d9da1640204c6bcacf2621b4e0e91b7b6263182e6d2982dabcff28794f",
+          "web/assets/chunk-chunk-TICHZUXM.bbde1f2e3d95427f.js": "bbde1f2e3d95427f68d8800f7b0c9e18d2a239e39b53adbf6ff2d6ca7dadce89",
+          "web/assets/chunk-city-card-KDEUMZ6P.6aab3deaebd9bbb6.js": "6aab3deaebd9bbb6fd35c321b20fea4557c6d8ee5429a230623f9b57edd6d56a",
           "web/assets/chunk-esm-3ODKRV4U.04d6ab70d6b80e31.js": "04d6ab70d6b80e317757df078e0345fe1ce3d5927d905486826d2a1c5456d1ca",
-          "web/assets/engine.1901befba90269ac.js": "1901befba90269ac280c4a33f3e94ee61aff7a7e53dbb81170a78790549c539e",
-          "web/assets/engine.3452b732dc157e95.css": "3452b732dc157e952157949bd1afb3d16eb5f8ca3434ef7ed9ae3f3fad219ec1",
+          "web/assets/engine.cecc50be97186a54.css": "cecc50be97186a549084a8d14414f1fcb57809cf5699a2a23f42d4e560ed7b64",
+          "web/assets/engine.d3536362e33af284.js": "d3536362e33af2847387e32860c034d6df50e655a51cbede8863a52d284af2bb",
           "web/assets/maplibre-gl-worker.eadb2839d78d0a00.mjs": "eadb2839d78d0a00fa401e7442f870a64af9a51155d2e269881b8e6312229b4d",
           "web/assets/noto-serif-sc.dd60bf5a7a3f9c5a.woff2": "dd60bf5a7a3f9c5aba8df30c6d7bdc5324e9e6f90cb6a0cbad67ab98b61edf9f",
           "web/data/heatflow.021606a3149b4a63.equirectangular.webp": "021606a3149b4a63bec34f832ef269ad64b061b21d348d25a5f63842970f5e53",
           "web/data/heatflow.40188732d9d20381.webp": "40188732d9d203811a0e2cc9899c73956da9a9d6aa32b7bf94e9759c1a5d7475",
           "web/data/heatflow.c031fd55170878b9.equal-area.webp": "c031fd55170878b9ab93e5017aeb2f7e4c8f6438bf7fef46dc8afa0440f57377",
           "web/data/map.json": "634a83dbf2f347a835687678cee9570870a8af0639ce06f3c45c4a8808f8a26f",
-          "web/index.html": "ad1314ba219c15127ba66d969520b852bce6c90792771673e12481e17a8141c9",
-          "europe-geothermal/exports/europe-geothermal.png": "222a620efc50643f848227c31a93bbaec39e02bc26774ec7d438858658151890"
+          "web/index.html": "0140530e4792117afb212a00ee5710928b55c16bc16092f0790264507a9e2ec8",
+          "europe-geothermal/exports/europe-geothermal.png": "14e73e2b03575fa287ab2186ba947053381a8566176d5422e340951f4f6bf379"
         },
-        "indexSha256": "ad1314ba219c15127ba66d969520b852bce6c90792771673e12481e17a8141c9",
+        "indexSha256": "0140530e4792117afb212a00ee5710928b55c16bc16092f0790264507a9e2ec8",
         "mapJsonSha256": "634a83dbf2f347a835687678cee9570870a8af0639ce06f3c45c4a8808f8a26f",
         "previewSource": {
           "kind": "exports",
           "path": "europe-geothermal/exports/europe-geothermal.png",
-          "sha256": "222a620efc50643f848227c31a93bbaec39e02bc26774ec7d438858658151890",
-          "bytes": 1713941
+          "sha256": "14e73e2b03575fa287ab2186ba947053381a8566176d5422e340951f4f6bf379",
+          "bytes": 1713918
         }
       },
       "staged": {
         "index": {
           "path": "geothermal/index.html",
-          "bytes": 3886,
-          "sha256": "5efb52e6fd38a833994403b4312e0af6e9c0270e710b37adb9fa9aeb3261a0b2"
+          "bytes": 4116,
+          "sha256": "7bcfccd7957b678099ed8f18a5781d260a79cab3b866bc4500b6d7e6db60f019"
         },
         "data": {
           "heatflow.021606a3149b4a63.equirectangular.webp": {
@@ -141,8 +141,8 @@
         },
         "preview": {
           "path": "geothermal.jpg",
-          "bytes": 120410,
-          "sha256": "3ae5349996f5b8c84172afffe8c8e130a0445364bd245a0c8dd392a1d7129287",
+          "bytes": 120665,
+          "sha256": "c2aa9746b1f90a13049c871a5a88d6b642929951cf659a8c2891feef487449ec",
           "sourceKind": "exports",
           "sourcePath": "europe-geothermal/exports/europe-geothermal.png"
         }
@@ -153,34 +153,34 @@
       "source": {
         "files": {
           "web/assets/atlas-projection-worker.d969a865cd6bb50d.js": "d969a865cd6bb50d5f43aea22862e9c4057f083c4ea23e6a0c52fd5ba432ca9b",
-          "web/assets/chunk-chunk-IG22KKWZ.cdf1a0a77a04ef67.js": "cdf1a0a77a04ef678d7e096e90ff12a5b7b4950752c7e71a7ec72ed36a6cdb9e",
-          "web/assets/chunk-city-card-AX6BVPF2.e4ff00d9da164020.js": "e4ff00d9da1640204c6bcacf2621b4e0e91b7b6263182e6d2982dabcff28794f",
+          "web/assets/chunk-chunk-TICHZUXM.bbde1f2e3d95427f.js": "bbde1f2e3d95427f68d8800f7b0c9e18d2a239e39b53adbf6ff2d6ca7dadce89",
+          "web/assets/chunk-city-card-KDEUMZ6P.6aab3deaebd9bbb6.js": "6aab3deaebd9bbb6fd35c321b20fea4557c6d8ee5429a230623f9b57edd6d56a",
           "web/assets/chunk-esm-3ODKRV4U.04d6ab70d6b80e31.js": "04d6ab70d6b80e317757df078e0345fe1ce3d5927d905486826d2a1c5456d1ca",
-          "web/assets/engine.1901befba90269ac.js": "1901befba90269ac280c4a33f3e94ee61aff7a7e53dbb81170a78790549c539e",
-          "web/assets/engine.3452b732dc157e95.css": "3452b732dc157e952157949bd1afb3d16eb5f8ca3434ef7ed9ae3f3fad219ec1",
+          "web/assets/engine.cecc50be97186a54.css": "cecc50be97186a549084a8d14414f1fcb57809cf5699a2a23f42d4e560ed7b64",
+          "web/assets/engine.d3536362e33af284.js": "d3536362e33af2847387e32860c034d6df50e655a51cbede8863a52d284af2bb",
           "web/assets/maplibre-gl-worker.eadb2839d78d0a00.mjs": "eadb2839d78d0a00fa401e7442f870a64af9a51155d2e269881b8e6312229b4d",
           "web/assets/noto-serif-sc.dd60bf5a7a3f9c5a.woff2": "dd60bf5a7a3f9c5aba8df30c6d7bdc5324e9e6f90cb6a0cbad67ab98b61edf9f",
           "web/data/bathymetry.3e83c493074be9d8.webp": "3e83c493074be9d898e84f4d8a7b56b5024acf995f4464b33ea62c575295c6e7",
           "web/data/bathymetry.68a31e062a644bd3.equal-area.webp": "68a31e062a644bd3a37f74908209168ce7862ecbe1e86bcc9baa86a4faa7bfe8",
           "web/data/bathymetry.adaeff5ff4786980.equirectangular.webp": "adaeff5ff47869805d2e5944c42f36c275fcf1d35e0ac2f61c8dafa9253d7bb2",
           "web/data/map.json": "bf04661fb90f1e03e36a917f83b6f653a36b646a477703d6cad7f73fe2bb53f9",
-          "web/index.html": "c0a1d41ebec846c36e46b0e038bd1ab6cfbd3782176d4995e8f1ab07091d1903",
-          "europe-tz/exports/europe-tz.png": "8b41ae043fd807fe4a5eb599f0c7fe2a3861e3cae4e5873d34beade3ac2525fe"
+          "web/index.html": "a1f89a532a231056c77f895914acc5905e266b567a0bb17624c2261353a062b5",
+          "europe-tz/exports/europe-tz.png": "59577d12d4321c1b65f0da1a58c1a964227371bd03019930501f73b69780ab3e"
         },
-        "indexSha256": "c0a1d41ebec846c36e46b0e038bd1ab6cfbd3782176d4995e8f1ab07091d1903",
+        "indexSha256": "a1f89a532a231056c77f895914acc5905e266b567a0bb17624c2261353a062b5",
         "mapJsonSha256": "bf04661fb90f1e03e36a917f83b6f653a36b646a477703d6cad7f73fe2bb53f9",
         "previewSource": {
           "kind": "exports",
           "path": "europe-tz/exports/europe-tz.png",
-          "sha256": "8b41ae043fd807fe4a5eb599f0c7fe2a3861e3cae4e5873d34beade3ac2525fe",
-          "bytes": 1177926
+          "sha256": "59577d12d4321c1b65f0da1a58c1a964227371bd03019930501f73b69780ab3e",
+          "bytes": 1179163
         }
       },
       "staged": {
         "index": {
           "path": "tz/index.html",
-          "bytes": 3908,
-          "sha256": "3904977b0b7e142088e0d29f5dfd84dd5e60a3c0776c5767970b7e183a8fe5a5"
+          "bytes": 4138,
+          "sha256": "c3c3d9588e049d8ad5f637a7fb4ec36751a0d2791ec8ed6d115693312a534b16"
         },
         "data": {
           "bathymetry.3e83c493074be9d8.webp": {
@@ -202,8 +202,8 @@
         },
         "preview": {
           "path": "tz.jpg",
-          "bytes": 94025,
-          "sha256": "a2af80d895f391bc8916ee986d101f46abf814c9b3d6a65d566de39a91cf2a04",
+          "bytes": 94136,
+          "sha256": "75e2c346434ed4c7ec08260485d2eee46468c97b540458c913313cb66409dce2",
           "sourceKind": "exports",
           "sourcePath": "europe-tz/exports/europe-tz.png"
         }

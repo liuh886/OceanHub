@@ -58,7 +58,7 @@ const MAPS = [
 ];
 
 const BACK_LINK = `<a href="../" class="atlas-back-link" aria-label="返回欧洲图集 / Back to Europe Atlas">← 欧洲图集</a>
-<style>.atlas-back-link{position:fixed;top:16px;right:16px;z-index:7;display:none;align-items:center;min-height:36px;padding:6px 12px;background:var(--atlas-surface,#fff);color:var(--atlas-ink,#222);border:1px solid var(--atlas-line,#ccc);border-left:3px solid var(--atlas-accent,#1f6f8a);text-decoration:none;font:600 12px/1.3 var(--atlas-font-sans,sans-serif);box-shadow:0 2px 8px rgba(15,23,32,.14)}.atlas-back-link:hover{color:var(--atlas-accent-text,#175a72)}@media(min-width:760px){.atlas-back-link{display:inline-flex}}</style>`;
+<style>.atlas-back-link{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:7;display:none;align-items:center;min-height:36px;padding:6px 14px;border-radius:var(--atlas-radius-sm,4px);background:var(--atlas-panel-bg,var(--atlas-surface,#fff));-webkit-backdrop-filter:var(--atlas-panel-blur,none);backdrop-filter:var(--atlas-panel-blur,none);color:var(--atlas-ink,#222);border:1px solid var(--atlas-line,#ccc);border-left:3px solid var(--atlas-accent,#1f6f8a);text-decoration:none;font:600 12px/1.3 var(--atlas-font-sans,sans-serif);box-shadow:0 2px 8px rgba(15,23,32,.14)}.atlas-back-link:hover{color:var(--atlas-accent-text,#175a72);border-color:var(--atlas-accent,#1f6f8a)}@media(min-width:760px){.atlas-back-link{display:inline-flex}}</style>`;
 
 function parseArgs(argv) {
   const opts = {
