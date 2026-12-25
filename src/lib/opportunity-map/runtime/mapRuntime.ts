@@ -76,6 +76,7 @@ export class MapRuntime {
       resolveTheme,
       styleForTheme: getBasemapStyle,
       fallbackStyleForTheme: getFallbackStyle,
+      fallbackTimeoutMs: 2500,
       sources: options.sources,
       images: options.images,
       layersForTheme: options.layersForTheme,

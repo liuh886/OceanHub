@@ -7,32 +7,28 @@ const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
 ---
 
 <Layout title="Offline | OceanHub" description="OceanHub is currently offline. Previously opened pages may still be available from local cache.">
-  <section class="relative min-h-[78vh] flex items-center justify-center overflow-hidden px-6 py-24">
-    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-cyan-950/25 via-[#060B14] to-[#040810] -z-10"></div>
-    <div class="max-w-2xl w-full mx-auto text-center relative z-10 glass-panel p-9 md:p-14 rounded-3xl border border-cyan-500/20">
-      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/30 border border-cyan-400/40 flex items-center justify-center text-cyan-400 mx-auto mb-7" aria-hidden="true">
-        <Icon name="cloud" size={24} />
+  <section class="flex min-h-[78vh] items-center justify-center px-6 py-16">
+    <div class="oh-panel mx-auto w-full max-w-2xl p-8 text-center md:p-12">
+      <div class="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-[8px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] text-[var(--oh-accent-market)]" aria-hidden="true">
+        <Icon name="cloud" size={22} />
       </div>
 
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono font-semibold uppercase tracking-widest mb-6">
-        <span class="w-2 h-2 rounded-full bg-amber-300"></span>
-        Network unavailable
-      </div>
+      <div class="oh-status-badge mb-5" data-tone="warn">Network unavailable</div>
 
-      <h1 class="text-3xl md:text-5xl font-black text-white tracking-tight mb-4 font-display">OceanHub is offline</h1>
-      <p class="text-slate-400 text-base md:text-lg leading-relaxed mb-8 font-light">Pages opened previously may remain available on this device. Reconnect to load routes or assets that have not yet been cached.</p>
+      <h1 class="oh-title mb-4 text-[var(--oh-ink-primary)]">OceanHub is offline</h1>
+      <p class="mb-8 text-sm leading-relaxed text-[var(--oh-ink-secondary)] md:text-base">Pages opened previously may remain available on this device. Reconnect to load routes or assets that have not yet been cached.</p>
 
-      <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-        <button id="retry-connection-btn" type="button" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold text-sm tracking-wider uppercase transition-all flex items-center justify-center gap-2">
+      <div class="flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <button id="retry-connection-btn" type="button" class="oh-btn oh-btn-primary w-full sm:w-auto">
           <Icon name="refresh" size={14} />
           <span>Try again</span>
         </button>
-        <a href={url()} class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-white/5 border border-white/10 hover:border-cyan-500/40 text-slate-200 font-bold text-sm tracking-wider uppercase hover:bg-white/10 transition-all">Open home</a>
+        <a href={url()} class="oh-btn oh-btn-secondary w-full sm:w-auto">Open home</a>
       </div>
 
-      <div id="connection-status-pill" class="mt-8 text-xs font-mono text-slate-500 flex items-center justify-center gap-2" role="status" aria-live="polite">
-        <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-        Waiting for a network connection.
+      <div id="connection-status-pill" class="mt-8 flex items-center justify-center gap-2 font-mono text-xs text-[var(--oh-ink-muted)]" role="status" aria-live="polite">
+        <span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--oh-ink-muted);" aria-hidden="true"></span>
+        <span>Waiting for a network connection.</span>
       </div>
     </div>
   </section>
@@ -43,10 +39,10 @@ const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
 
     function checkConnection() {
       if (navigator.onLine) {
-        if (statusPill) statusPill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span class="text-emerald-300">Connection restored. Returning home…</span>';
+        if (statusPill) statusPill.innerHTML = '<span style="display:inline-block;width:7px;height:7px;transform:rotate(45deg);background:var(--oh-accent-vessel);" aria-hidden="true"></span><span style="color:var(--oh-accent-vessel);">Connection restored. Returning home…</span>';
         window.setTimeout(() => { window.location.href = base; }, 500);
       } else if (statusPill) {
-        statusPill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span><span class="text-amber-300">Still offline. Previously opened pages may remain available.</span>';
+        statusPill.innerHTML = '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--oh-accent-warn);" aria-hidden="true"></span><span style="color:var(--oh-accent-warn);">Still offline. Previously opened pages may remain available.</span>';
       }
     }
 

@@ -107,7 +107,7 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
 <Layout title="Capability Library | OceanHub" description="Canonical offshore delivery capabilities linked to evidence requirements, engineering references, project precedents and proposed JIPs.">
   <a href="#capability-directory" class="capability-skip-link">Skip to capability directory</a>
 
-  <section class="border-b border-white/10 py-20 md:py-28">
+  <section class="border-b border-[var(--oh-border-subtle)] py-20 md:py-28">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="max-w-4xl">
         <p class="text-xs font-medium text-[var(--oh-accent-market)]">Capability Registry</p>
@@ -134,33 +134,33 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
       </form>
 
       <div id="capability-empty" class="conv-empty mt-6 max-w-4xl" hidden>
-        <h2 class="font-display text-xl font-black text-white">No capabilities match that question.</h2>
-        <p class="mt-2 text-sm leading-relaxed text-slate-300">Try a broader or different term, or clear the search to browse every capability by family.</p>
-        <button type="button" class="oh-btn mt-4" data-clear-capability-search>Clear search and show all capabilities</button>
+        <h2 class="oh-section-title text-[var(--oh-ink-primary)]">No capabilities match that question.</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">Try a broader or different term, or clear the search to browse every capability by family.</p>
+        <button type="button" class="oh-btn oh-btn-primary mt-4" data-clear-capability-search>Clear search and show all capabilities</button>
       </div>
     </div>
   </section>
 
-  <section class="border-b border-white/10 py-16 md:py-20" aria-labelledby="core-topics-heading">
+  <section class="border-b border-[var(--oh-border-subtle)] py-16 md:py-20" aria-labelledby="core-topics-heading">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="max-w-3xl">
         <p class="conv-kicker">Core topics</p>
-        <h2 id="core-topics-heading" class="mt-2 font-display text-3xl font-black tracking-tight text-white sm:text-4xl">Start from a core problem</h2>
-        <p class="mt-4 text-base leading-relaxed text-slate-300">Three entry points grouped from existing canonical capabilities and their evidence mappings.</p>
+        <h2 id="core-topics-heading" class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">Start from a core problem</h2>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">Three entry points grouped from existing canonical capabilities and their evidence mappings.</p>
       </div>
       <div class="conv-topic-grid mt-8">
         {topicViews.map((topic) => (
-          <article id={`topic-${topic.id}`} class="conv-surface conv-topic-card scroll-mt-28">
+          <article id={`topic-${topic.id}`} class="oh-panel conv-topic-card scroll-mt-28">
             <p class="conv-kicker">Core topic {String(topic.index).padStart(2, '0')}</p>
-            <h3 class="mt-2 font-display text-xl font-black leading-tight text-white">
+            <h3 class="oh-card-title mt-2 text-[var(--oh-ink-primary)]">
               <a href={`#${topic.capabilityIds[0]}`} class="conv-topic-title">
                 {topic.title} <span aria-hidden="true">→</span>
               </a>
             </h3>
-            <p class="mt-1 font-mono text-[11px] tracking-wide text-slate-400">{topic.titleZh}</p>
-            <p class="mt-3 text-sm leading-relaxed text-slate-300">{topic.question}</p>
-            <p class="mt-4 text-xs leading-relaxed text-slate-400">
-              {topic.capabilities.length} capabilities · {topic.caseCount} reference cases{topic.jipCount > 0 ? ` · ${topic.jipCount} proposed JIPs` : ''}
+            <p class="mt-1 font-mono text-xs text-[var(--oh-ink-muted)]">{topic.titleZh}</p>
+            <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{topic.question}</p>
+            <p class="mt-4 text-xs leading-relaxed text-[var(--oh-ink-muted)]">
+              {topic.capabilities.length} {topic.capabilities.length === 1 ? 'capability' : 'capabilities'} · {topic.caseCount} {topic.caseCount === 1 ? 'reference case' : 'reference cases'}{topic.jipCount > 0 ? ` · ${topic.jipCount} proposed ${topic.jipCount === 1 ? 'JIP' : 'JIPs'}` : ''}
             </p>
             <ul class="conv-chip-list mt-4" aria-label={`Linked capabilities for ${topic.title}`}>
               {topic.capabilities.map((capability) => (
@@ -175,27 +175,27 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
     </div>
   </section>
 
-  <section id="capability-topics" class="border-b border-white/10 py-16 md:py-20" aria-labelledby="capability-topics-heading">
+  <section id="capability-topics" class="border-b border-[var(--oh-border-subtle)] py-16 md:py-20" aria-labelledby="capability-topics-heading">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="max-w-3xl">
         <p class="conv-kicker">Topics · 专题文章</p>
-        <h2 id="capability-topics-heading" class="mt-2 font-display text-3xl font-black tracking-tight text-white sm:text-4xl">专题文章</h2>
-        <p class="mt-4 text-base leading-relaxed text-slate-300">
+        <h2 id="capability-topics-heading" class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">专题文章</h2>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
           从问题出发，依次查看输入条件、实施方法、交付物、验收方式、不适用情况与关联案例。
         </p>
       </div>
       <div class="conv-topic-grid mt-8">
         {capabilityTopicEntries.map((topic) => (
-          <article id={`capability-topic-${topic.data.slug}`} class="conv-surface conv-topic-card scroll-mt-28">
+          <article id={`capability-topic-${topic.data.slug}`} class="oh-panel conv-topic-card scroll-mt-28">
             <p class="conv-kicker">Capability topic</p>
-            <h3 class="mt-2 font-display text-xl font-black leading-tight text-white">
+            <h3 class="oh-card-title mt-2 text-[var(--oh-ink-primary)]">
               <a href={url(`capabilities/topics/${topic.data.slug}/`)} class="conv-topic-title">
                 {topic.data.titleZh} <span aria-hidden="true">→</span>
               </a>
             </h3>
-            <p class="mt-1 font-mono text-[11px] tracking-wide text-slate-400">{topic.data.title}</p>
-            <p class="mt-3 text-sm leading-relaxed text-slate-300">{topic.data.problem}</p>
-            <p class="mt-4 text-xs leading-relaxed text-slate-400">
+            <p class="mt-1 font-mono text-xs text-[var(--oh-ink-muted)]">{topic.data.title}</p>
+            <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{topic.data.problem}</p>
+            <p class="mt-auto pt-4 text-xs leading-relaxed text-[var(--oh-ink-muted)]">
               {topic.data.relatedCapabilityIds.length} 项关联能力 · {topic.data.relatedCaseIds.length} 个关联案例
             </p>
           </article>
@@ -204,12 +204,12 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
     </div>
   </section>
 
-  <section id="capability-directory" class="border-b border-white/10 py-16 md:py-20" aria-labelledby="capability-directory-heading" tabindex="-1">
+  <section id="capability-directory" class="border-b border-[var(--oh-border-subtle)] py-16 md:py-20" aria-labelledby="capability-directory-heading" tabindex="-1">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="max-w-2xl">
         <p class="conv-kicker">Capability directory</p>
-        <h2 id="capability-directory-heading" class="mt-2 font-display text-3xl font-black tracking-tight text-white sm:text-4xl">Browse by family</h2>
-        <p class="mt-4 text-sm leading-relaxed text-slate-400">
+        <h2 id="capability-directory-heading" class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">Browse by family</h2>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
           {capabilities.length} canonical capabilities · {referenceCases.length} reference cases · {proposedJips.length} proposed JIPs · {familyOrder.length} capability families
         </p>
       </div>
@@ -219,7 +219,7 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
             <li>
               <a href={`#family-${item.family}`} class="conv-family-link">
                 <span>{item.label}</span>
-                <span class="font-mono text-xs text-slate-400">{item.count}</span>
+                <span class="font-mono text-xs text-[var(--oh-ink-muted)]">{item.count}</span>
               </a>
             </li>
           ))}
@@ -234,44 +234,46 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
         const items = capabilityViews.filter((capability) => capability.family === family);
         return (
           <section aria-labelledby={`family-${family}`} data-capability-family-section={family}>
-            <header class="mb-7 border-b border-white/10 pb-5">
-              <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Capability family</p>
-              <h2 id={`family-${family}`} class="mt-2 font-display text-2xl font-black text-white sm:text-3xl">{familyLabels[family]}</h2>
+            <header class="mb-7 border-b border-[var(--oh-border-subtle)] pb-5">
+              <p class="conv-kicker">Capability family</p>
+              <h2 id={`family-${family}`} class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">{familyLabels[family]}</h2>
             </header>
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {items.map((capability) => (
-                <article id={capability.id} data-capability={capability.id} data-case-count={capability.caseCount} data-jip-count={capability.jipCount} data-search={capability.searchText} class="scroll-mt-28 border border-white/10 bg-[#060D1E]/55 p-5 sm:p-7">
-                  <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-cyan-400">{capability.id}</p>
-                      <h3 class="mt-2 text-lg font-bold text-white">{capability.label}</h3>
+                <article id={capability.id} data-capability={capability.id} data-case-count={capability.caseCount} data-jip-count={capability.jipCount} data-search={capability.searchText} class="oh-panel flex h-full scroll-mt-28 flex-col p-5 sm:p-7">
+                  <div class="flex-1 pb-6">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p class="font-mono text-xs text-[var(--oh-accent-vessel)]">{capability.id}</p>
+                        <h3 class="oh-card-title mt-2 text-[var(--oh-ink-primary)]">{capability.label}</h3>
+                      </div>
+                      <div class="flex shrink-0 gap-2 text-xs text-[var(--oh-ink-secondary)]">
+                        <span class="oh-badge whitespace-nowrap rounded-[4px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-2.5 py-1">{capability.caseCount} {capability.caseCount === 1 ? 'case' : 'cases'}</span>
+                        <span class="oh-badge whitespace-nowrap rounded-[4px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-2.5 py-1">{capability.jipCount} {capability.jipCount === 1 ? 'JIP' : 'JIPs'}</span>
+                      </div>
                     </div>
-                    <div class="flex gap-2 text-[10px] text-slate-500">
-                      <span class="rounded-full border border-white/10 px-2.5 py-1">{capability.caseCount} cases</span>
-                      <span class="rounded-full border border-white/10 px-2.5 py-1">{capability.jipCount} JIPs</span>
+                    <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{capability.summary}</p>
+
+                    <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div>
+                        <p class="text-xs font-medium text-[var(--oh-ink-muted)]">Method examples</p>
+                        <ul class="mt-2 space-y-1 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{capability.methodExamples.map((method) => <li>• {method}</li>)}</ul>
+                      </div>
+                      <div>
+                        <p class="text-xs font-medium text-[var(--oh-ink-muted)]">Provider types</p>
+                        <ul class="mt-2 space-y-1 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{capability.providerTypes.map((provider) => <li>• {provider}</li>)}</ul>
+                      </div>
+                    </div>
+
+                    <div class="mt-6 border-t border-[var(--oh-border-subtle)] pt-5">
+                      <p class="text-xs font-medium text-[var(--oh-ink-muted)]">Evidence footprint</p>
+                      <p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{capability.evidenceCount} evidence workstream{capability.evidenceCount === 1 ? '' : 's'} · lifecycle: {capability.lifecycleStages.join(' · ')}</p>
+                      {capability.references.length > 0 && <p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-muted)]">References: {capability.references.slice(0, 5).map((reference) => reference.code).join(' · ')}{capability.references.length > 5 ? ' · …' : ''}</p>}
                     </div>
                   </div>
-                  <p class="mt-4 text-sm leading-relaxed text-slate-400">{capability.summary}</p>
 
-                  <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    <div>
-                      <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-600">Method examples</p>
-                      <ul class="mt-2 space-y-1 text-xs leading-relaxed text-slate-400">{capability.methodExamples.map((method) => <li>• {method}</li>)}</ul>
-                    </div>
-                    <div>
-                      <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-600">Provider types</p>
-                      <ul class="mt-2 space-y-1 text-xs leading-relaxed text-slate-400">{capability.providerTypes.map((provider) => <li>• {provider}</li>)}</ul>
-                    </div>
-                  </div>
-
-                  <div class="mt-6 border-t border-white/10 pt-5">
-                    <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-600">Evidence footprint</p>
-                    <p class="mt-2 text-xs leading-relaxed text-slate-500">{capability.evidenceCount} evidence workstream{capability.evidenceCount === 1 ? '' : 's'} · lifecycle: {capability.lifecycleStages.join(' · ')}</p>
-                    {capability.references.length > 0 && <p class="mt-2 text-xs leading-relaxed text-slate-500">References: {capability.references.slice(0, 5).map((reference) => reference.code).join(' · ')}{capability.references.length > 5 ? ' · …' : ''}</p>}
-                  </div>
-
-                  <div class="mt-5 border-t border-white/10 pt-5">
-                    <button type="button" data-open-collaboration="partner" data-capability-id={capability.id} class="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/15">Present this capability →</button>
+                  <div class="mt-auto border-t border-[var(--oh-border-subtle)] pt-5">
+                    <button type="button" data-open-collaboration="partner" data-capability-id={capability.id} class="oh-btn oh-btn-secondary">Present this capability →</button>
                   </div>
                 </article>
               ))}

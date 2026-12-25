@@ -7,14 +7,14 @@ const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
 ---
 
 <Layout title="Page not found | OceanHub" description="The requested OceanHub page could not be found.">
-  <section class="min-h-[72vh] flex items-center px-6 py-24">
-    <div class="max-w-3xl mx-auto text-center">
-      <div class="hud-badge mb-6"><Icon name="compass" size={14} /> 404 · ROUTE NOT FOUND</div>
-      <h1 class="text-4xl sm:text-6xl font-black text-white font-display mb-6">This route is outside the current chart.</h1>
-      <p class="text-lg text-slate-400 leading-relaxed mb-10">The page may have moved, or the link may point outside the OceanHub GitHub Pages scope.</p>
-      <div class="flex flex-wrap gap-4 justify-center">
-        <a href={url()} class="px-7 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-black text-xs uppercase tracking-wider">Return home</a>
-        <a href={url('focus-areas/')} class="px-7 py-3.5 rounded-xl bg-white/5 border border-white/15 text-white font-bold text-xs uppercase tracking-wider">Browse focus areas</a>
+  <section class="flex min-h-[72vh] items-center px-6 py-16">
+    <div class="oh-panel mx-auto w-full max-w-2xl p-8 text-center md:p-12">
+      <div class="oh-status-badge mb-5" data-tone="warn"><Icon name="compass" size={14} /> 404 · Route not found</div>
+      <h1 class="oh-title mb-4 text-[var(--oh-ink-primary)]">This route is outside the current chart.</h1>
+      <p class="mb-8 text-sm leading-relaxed text-[var(--oh-ink-secondary)] md:text-base">The page may have moved, or the link may point outside the OceanHub GitHub Pages scope.</p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a href={url()} class="oh-btn oh-btn-primary">Return home</a>
+        <a href={url('focus-areas/')} class="oh-btn oh-btn-secondary">Browse focus areas</a>
       </div>
     </div>
   </section>

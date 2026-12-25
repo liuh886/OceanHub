@@ -22,12 +22,35 @@ const THEMES = ['light', 'dark'];
 const ROUTES = [
   '',
   'market/',
+  'market/?sample=1',
   'itt/',
   'atlas/',
+  'europe-atlas/',
+  'atlas/europe-tz-shallow-water/',
   'capabilities/',
+  'capabilities/topics/transition-zone-survey/',
+  'insights/',
+  'focus-areas/',
   'scope/',
-  'overview/'
+  'overview/',
+  'about/',
+  'jips/',
+  'partners/',
+  'references/',
+  'manage/',
+  'review/',
+  'respond/',
+  'status/',
+  'briefcase/',
+  'offline/',
+  '404.html'
 ];
+const REVEAL_ROUTES = new Set([
+  'atlas/',
+  'europe-atlas/',
+  'insights/',
+  'focus-areas/'
+]);
 const EXPECTED = {
   light: { canvas: 'rgb(246, 249, 251)', themeColor: '#F6F9FB' },
   dark: { canvas: 'rgb(11, 20, 30)', themeColor: '#0B141E' }
@@ -61,10 +84,46 @@ try {
         const target = route(path);
         const label = `${viewport.label}/${theme} ${path || '/'}`;
         await page.goto(target, { waitUntil: 'domcontentloaded' });
-        await page.evaluate(() => document.fonts?.ready);
+        await page.evaluate(() => Promise.race([
+          document.fonts?.ready ?? Promise.resolve(),
+          new Promise((resolve) => setTimeout(resolve, 1500))
+        ]));
         await page.waitForTimeout(150);
 
-        const report = await page.evaluate(() => {
+        if (path === 'market/?sample=1') {
+          const countReady = await page
+            .waitForFunction(
+              () => document.getElementById('public-market-count')?.textContent?.trim() === '3',
+              { timeout: 5000 }
+            )
+            .then(() => true)
+            .catch(() => false);
+          const sampleState = await page.evaluate(() => {
+            const countText = document.getElementById('public-market-count')?.textContent?.trim() ?? null;
+            const mapEl = document.querySelector('#public-market-map canvas, #public-market-map .maplibregl-map');
+            const rect = mapEl?.getBoundingClientRect() ?? null;
+            return {
+              countText,
+              mapPresent: Boolean(mapEl),
+              mapWidth: rect ? Math.round(rect.width) : 0,
+              mapHeight: rect ? Math.round(rect.height) : 0
+            };
+          });
+          check(
+            countReady && sampleState.countText === '3',
+            label,
+            'sampleMarket',
+            `expected #public-market-count=3, got ${sampleState.countText}`
+          );
+          check(
+            sampleState.mapPresent && sampleState.mapWidth > 0 && sampleState.mapHeight > 0,
+            label,
+            'sampleMarket',
+            `expected #public-market-map canvas/.maplibregl-map with non-zero size, got present=${sampleState.mapPresent} ${sampleState.mapWidth}x${sampleState.mapHeight}`
+          );
+        }
+
+        const report = await page.evaluate((options) => {
           const root = document.documentElement;
           const bodyStyle = getComputedStyle(document.body);
           const issues = {
@@ -73,7 +132,9 @@ try {
             microCaps: [],
             contrast: [],
             touchTargets: [],
-            hudOverlap: []
+            hudOverlap: [],
+            skipLinkLeak: [],
+            hiddenContent: []
           };
 
           const parseRgb = (value) => {
@@ -115,7 +176,7 @@ try {
             return result;
           };
 
-          const textSelector = 'h1,h2,h3,h4,p,a,button,span,label,td,th,li,code,time,small,strong';
+          const textSelector = 'h1,h2,h3,h4,p,a,button,span,label,td,th,dt,dd,li,code,time,small,strong';
           const seen = new Set();
           for (const element of document.querySelectorAll(textSelector)) {
             if (element.closest('.sr-only') || element.getAttribute('aria-hidden') === 'true') continue;
@@ -162,7 +223,7 @@ try {
             }
           }
 
-          const controlSelector = '[data-theme-toggle],#mobile-menu-toggle,.oh-btn,.om-icon-button,#om-report-open,#om-bd-open,.itt-badge';
+          const controlSelector = '[data-theme-toggle],#mobile-menu-toggle,.oh-btn,.om-icon-button,.om-control-button,#om-report-open,#om-bd-open,.itt-badge';
           for (const element of document.querySelectorAll(controlSelector)) {
             const style = getComputedStyle(element);
             if (style.display === 'none' || style.visibility === 'hidden') continue;
@@ -186,6 +247,78 @@ try {
             }
           }
 
+          if (options.isHome) {
+            const hudSelectors = [
+              '#om-rail-toggle',
+              '#om-bd-open',
+              '#om-report-open',
+              '.om-controls',
+              '.maplibregl-ctrl-attrib'
+            ];
+            const hudBoxes = [];
+            for (const selector of hudSelectors) {
+              for (const element of document.querySelectorAll(selector)) {
+                const style = getComputedStyle(element);
+                if (element.hidden || style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
+                const rect = element.getBoundingClientRect();
+                if (rect.width === 0 || rect.height === 0) continue;
+                const name = element.id ? `#${element.id}` : selector;
+                hudBoxes.push({ element, name, rect });
+              }
+            }
+            for (let i = 0; i < hudBoxes.length; i += 1) {
+              for (let j = i + 1; j < hudBoxes.length; j += 1) {
+                const a = hudBoxes[i];
+                const b = hudBoxes[j];
+                if (a.element.contains(b.element) || b.element.contains(a.element)) continue;
+                const overlapX = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
+                const overlapY = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
+                if (overlapX > 1 && overlapY > 1) {
+                  issues.hudOverlap.push(
+                    `${a.name} overlaps ${b.name} by ${Math.round(overlapX)}x${Math.round(overlapY)}px`
+                  );
+                }
+              }
+            }
+          }
+
+          const logo = document.querySelector('a[aria-label="OceanHub home"]');
+          const logoRect = logo ? logo.getBoundingClientRect() : null;
+          for (const element of document.querySelectorAll('.skip-link, .capability-skip-link')) {
+            if (element.matches(':focus')) continue;
+            const style = getComputedStyle(element);
+            if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+            const rect = element.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) continue;
+            if (rect.bottom <= 0 || rect.right <= 0) continue;
+            const overlapsLogo = logoRect
+              ? Math.min(rect.right, logoRect.right) - Math.max(rect.left, logoRect.left) > 0 &&
+                Math.min(rect.bottom, logoRect.bottom) - Math.max(rect.top, logoRect.top) > 0
+              : false;
+            const name = element.className ? `.${String(element.className).trim().split(/\s+/).join('.')}` : 'skip-link';
+            issues.skipLinkLeak.push(
+              `${name} visible unfocused rect=[${Math.round(rect.left)},${Math.round(rect.top)},${Math.round(rect.right)},${Math.round(rect.bottom)}] opacity=${style.opacity}${overlapsLogo ? ' overlaps-logo' : ''}`
+            );
+          }
+
+          if (options.checkReveal) {
+            for (const element of document.querySelectorAll('main section, article')) {
+              if (element.closest('[hidden], .sr-only, [aria-hidden="true"]')) continue;
+              const style = getComputedStyle(element);
+              if (style.display === 'none' || style.visibility === 'hidden') continue;
+              const rect = element.getBoundingClientRect();
+              if (rect.width === 0 || rect.height === 0) continue;
+              if (Number(style.opacity) === 0) {
+                const tag = element.tagName.toLowerCase();
+                const id = element.id ? `#${element.id}` : '';
+                const cls = typeof element.className === 'string' && element.className.trim()
+                  ? `.${element.className.trim().split(/\s+/).slice(0, 2).join('.')}`
+                  : '';
+                issues.hiddenContent.push(`${tag}${id}${cls} opacity=${style.opacity} top=${Math.round(rect.top)}`);
+              }
+            }
+          }
+
           return {
             theme: root.dataset.theme,
             themeColor: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
@@ -194,7 +327,7 @@ try {
             tabular: getComputedStyle(document.body).fontVariantNumeric,
             ...issues
           };
-        });
+        }, { isHome: path === '', checkReveal: REVEAL_ROUTES.has(path) });
 
         check(report.theme === theme, label, 'theme', `expected data-theme=${theme}, got ${report.theme}`);
         check(report.themeColor === EXPECTED[theme].themeColor, label, 'theme-color', `theme-color=${report.themeColor}`);
@@ -207,6 +340,8 @@ try {
         for (const item of report.contrast) check(false, label, 'contrast', item);
         for (const item of report.touchTargets) check(false, label, 'touchTargets', item);
         for (const item of report.hudOverlap) check(false, label, 'hudOverlap', item);
+        for (const item of report.skipLinkLeak) check(false, label, 'skipLinkLeak', item);
+        for (const item of report.hiddenContent) check(false, label, 'hiddenContent', item);
       }
 
       const a11yLabel = `${viewport.label}/${theme} a11y`;
@@ -279,7 +414,7 @@ if (failures.length) {
     }
   } else {
     console.error('  Examples:');
-    for (const [key, example] of [...examples.entries()].sort().slice(0, 40)) {
+    for (const [, example] of [...examples.entries()].sort().slice(0, 40)) {
       console.error(`    ${example}`);
     }
   }

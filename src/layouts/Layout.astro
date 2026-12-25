@@ -124,17 +124,17 @@ const accountConfig = {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   </head>
-  <body class="min-h-screen selection:bg-cyan-500/20 selection:text-cyan-200">
+  <body class="min-h-screen">
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
     <nav id="main-nav" class="site-nav fixed top-0 z-50 h-14 w-full border-b backdrop-blur-md transition-[box-shadow] duration-150" aria-label="Primary navigation">
-      <div class="mx-auto flex h-full max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
-        <a href={url()} class="flex shrink-0 items-center" aria-label="OceanHub home">
+      <div class="mx-auto flex h-full max-w-7xl items-center gap-3 px-5 sm:px-8">
+        <a href={url()} class="mr-auto flex shrink-0 items-center" aria-label="OceanHub home">
           <Image src={logo} alt="OceanHub" width={220} class="oceanhub-logo w-36 opacity-95 sm:w-40" />
         </a>
 
-        <div class="hidden min-w-0 items-center gap-4 lg:flex">
-          <div class="flex h-14 items-stretch gap-5 border-r border-[var(--oh-border-subtle)] pr-5">
+        <div class="hidden min-w-0 items-center gap-3 lg:flex">
+          <div class="flex h-14 items-stretch gap-5 border-r border-[var(--oh-border-subtle)] pr-4">
             {primaryNav.map((item) => (
               <a
                 href={item.href}
@@ -184,7 +184,7 @@ const accountConfig = {
           </div>
           <a
             href={url('scope/')}
-            class="mobile-nav-link mt-3 inline-flex min-h-11 items-center justify-center rounded-[6px] bg-[var(--oh-accent-market)] px-4 text-sm font-semibold text-white"
+            class="mobile-nav-link oh-btn oh-btn-primary mt-3 w-full"
           >
             界定项目
           </a>

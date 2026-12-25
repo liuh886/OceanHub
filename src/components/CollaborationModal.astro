@@ -28,33 +28,33 @@ const evidenceTypeOptions = Object.entries(partnerEvidenceTypeLabels).map(([valu
 
 <div
   id="collaboration-modal"
-  class="fixed inset-0 z-[150] hidden items-center justify-center overflow-y-auto bg-black/85 p-4 backdrop-blur-xl sm:p-6"
+  class="fixed inset-0 z-[150] hidden items-center justify-center overflow-y-auto bg-[rgba(11,20,30,0.65)] p-4 sm:p-6"
   role="dialog"
   aria-modal="true"
   aria-labelledby="collaboration-modal-title"
   aria-describedby="collaboration-modal-description"
 >
-  <div class="my-auto w-full max-w-3xl overflow-hidden rounded-3xl border border-white/10 bg-[#060D1F] shadow-[0_24px_70px_rgba(0,0,0,0.55)]">
-    <header class="flex items-start justify-between gap-5 border-b border-white/10 p-6 sm:p-8">
+  <div class="my-auto w-full max-w-3xl overflow-hidden rounded-[var(--oh-radius-modal)] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-surface)] text-[var(--oh-ink-primary)]">
+    <header class="flex items-start justify-between gap-5 border-b border-[var(--oh-border-subtle)] p-6 sm:p-8">
       <div>
-        <p id="collaboration-modal-kicker" class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300">OceanHub collaboration</p>
-        <h2 id="collaboration-modal-title" class="mt-2 font-display text-2xl font-black text-white sm:text-3xl">Continue the conversation</h2>
-        <p id="collaboration-modal-description" class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400"></p>
+        <p id="collaboration-modal-kicker" class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">OceanHub collaboration</p>
+        <h2 id="collaboration-modal-title" class="mt-2 font-display text-2xl font-semibold text-[var(--oh-ink-primary)] sm:text-3xl">Continue the conversation</h2>
+        <p id="collaboration-modal-description" class="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--oh-ink-secondary)]"></p>
       </div>
-      <button id="collaboration-modal-close" type="button" class="shrink-0 rounded-xl border border-white/10 bg-white/5 p-2.5 text-slate-400 hover:text-white" aria-label="Close collaboration form">
+      <button id="collaboration-modal-close" type="button" class="oh-btn oh-btn-ghost h-11 w-11 shrink-0 !p-0" aria-label="Close collaboration form">
         <Icon name="close" size={18} />
       </button>
     </header>
 
-    <div class="border-b border-white/10 p-4 sm:px-8">
+    <div class="border-b border-[var(--oh-border-subtle)] p-4 sm:px-8">
       <div class="grid grid-cols-2 gap-2" role="group" aria-label="Collaboration intent">
-        <button type="button" data-intent-switch="project" class="collaboration-intent rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 text-left">
-          <span class="block text-xs font-bold text-white">I have a project</span>
-          <span class="mt-1 block text-[11px] text-slate-400">Scope a decision or discuss capability needs</span>
+        <button type="button" data-intent-switch="project" aria-pressed="true" class="collaboration-intent min-h-11 rounded-[var(--oh-radius-control)] border border-[var(--oh-accent-market)] bg-[var(--oh-bg-elevated)] px-4 py-3 text-left transition-colors duration-150">
+          <span class="block text-xs font-semibold text-[var(--oh-ink-primary)]">I have a project</span>
+          <span class="mt-1 block text-xs text-[var(--oh-ink-secondary)]">Scope a decision or discuss capability needs</span>
         </button>
-        <button type="button" data-intent-switch="partner" class="collaboration-intent rounded-xl border border-white/10 bg-white/[0.025] px-4 py-3 text-left">
-          <span class="block text-xs font-bold text-white">I have a capability</span>
-          <span class="mt-1 block text-[11px] text-slate-400">Present evidence or join a proposed JIP</span>
+        <button type="button" data-intent-switch="partner" aria-pressed="false" class="collaboration-intent min-h-11 rounded-[var(--oh-radius-control)] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-surface)] px-4 py-3 text-left transition-colors duration-150 hover:border-[var(--oh-border-strong)]">
+          <span class="block text-xs font-semibold text-[var(--oh-ink-primary)]">I have a capability</span>
+          <span class="mt-1 block text-xs text-[var(--oh-ink-secondary)]">Present evidence or join a proposed JIP</span>
         </button>
       </div>
     </div>
@@ -62,20 +62,20 @@ const evidenceTypeOptions = Object.entries(partnerEvidenceTypeLabels).map(([valu
     <div class="p-6 sm:p-8">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label for="collaboration-org" class="mb-1.5 block text-xs font-semibold text-slate-300">Organization *</label>
-          <input id="collaboration-org" type="text" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white focus:border-cyan-400 focus:outline-none" />
+          <label for="collaboration-org" class="mb-1.5 block text-xs font-semibold text-[var(--oh-ink-primary)]">Organization *</label>
+          <input id="collaboration-org" type="text" class="oh-input w-full" />
         </div>
         <div>
-          <label for="collaboration-email" class="mb-1.5 block text-xs font-semibold text-slate-300">Contact email *</label>
-          <input id="collaboration-email" type="email" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white focus:border-cyan-400 focus:outline-none" />
+          <label for="collaboration-email" class="mb-1.5 block text-xs font-semibold text-[var(--oh-ink-primary)]">Contact email *</label>
+          <input id="collaboration-email" type="email" class="oh-input w-full" />
         </div>
       </div>
 
       <div id="project-intake" class="mt-6 space-y-5">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label for="project-archetype" class="mb-1.5 block text-xs font-semibold text-slate-300">Project type</label>
-            <select id="project-archetype" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white focus:border-cyan-400 focus:outline-none">
+            <label for="project-archetype" class="mb-1.5 block text-xs font-semibold text-[var(--oh-ink-primary)]">Project type</label>
+            <select id="project-archetype" class="oh-select w-full">
               <option>Offshore CO₂ storage</option>
               <option>Fixed-bottom offshore wind</option>
               <option>Floating offshore wind</option>
@@ -85,8 +85,8 @@ const evidenceTypeOptions = Object.entries(partnerEvidenceTypeLabels).map(([valu
             </select>
           </div>
           <div>
-            <label for="project-stage" class="mb-1.5 block text-xs font-semibold text-slate-300">Lifecycle stage</label>
-            <select id="project-stage" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white focus:border-cyan-400 focus:outline-none">
+            <label for="project-stage" class="mb-1.5 block text-xs font-semibold text-[var(--oh-ink-primary)]">Lifecycle stage</label>
+            <select id="project-stage" class="oh-select w-full">
               <option>Screening / concept</option>
               <option>Feasibility</option>
               <option selected>Pre-FEED</option>
@@ -98,24 +98,24 @@ const evidenceTypeOptions = Object.entries(partnerEvidenceTypeLabels).map(([valu
           </div>
         </div>
         <div>
-          <label for="project-location" class="mb-1.5 block text-xs font-semibold text-slate-300">Region / project context</label>
-          <input id="project-location" type="text" placeholder="e.g. Gulf of Thailand · 80 m water depth · depleted field" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none" />
+          <label for="project-location" class="mb-1.5 block text-xs font-semibold text-[var(--oh-ink-primary)]">Region / project context</label>
+          <input id="project-location" type="text" placeholder="e.g. Gulf of Thailand · 80 m water depth · depleted field" class="oh-input w-full" />
         </div>
         <div>
-          <label for="project-decision" class="mb-1.5 block text-xs font-semibold text-slate-300">What decision are you trying to make? *</label>
-          <textarea id="project-decision" rows="3" placeholder="Describe the engineering, monitoring, consenting or delivery decision that needs evidence." class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none"></textarea>
+          <label for="project-decision" class="mb-1.5 block text-xs font-semibold text-[var(--oh-ink-primary)]">What decision are you trying to make? *</label>
+          <textarea id="project-decision" rows="3" placeholder="Describe the engineering, monitoring, consenting or delivery decision that needs evidence." class="oh-textarea w-full"></textarea>
         </div>
         <div>
-          <label for="project-context" class="mb-1.5 block text-xs font-semibold text-slate-300">Existing data, constraints or capability gaps</label>
-          <textarea id="project-context" rows="3" placeholder="What is already known, and what is still uncertain?" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none"></textarea>
+          <label for="project-context" class="mb-1.5 block text-xs font-semibold text-[var(--oh-ink-primary)]">Existing data, constraints or capability gaps</label>
+          <textarea id="project-context" rows="3" placeholder="What is already known, and what is still uncertain?" class="oh-textarea w-full"></textarea>
         </div>
       </div>
 
       <div id="partner-intake" class="mt-6 hidden space-y-6">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label for="partner-type" class="mb-1.5 block text-xs font-semibold text-slate-300">Capability owner type</label>
-            <select id="partner-type" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white focus:border-emerald-400 focus:outline-none">
+            <label for="partner-type" class="mb-1.5 block text-xs font-semibold text-[var(--oh-ink-primary)]">Capability owner type</label>
+            <select id="partner-type" class="oh-select w-full">
               <option>Marine survey / site investigation contractor</option>
               <option>Engineering / EPCI organization</option>
               <option>Sensor / technology provider</option>
@@ -126,30 +126,30 @@ const evidenceTypeOptions = Object.entries(partnerEvidenceTypeLabels).map(([valu
             </select>
           </div>
           <div>
-            <label for="partner-regions" class="mb-1.5 block text-xs font-semibold text-slate-300">Operating regions</label>
-            <input id="partner-regions" type="text" placeholder="e.g. North Sea · Gulf of Thailand · APAC" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none" />
+            <label for="partner-regions" class="mb-1.5 block text-xs font-semibold text-[var(--oh-ink-primary)]">Operating regions</label>
+            <input id="partner-regions" type="text" placeholder="e.g. North Sea · Gulf of Thailand · APAC" class="oh-input w-full" />
           </div>
         </div>
 
         <section aria-labelledby="partner-capability-heading">
           <div class="flex items-end justify-between gap-4">
             <div>
-              <h3 id="partner-capability-heading" class="text-xs font-semibold text-slate-300">Canonical capabilities *</h3>
-              <p class="mt-1 text-[11px] leading-relaxed text-slate-500">Select what your organization can actually deliver. Each selected capability gets its own evidence assertion below.</p>
+              <h3 id="partner-capability-heading" class="text-xs font-semibold text-[var(--oh-ink-primary)]">Canonical capabilities *</h3>
+              <p class="mt-1 text-xs leading-relaxed text-[var(--oh-ink-muted)]">Select what your organization can actually deliver. Each selected capability gets its own evidence assertion below.</p>
             </div>
-            <span id="partner-capability-count" class="shrink-0 font-mono text-[10px] text-emerald-300">0 selected</span>
+            <span id="partner-capability-count" class="shrink-0 font-mono text-xs text-[var(--oh-accent-vessel)]">0 selected</span>
           </div>
           <div class="mt-3 space-y-2" id="partner-capability-selection">
             {capabilityGroups.map((group) => (
-              <details class="rounded-xl border border-white/10 bg-white/[0.02]" data-capability-family={group.family}>
-                <summary class="cursor-pointer px-4 py-3 text-xs font-bold text-slate-200">{group.label} <span class="ml-2 font-mono text-[10px] font-normal text-slate-600">{group.capabilities.length}</span></summary>
-                <div class="grid grid-cols-1 gap-2 border-t border-white/10 p-3 sm:grid-cols-2">
+              <details class="rounded-[var(--oh-radius-control)] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)]" data-capability-family={group.family}>
+                <summary class="cursor-pointer px-4 py-3 text-xs font-semibold text-[var(--oh-ink-primary)]">{group.label} <span class="ml-2 font-mono text-xs font-normal text-[var(--oh-ink-muted)]">{group.capabilities.length}</span></summary>
+                <div class="grid grid-cols-1 gap-2 border-t border-[var(--oh-border-subtle)] p-3 sm:grid-cols-2">
                   {group.capabilities.map((capability) => (
-                    <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-white/5 bg-black/15 p-3 hover:border-emerald-400/25">
-                      <input type="checkbox" class="capability-interest mt-0.5 accent-emerald-400" value={capability.id} data-capability-label={capability.label} />
+                    <label class="flex cursor-pointer items-start gap-3 rounded-[var(--oh-radius-control)] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-surface)] p-3 transition-colors duration-150 hover:border-[var(--oh-accent-vessel)]">
+                      <input type="checkbox" class="capability-interest mt-0.5 h-4 w-4 shrink-0 rounded-[4px] border border-[var(--oh-border-strong)] bg-[var(--oh-bg-surface)] accent-[var(--oh-accent-vessel)]" value={capability.id} data-capability-label={capability.label} />
                       <span>
-                        <span class="block text-xs font-bold text-slate-200">{capability.label}</span>
-                        <span class="mt-1 block text-[10px] leading-relaxed text-slate-600">{capability.id}</span>
+                        <span class="block text-xs font-semibold text-[var(--oh-ink-primary)]">{capability.label}</span>
+                        <span class="mt-1 block font-mono text-xs leading-relaxed text-[var(--oh-ink-muted)]">{capability.id}</span>
                       </span>
                     </label>
                   ))}
@@ -160,14 +160,14 @@ const evidenceTypeOptions = Object.entries(partnerEvidenceTypeLabels).map(([valu
         </section>
 
         <section>
-          <p class="mb-2 text-xs font-semibold text-slate-300">Proposed JIP interest</p>
+          <p class="mb-2 text-xs font-semibold text-[var(--oh-ink-primary)]">Proposed JIP interest</p>
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {proposedJips.map((jip) => (
-              <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3.5 hover:border-emerald-400/30">
-                <input type="checkbox" class="jip-interest mt-0.5 accent-emerald-400" value={jip.id} data-jip-title={jip.title} data-jip-capability-ids={jip.capabilityIds.join(',')} />
+              <label class="flex cursor-pointer items-start gap-3 rounded-[var(--oh-radius-control)] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] p-3.5 transition-colors duration-150 hover:border-[var(--oh-accent-vessel)]">
+                <input type="checkbox" class="jip-interest mt-0.5 h-4 w-4 shrink-0 rounded-[4px] border border-[var(--oh-border-strong)] bg-[var(--oh-bg-surface)] accent-[var(--oh-accent-vessel)]" value={jip.id} data-jip-title={jip.title} data-jip-capability-ids={jip.capabilityIds.join(',')} />
                 <span>
-                  <span class="block text-xs font-bold text-white">{jip.number} · {jip.category}</span>
-                  <span class="mt-1 block text-[11px] leading-relaxed text-slate-500">{jip.title}</span>
+                  <span class="block text-xs font-semibold text-[var(--oh-ink-primary)]">{jip.number} · {jip.category}</span>
+                  <span class="mt-1 block text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{jip.title}</span>
                 </span>
               </label>
             ))}
@@ -175,21 +175,21 @@ const evidenceTypeOptions = Object.entries(partnerEvidenceTypeLabels).map(([valu
         </section>
 
         <section aria-labelledby="partner-assertion-evidence-heading">
-          <h3 id="partner-assertion-evidence-heading" class="text-xs font-semibold text-slate-300">Capability evidence packets *</h3>
-          <p class="mt-1 text-[11px] leading-relaxed text-slate-500">For this intake, attach the strongest primary evidence item to each capability. Additional artifacts can follow during review.</p>
+          <h3 id="partner-assertion-evidence-heading" class="text-xs font-semibold text-[var(--oh-ink-primary)]">Capability evidence packets *</h3>
+          <p class="mt-1 text-xs leading-relaxed text-[var(--oh-ink-muted)]">For this intake, attach the strongest primary evidence item to each capability. Additional artifacts can follow during review.</p>
           <div id="partner-assertion-evidence" class="mt-3 space-y-3">
-            <p class="rounded-xl border border-dashed border-white/10 px-4 py-5 text-xs leading-relaxed text-slate-600">Select at least one canonical capability to create an evidence assertion.</p>
+            <p class="oh-state-block">Select at least one canonical capability to create an evidence assertion.</p>
           </div>
         </section>
       </div>
     </div>
 
-    <footer class="flex flex-col gap-4 border-t border-white/10 bg-black/20 p-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+    <footer class="flex flex-col flex-wrap gap-3 border-t border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] p-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
       <div class="max-w-xl">
-        <p id="collaboration-footnote" class="text-[11px] leading-relaxed text-slate-500">Non-binding project inquiry. No commercial engagement is created by preparing this draft.</p>
-        <p id="collaboration-action-status" class="mt-1 text-[11px] leading-relaxed text-amber-300" role="status" aria-live="polite"></p>
+        <p id="collaboration-footnote" class="text-xs leading-relaxed text-[var(--oh-ink-secondary)]">Non-binding project inquiry. No commercial engagement is created by preparing this draft.</p>
+        <p id="collaboration-action-status" class="mt-1 text-xs leading-relaxed text-[var(--oh-accent-risk)]" role="status" aria-live="polite"></p>
       </div>
-      <button id="collaboration-copy" type="button" class="shrink-0 rounded-xl bg-cyan-400 px-5 py-3 text-xs font-black text-slate-950 hover:bg-cyan-300">Copy project inquiry</button>
+      <button id="collaboration-copy" type="button" class="oh-btn oh-btn-primary shrink-0">Copy project inquiry</button>
     </footer>
   </div>
 </div>
@@ -259,10 +259,11 @@ const evidenceTypeOptions = Object.entries(partnerEvidenceTypeLabels).map(([valu
 
     intentButtons.forEach((button) => {
       const active = button.dataset.intentSwitch === intent;
-      button.classList.toggle('border-cyan-400/30', active);
-      button.classList.toggle('bg-cyan-500/10', active);
-      button.classList.toggle('border-white/10', !active);
-      button.classList.toggle('bg-white/[0.025]', !active);
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('border-[var(--oh-accent-market)]', active);
+      button.classList.toggle('bg-[var(--oh-bg-elevated)]', active);
+      button.classList.toggle('border-[var(--oh-border-subtle)]', !active);
+      button.classList.toggle('bg-[var(--oh-bg-surface)]', !active);
     });
   }
 
@@ -297,17 +298,17 @@ const evidenceTypeOptions = Object.entries(partnerEvidenceTypeLabels).map(([valu
     const optionMarkup = evidenceTypeTemplate?.innerHTML || '';
 
     if (!claims.length) {
-      assertionEvidenceRoot.innerHTML = '<p class="rounded-xl border border-dashed border-white/10 px-4 py-5 text-xs leading-relaxed text-slate-600">Select at least one canonical capability to create an evidence assertion.</p>';
+      assertionEvidenceRoot.innerHTML = '<p class="oh-state-block">Select at least one canonical capability to create an evidence assertion.</p>';
       return;
     }
 
     assertionEvidenceRoot.innerHTML = claims.map((capability, index) => {
       const stored = assertionEvidence.get(capability.id) ?? { type: 'reference-project', detail: '' };
-      return `<section class="rounded-xl border border-emerald-400/15 bg-emerald-500/[0.035] p-4" data-capability-assertion="${escapeHtml(capability.id)}" data-capability-label="${escapeHtml(capability.label)}">
-        <div class="flex items-start gap-3"><span class="font-mono text-[10px] text-emerald-300">${String(index + 1).padStart(2, '0')}</span><div><h4 class="text-xs font-bold text-white">${escapeHtml(capability.label)}</h4><p class="mt-1 font-mono text-[10px] text-slate-600">${escapeHtml(capability.id)}</p></div></div>
+      return `<section class="rounded-[var(--oh-radius-card)] border border-[var(--oh-border-subtle)] border-l-2 border-l-[var(--oh-accent-vessel)] bg-[var(--oh-bg-elevated)] p-4" data-capability-assertion="${escapeHtml(capability.id)}" data-capability-label="${escapeHtml(capability.label)}">
+        <div class="flex items-start gap-3"><span class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">${String(index + 1).padStart(2, '0')}</span><div><h4 class="text-xs font-semibold text-[var(--oh-ink-primary)]">${escapeHtml(capability.label)}</h4><p class="mt-1 font-mono text-xs text-[var(--oh-ink-muted)]">${escapeHtml(capability.id)}</p></div></div>
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[13rem_1fr]">
-          <div><label class="mb-1.5 block text-[11px] font-semibold text-slate-400">Primary evidence type</label><select class="capability-evidence-type w-full rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none">${optionMarkup}</select></div>
-          <div><label class="mb-1.5 block text-[11px] font-semibold text-slate-400">Evidence / reference detail</label><textarea rows="3" class="capability-evidence-detail w-full rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2.5 text-xs text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none" placeholder="Project, client case, asset, delivered dataset, procedure, credential, publication or audit evidence.">${escapeHtml(stored.detail)}</textarea></div>
+          <div><label class="mb-1.5 block text-xs font-semibold text-[var(--oh-ink-secondary)]">Primary evidence type</label><select class="capability-evidence-type oh-select w-full text-xs">${optionMarkup}</select></div>
+          <div><label class="mb-1.5 block text-xs font-semibold text-[var(--oh-ink-secondary)]">Evidence / reference detail</label><textarea rows="3" class="capability-evidence-detail oh-textarea w-full text-xs" placeholder="Project, client case, asset, delivered dataset, procedure, credential, publication or audit evidence.">${escapeHtml(stored.detail)}</textarea></div>
         </div>
       </section>`;
     }).join('');

@@ -11,19 +11,18 @@ const intakeEmail = 'liuzhihao109@foxmail.com';
 
   if (modal && copyButton && partnerPanel) {
     copyButton.textContent = 'Copy draft';
-    copyButton.classList.remove('bg-cyan-400', 'text-slate-950', 'hover:bg-cyan-300');
-    copyButton.classList.add('border', 'border-white/10', 'bg-white/5', 'text-white', 'hover:bg-white/10');
+    copyButton.className = 'oh-btn oh-btn-secondary shrink-0';
 
     const emailLink = document.createElement('a');
     emailLink.id = 'collaboration-email-draft';
-    emailLink.className = 'shrink-0 rounded-xl bg-cyan-400 px-5 py-3 text-xs font-black text-slate-950 hover:bg-cyan-300';
+    emailLink.className = 'oh-btn oh-btn-primary shrink-0';
     emailLink.dataset.recipient = intakeEmail;
     copyButton.insertAdjacentElement('afterend', emailLink);
 
     const downloadButton = document.createElement('button');
     downloadButton.type = 'button';
     downloadButton.id = 'collaboration-download-draft';
-    downloadButton.className = 'shrink-0 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-xs font-black text-white hover:bg-white/10';
+    downloadButton.className = 'oh-btn oh-btn-secondary shrink-0';
     downloadButton.textContent = 'Download draft';
     emailLink.insertAdjacentElement('afterend', downloadButton);
 
@@ -110,9 +109,11 @@ const intakeEmail = 'liuzhihao109@foxmail.com';
         ? `mailto:${intakeEmail}?subject=${encodeURIComponent(subject)}`
         : fullMailto;
       if (actionStatus) {
-        actionStatus.textContent = tooLong
-          ? 'This draft is too long for a reliable mail link. Download it, then attach or paste the complete draft before sending.'
-          : '';
+        if (tooLong) {
+          actionStatus.textContent = 'This draft is too long for a reliable mail link. Download it, then attach or paste the complete draft before sending.';
+        } else if (actionStatus.textContent?.startsWith('This draft is too long')) {
+          actionStatus.textContent = '';
+        }
       }
     };
 

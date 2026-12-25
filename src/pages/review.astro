@@ -13,28 +13,34 @@ const payload = {
   title="Capability Review Queue | OceanHub"
   description="Internal OceanHub reviewer queue for supplier capability evidence assertions."
 >
-  <section class="mx-auto max-w-7xl px-6 pb-20 pt-16 sm:px-8 md:pt-24">
+  <section class="mx-auto max-w-7xl px-6 pb-16 pt-12 sm:px-8 md:pt-16">
     <div class="max-w-3xl">
-      <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-amber-300">Internal review</p>
-      <h1 class="mt-4 font-display text-4xl font-black tracking-tight text-white sm:text-6xl">Review capability evidence, assertion by assertion.</h1>
-      <p class="mt-6 text-lg leading-relaxed text-slate-300">The queue never produces a supplier score. Each capability claim is reviewed independently against the evidence submitted for that EOI response.</p>
+      <p class="oh-status-badge" data-tone="warn">Internal review</p>
+      <h1 class="oh-title mt-4 text-[var(--oh-ink-primary)]">Review capability evidence, assertion by assertion.</h1>
+      <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)] sm:text-base">The queue never produces a supplier score. Each capability claim is reviewed independently against the evidence submitted for that EOI response.</p>
     </div>
 
-    <div id="review-login" class="mt-10 max-w-xl rounded-2xl border border-white/10 bg-white/[0.025] p-6 sm:p-8">
-      <h2 class="text-xl font-black text-white">Reviewer sign in</h2>
-      <p class="mt-2 text-xs leading-relaxed text-slate-500">Use your shared Hao Apps account. An active OceanHub reviewer authorization is required.</p>
+    <div id="review-login" class="oh-panel mt-10 max-w-xl p-6 sm:p-8">
+      <h2 class="oh-section-title text-[var(--oh-ink-primary)]">Reviewer sign in</h2>
+      <p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-muted)]">Use your shared Hao Apps account. An active OceanHub reviewer authorization is required.</p>
       <div class="mt-6 space-y-4">
-        <button id="review-sign-in" type="button" class="rounded-xl bg-amber-300 px-5 py-3 text-xs font-black text-slate-950 disabled:opacity-50">Open shared account</button>
-        <p id="review-login-status" class="text-xs text-slate-500" aria-live="polite"></p>
+        <button id="review-sign-in" type="button" class="oh-btn oh-btn-primary">Open shared account</button>
+        <p id="review-login-status" class="text-xs text-[var(--oh-ink-muted)]" aria-live="polite"></p>
       </div>
     </div>
 
     <div id="review-app" class="mt-10 hidden">
-      <div class="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.025] p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div><p class="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">Authenticated reviewer</p><p id="reviewer-identity" class="mt-1 text-sm font-bold text-white"></p></div>
-        <div class="flex gap-2"><button id="review-refresh" type="button" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-bold text-white">Refresh</button><button id="review-sign-out" type="button" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-bold text-slate-300">Sign out</button></div>
+      <div class="oh-panel flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="font-mono text-xs text-[var(--oh-ink-muted)]">Authenticated reviewer</p>
+          <p id="reviewer-identity" class="mt-1 text-sm font-semibold text-[var(--oh-ink-primary)]"></p>
+        </div>
+        <div class="flex gap-2">
+          <button id="review-refresh" type="button" class="oh-btn oh-btn-secondary">Refresh</button>
+          <button id="review-sign-out" type="button" class="oh-btn oh-btn-ghost">Sign out</button>
+        </div>
       </div>
-      <p id="review-queue-status" class="mt-4 text-xs text-slate-500" aria-live="polite"></p>
+      <p id="review-queue-status" class="mt-4 text-xs text-[var(--oh-ink-muted)]" aria-live="polite"></p>
       <div id="review-queue" class="mt-6 space-y-6"></div>
     </div>
   </section>
@@ -113,6 +119,14 @@ const payload = {
     return 'Insufficient evidence';
   }
 
+  function stateTone(assertion: Assertion) {
+    if (assertion.review_state === 'evidence-submitted') return 'market';
+    if (assertion.review_state === 'under-review') return 'warn';
+    if (assertion.review_outcome === 'supported') return 'vessel';
+    if (assertion.review_outcome === 'partially-supported') return 'warn';
+    return 'risk';
+  }
+
   function renderQueue(responses: SupplierResponse[]) {
     if (!queue) return;
     const sorted = [...responses].sort((a, b) => {
@@ -123,17 +137,17 @@ const payload = {
     queue.innerHTML = sorted.length ? sorted.map((response) => {
       const eoi = response.oceanhub_eoi_requests;
       const assertions = [...response.oceanhub_capability_assertions].sort((a, b) => a.capability_label.localeCompare(b.capability_label));
-      return `<article class="rounded-2xl border border-white/10 bg-white/[0.02] p-6" data-review-response="${esc(response.id)}">
+      return `<article class="oh-panel p-6" data-review-response="${esc(response.id)}">
         <div class="grid gap-5 lg:grid-cols-12">
-          <div class="lg:col-span-4"><p class="font-mono text-[10px] uppercase tracking-[0.14em] text-cyan-300">${esc(response.provider_id)}</p><h2 class="mt-2 text-xl font-black text-white">${esc(response.organization)}</h2><p class="mt-2 text-xs text-slate-500">${esc(response.contact_email)} · ${esc(response.operating_region)}</p><p class="mt-4 text-xs leading-relaxed text-slate-400">${esc(eoi?.project_context || 'Project context unavailable')}</p><p class="mt-2 text-[11px] text-slate-600">${esc(eoi?.lifecycle_stage || '—')} · ${esc(eoi?.decision_focus || '—')} · submitted ${esc(fmt(response.submitted_at))}</p>${response.not_claimed_capability_ids.length ? `<div class="mt-5"><p class="font-mono text-[10px] uppercase text-slate-600">Not claimed</p><p class="mt-2 text-xs leading-relaxed text-slate-500">${response.not_claimed_capability_ids.map(esc).join(' · ')}</p></div>` : ''}</div>
-          <div class="lg:col-span-8"><div class="space-y-4">${assertions.length ? assertions.map((assertion) => `<section class="rounded-xl border border-white/10 bg-slate-950/40 p-5" data-review-assertion="${esc(assertion.id)}">
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><h3 class="text-sm font-bold text-white">${esc(assertion.capability_label)}</h3><p class="mt-1 font-mono text-[10px] text-slate-600">${esc(assertion.capability_id)}</p></div><p class="text-[11px] font-bold text-amber-200">${esc(stateLabel(assertion))}</p></div>
-            <div class="mt-4 rounded-xl border border-white/10 bg-white/[0.02] p-4"><p class="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-600">${esc(assertion.evidence_type)}</p><p class="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-300">${esc(assertion.evidence_detail)}</p></div>
-            ${assertion.review_state === 'evidence-submitted' ? `<button type="button" class="start-review mt-4 rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[11px] font-bold text-amber-100">Start review</button>` : `<div class="mt-4 grid gap-3 sm:grid-cols-3"><select class="review-outcome rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-xs text-white"><option value="supported" ${assertion.review_outcome === 'supported' ? 'selected' : ''}>Supported</option><option value="partially-supported" ${assertion.review_outcome === 'partially-supported' ? 'selected' : ''}>Partially supported</option><option value="insufficient" ${assertion.review_outcome === 'insufficient' ? 'selected' : ''}>Insufficient evidence</option></select><textarea class="review-note sm:col-span-2 min-h-20 rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-xs text-white placeholder:text-slate-600" placeholder="Review rationale / scope limitation">${esc(assertion.reviewer_notes || '')}</textarea></div><button type="button" class="complete-review mt-3 rounded-lg bg-amber-300 px-3 py-2 text-[11px] font-black text-slate-950">${assertion.review_state === 'reviewed' ? 'Update review' : 'Complete review'}</button>${assertion.reviewed_at ? `<p class="mt-2 text-[10px] text-slate-600">Last reviewed ${esc(fmt(assertion.reviewed_at))}</p>` : ''}`}
-          </section>`).join('') : '<p class="text-xs text-slate-500">No capability assertions were claimed in this response.</p>'}</div></div>
+          <div class="lg:col-span-4"><p class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">${esc(response.provider_id)}</p><h2 class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">${esc(response.organization)}</h2><p class="mt-2 text-xs text-[var(--oh-ink-muted)]">${esc(response.contact_email)} · ${esc(response.operating_region)}</p><p class="mt-4 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">${esc(eoi?.project_context || 'Project context unavailable')}</p><p class="mt-2 text-xs text-[var(--oh-ink-muted)]">${esc(eoi?.lifecycle_stage || '—')} · ${esc(eoi?.decision_focus || '—')} · submitted ${esc(fmt(response.submitted_at))}</p>${response.not_claimed_capability_ids.length ? `<div class="mt-5"><p class="font-mono text-xs text-[var(--oh-ink-muted)]">Not claimed</p><p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">${response.not_claimed_capability_ids.map(esc).join(' · ')}</p></div>` : ''}</div>
+          <div class="lg:col-span-8"><div class="space-y-4">${assertions.length ? assertions.map((assertion) => `<section class="rounded-[8px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] p-5" data-review-assertion="${esc(assertion.id)}">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><h3 class="text-sm font-semibold text-[var(--oh-ink-primary)]">${esc(assertion.capability_label)}</h3><p class="mt-1 font-mono text-xs text-[var(--oh-ink-muted)]">${esc(assertion.capability_id)}</p></div><p class="oh-status-badge" data-tone="${stateTone(assertion)}">${esc(stateLabel(assertion))}</p></div>
+            <div class="mt-4 rounded-[6px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-surface)] p-4"><p class="font-mono text-xs text-[var(--oh-ink-muted)]">${esc(assertion.evidence_type)}</p><p class="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-[var(--oh-ink-secondary)]">${esc(assertion.evidence_detail)}</p></div>
+            ${assertion.review_state === 'evidence-submitted' ? `<button type="button" class="start-review oh-btn oh-btn-secondary mt-4">Start review</button>` : `<div class="mt-4 grid gap-3 sm:grid-cols-3"><select class="review-outcome oh-select w-full"><option value="supported" ${assertion.review_outcome === 'supported' ? 'selected' : ''}>Supported</option><option value="partially-supported" ${assertion.review_outcome === 'partially-supported' ? 'selected' : ''}>Partially supported</option><option value="insufficient" ${assertion.review_outcome === 'insufficient' ? 'selected' : ''}>Insufficient evidence</option></select><textarea class="review-note oh-textarea min-h-20 w-full sm:col-span-2" placeholder="Review rationale / scope limitation">${esc(assertion.reviewer_notes || '')}</textarea></div><button type="button" class="complete-review oh-btn oh-btn-primary mt-3">${assertion.review_state === 'reviewed' ? 'Update review' : 'Complete review'}</button>${assertion.reviewed_at ? `<p class="mt-2 text-xs text-[var(--oh-ink-muted)]">Last reviewed ${esc(fmt(assertion.reviewed_at))}</p>` : ''}`}
+          </section>`).join('') : '<p class="text-xs text-[var(--oh-ink-muted)]">No capability assertions were claimed in this response.</p>'}</div></div>
         </div>
       </article>`;
-    }).join('') : '<div class="rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-sm text-slate-500">No supplier evidence responses have been submitted yet.</div>';
+    }).join('') : '<div class="oh-state-block">No supplier evidence responses have been submitted yet.</div>';
 
     queue.querySelectorAll<HTMLButtonElement>('.start-review').forEach((button) => button.addEventListener('click', async () => {
       const assertionId = button.closest<HTMLElement>('[data-review-assertion]')?.dataset.reviewAssertion || '';

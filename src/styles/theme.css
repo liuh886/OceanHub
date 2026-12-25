@@ -120,7 +120,7 @@ html[data-theme] body {
 }
 
 html[data-theme='light'] .oceanhub-logo {
-  filter: none;
+  filter: brightness(0.68) contrast(1.25);
 }
 
 .theme-toggle {
@@ -372,6 +372,11 @@ html[data-theme='light'] select option {
 
 html[data-theme='light'] #collaboration-modal {
   background: rgba(20, 44, 64, 0.45) !important;
+}
+
+html[data-theme='dark'] ::selection {
+  background: color-mix(in srgb, var(--oh-accent-market) 24%, transparent);
+  color: var(--oh-ink-primary);
 }
 
 html[data-theme='light'] ::selection {

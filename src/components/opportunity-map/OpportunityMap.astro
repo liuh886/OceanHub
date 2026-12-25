@@ -69,13 +69,15 @@ const familyLegend = [
 
 <section id="opportunity-map" data-ready="false" class="om-shell" aria-label={ui.mapAria}>
   <div id="om-map" class="om-map"></div>
-  <button id="om-report-open" type="button" aria-controls="om-report" disabled>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M3 4h18M5 4v12h14V4M8 12l3-3 2 2 3-3M12 16v4m-3 0h6" />
-    </svg>
-    汇报视图
-  </button>
-  <button id="om-bd-open" type="button" aria-controls="om-bd-panel" aria-expanded="false">BD 视图</button>
+  <div class="om-top-actions">
+    <button id="om-bd-open" type="button" aria-controls="om-bd-panel" aria-expanded="false">BD 视图</button>
+    <button id="om-report-open" type="button" aria-controls="om-report" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 4h18M5 4v12h14V4M8 12l3-3 2 2 3-3M12 16v4m-3 0h6" />
+      </svg>
+      汇报视图
+    </button>
+  </div>
   <MapReport />
 
   <section
@@ -88,7 +90,7 @@ const familyLegend = [
   >
     <header class="om-bd-head">
       <div class="min-w-0">
-        <p class="om-label">Lightweight BD Views</p>
+        <p class="om-label">业务拓展视图</p>
         <h2 id="om-bd-title">轻量 BD 视图</h2>
       </div>
       <button id="om-bd-close" type="button" class="om-icon-button" aria-label="关闭 BD 视图" title="关闭 BD 视图">
@@ -237,7 +239,7 @@ const familyLegend = [
 
       <div class="om-rail-section">
         <label for="om-filter-country" class="om-label">{ui.filterCountry}</label>
-        <select id="om-filter-country" class="w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none">
+        <select id="om-filter-country" class="w-full rounded-md border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-3 py-2.5 text-sm text-[var(--oh-ink-primary)] focus:border-[var(--oh-accent-market)] focus:outline-none">
           <option value="">{ui.allCountries}</option>
         </select>
       </div>
@@ -245,23 +247,23 @@ const familyLegend = [
       <section class="om-rail-section" aria-labelledby="om-layers-label">
         <p id="om-layers-label" class="om-label">{ui.layersLabel}</p>
         <div class="space-y-2.5">
-          <label for="om-layer-fill" class="block text-xs font-semibold text-slate-200">{ui.layerCountryFill}</label>
-          <select id="om-layer-fill" class="w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none">
+          <label for="om-layer-fill" class="block text-xs font-medium text-[var(--oh-ink-secondary)]">{ui.layerCountryFill}</label>
+          <select id="om-layer-fill" class="w-full rounded-md border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-3 py-2 text-xs text-[var(--oh-ink-primary)] focus:border-[var(--oh-accent-market)] focus:outline-none">
             <option value="stage">{ui.layerFillStage}</option>
             <option value="density">{ui.layerFillDensity}</option>
             <option value="off">{ui.layerFillOff}</option>
           </select>
-          <label class="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.025] px-3 text-xs font-semibold text-slate-200">
-            <input id="om-layer-opportunities" type="checkbox" checked class="h-4 w-4 accent-cyan-400" />
+          <label class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-3 text-xs font-medium text-[var(--oh-ink-secondary)]">
+            <input id="om-layer-opportunities" type="checkbox" checked class="h-4 w-4 accent-[var(--oh-accent-vessel)]" />
             {ui.layerOpportunities}
           </label>
-          <label class="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.025] px-3 text-xs font-semibold text-slate-200">
-            <input id="om-layer-bubbles" type="checkbox" checked class="h-4 w-4 accent-cyan-400" />
+          <label class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-3 text-xs font-medium text-[var(--oh-ink-secondary)]">
+            <input id="om-layer-bubbles" type="checkbox" checked class="h-4 w-4 accent-[var(--oh-accent-vessel)]" />
             {ui.layerCountryBubbles}
           </label>
         </div>
         <div id="om-business-layers" class="mt-3 space-y-2" aria-live="polite"></div>
-        <p id="om-business-feature-info" class="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-400" hidden></p>
+        <p id="om-business-feature-info" class="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-[var(--oh-ink-muted)]" hidden></p>
       </section>
 
       <section class="om-rail-section" id="om-intel-layers" hidden aria-labelledby="om-intel-layers-label">
@@ -340,7 +342,7 @@ const familyLegend = [
     inert
     aria-labelledby="om-country-title"
   >
-    <header class="om-panel-header border-b border-white/10">
+    <header class="om-panel-header border-b border-[var(--oh-border-subtle)]">
       <div class="min-w-0">
         <p class="om-label">{ui.countryPanelLabel}</p>
         <h2 id="om-country-title" tabindex="-1" class="om-panel-title">—</h2>
@@ -361,7 +363,7 @@ const familyLegend = [
     inert
     aria-labelledby="om-opportunity-title"
   >
-    <header class="om-panel-header border-b border-white/10">
+    <header class="om-panel-header border-b border-[var(--oh-border-subtle)]">
       <div class="min-w-0">
         <p class="om-label">{ui.opportunityPanelLabel}</p>
         <h2 id="om-opportunity-title" tabindex="-1" class="om-panel-title">—</h2>
@@ -374,7 +376,7 @@ const familyLegend = [
   </section>
 
   <!-- Legend: text redundancy for every map encoding -->
-  <details id="om-legend" class="om-legend glass-panel" open>
+  <details id="om-legend" class="om-legend glass-panel">
     <summary class="om-legend-title">
       <span>{ui.legend}</span>
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
@@ -403,7 +405,7 @@ const familyLegend = [
         <p class="om-label">{ui.layerFillDensity}</p>
         <div class="om-legend-items">
           {densityLegend.map((item) => (
-            <span class="om-legend-item"><span class="om-swatch" style={`background:${item.color};border:1px solid var(--theme-border)`}></span>{item.label}</span>
+            <span class="om-legend-item"><span class="om-swatch" style={`background:${item.color};border:1px solid var(--oh-border-subtle)`}></span>{item.label}</span>
           ))}
         </div>
       </div>
@@ -550,7 +552,7 @@ const familyLegend = [
     min-height: 0;
     flex: 1;
     overflow-y: auto;
-    padding: 1rem;
+    padding: 1rem 1rem 1.5rem;
     scrollbar-gutter: stable;
   }
 
@@ -675,89 +677,89 @@ const familyLegend = [
   .om-sample {
     display: inline-flex;
     align-items: center;
-    border: 1px solid var(--oh-border-subtle);
+    border: 1px solid color-mix(in srgb, var(--oh-accent-warn) 40%, transparent);
     border-radius: var(--oh-radius-badge);
-    background: var(--oh-bg-elevated);
+    background: color-mix(in srgb, var(--oh-accent-warn) 12%, transparent);
     padding: 0.05rem 0.35rem;
     font-family: var(--oh-font-mono);
     font-size: 12px;
     font-weight: 500;
-    color: #fbbf24;
-  }
-
-  html[data-theme='light'] .om-sample {
-    background: #fffbeb;
-    color: #b45309;
+    color: var(--oh-accent-warn);
   }
 
   /* Light theme: the map swaps to Positron, so the HUD surfaces must swap too.
      Without these overrides the dark glass panels sit on a light map and read
      as a broken theme rather than an intentional overlay. */
   html[data-theme='light'] .om-rail,
-  html[data-theme='light'] .om-panel,
+  html[data-theme='light'] .om-panel {
+    background: var(--oh-bg-surface);
+    border-color: var(--oh-border-subtle);
+    box-shadow: none;
+  }
+
   html[data-theme='light'] .om-legend,
   html[data-theme='light'] .om-bottom {
-    background: var(--theme-surface);
-    border-color: var(--theme-border);
-    box-shadow: 0 18px 50px rgba(15, 23, 42, 0.14);
+    background: color-mix(in srgb, var(--oh-bg-surface) 92%, transparent);
+    border-color: var(--oh-border-subtle);
+    box-shadow: 0 2px 12px var(--theme-shadow);
   }
 
   html[data-theme='light'] .om-rail-toggle,
   html[data-theme='light'] .om-control-button {
-    background: var(--theme-surface);
-    border-color: var(--theme-border);
-    color: var(--theme-heading);
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+    background: color-mix(in srgb, var(--oh-bg-surface) 92%, transparent);
+    border-color: var(--oh-border-subtle);
+    color: var(--oh-ink-primary);
+    box-shadow: 0 2px 12px var(--theme-shadow);
   }
 
   html[data-theme='light'] .om-rail input,
   html[data-theme='light'] .om-rail select {
-    background: #ffffff;
-    border-color: var(--theme-border);
-    color: var(--theme-heading);
+    background: var(--oh-bg-surface);
+    border-color: var(--oh-border-strong);
+    color: var(--oh-ink-primary);
   }
 
   html[data-theme='light'] .om-rail input::placeholder {
-    color: var(--theme-subtle);
+    color: var(--oh-ink-muted);
   }
 
   .om-section-label {
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--theme-muted);
+    font-family: var(--oh-font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--oh-ink-secondary);
   }
 
   .om-country-count {
     min-width: 1.4rem;
-    border-radius: 9999px;
-    background: rgba(34, 211, 238, 0.14);
+    border-radius: var(--oh-radius-badge);
+    background: color-mix(in srgb, var(--oh-accent-vessel) 14%, transparent);
     padding: 0.05rem 0.35rem;
     text-align: center;
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    font-weight: 700;
-    color: var(--theme-cyan);
+    font-family: var(--oh-font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--oh-accent-vessel);
   }
 
   .om-empty {
-    border: 1px dashed var(--theme-border);
-    border-radius: 0.75rem;
+    border: 1px dashed var(--oh-border-subtle);
+    border-radius: var(--oh-radius-card);
     padding: 0.75rem;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.5;
-    color: var(--theme-muted);
+    color: var(--oh-ink-muted);
   }
 
   .om-empty-inline {
-    font-size: 11px;
-    color: var(--theme-subtle);
+    font-size: 12px;
+    color: var(--oh-ink-muted);
   }
 
   .om-feed-section + .om-feed-section {
-    border-top: 1px solid var(--theme-border-soft);
+    border-top: 1px solid var(--oh-border-subtle);
     padding-top: 0.7rem;
   }
 
@@ -777,7 +779,7 @@ const familyLegend = [
     visibility: hidden;
     pointer-events: none;
     transform: translateX(102%);
-    transition: transform 220ms ease, visibility 220ms ease;
+    transition: transform var(--oh-motion), visibility var(--oh-motion);
   }
 
   .om-panel-opportunity {
@@ -803,9 +805,9 @@ const familyLegend = [
     margin-top: 0.2rem;
     font-family: var(--font-display);
     font-size: 1.15rem;
-    font-weight: 900;
+    font-weight: 600;
     line-height: 1.25;
-    color: var(--theme-heading);
+    color: var(--oh-ink-primary);
   }
 
   .om-panel-title:focus {
@@ -820,18 +822,18 @@ const familyLegend = [
   }
 
   .om-panel-section + .om-panel-section {
-    border-top: 1px solid var(--theme-border-soft);
+    border-top: 1px solid var(--oh-border-subtle);
     padding-top: 0.85rem;
   }
 
   .om-panel-heading {
     margin-bottom: 0.5rem;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--theme-cyan);
+    font-family: var(--oh-font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--oh-accent-vessel);
   }
 
   .om-icon-button {
@@ -840,15 +842,15 @@ const familyLegend = [
     width: 2.5rem;
     height: 2.5rem;
     place-items: center;
-    border: 1px solid var(--theme-border);
-    border-radius: 6px;
-    background: var(--theme-surface-soft);
-    color: var(--theme-text);
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-control);
+    background: var(--oh-bg-elevated);
+    color: var(--oh-ink-secondary);
   }
 
   .om-icon-button:hover {
-    border-color: rgba(34, 211, 238, 0.55);
-    color: var(--theme-heading);
+    border-color: var(--oh-accent-market);
+    color: var(--oh-ink-primary);
   }
 
   .om-icon-button svg {
@@ -869,16 +871,16 @@ const familyLegend = [
   }
 
   .om-dossier-en {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    color: var(--theme-muted);
+    font-family: var(--oh-font-mono);
+    font-size: 12px;
+    letter-spacing: 0;
+    color: var(--oh-ink-muted);
   }
 
   .om-dossier-summary {
     font-size: 12.5px;
     line-height: 1.65;
-    color: var(--theme-text);
+    color: var(--oh-ink-secondary);
   }
 
   .om-dossier-badges {
@@ -891,34 +893,34 @@ const familyLegend = [
   .om-chip-inline {
     display: inline-flex;
     align-items: center;
-    border: 1px solid var(--theme-border);
-    border-radius: 9999px;
-    background: var(--theme-surface-soft);
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-badge);
+    background: var(--oh-bg-elevated);
     padding: 0.12rem 0.45rem;
-    font-family: var(--font-mono);
-    font-size: 9px;
-    font-weight: 700;
-    color: var(--theme-text);
+    font-family: var(--oh-font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--oh-ink-secondary);
   }
 
   .om-stat-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.4rem;
-    border: 1px solid var(--theme-border-soft);
-    border-radius: 0.75rem;
-    background: var(--theme-surface-soft);
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-card);
+    background: var(--oh-bg-elevated);
     padding: 0.6rem;
   }
 
   .om-stat-grid span {
     display: block;
-    font-family: var(--font-mono);
-    font-size: 8.5px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--theme-muted);
+    font-family: var(--oh-font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--oh-ink-muted);
   }
 
   .om-stat-grid strong {
@@ -926,35 +928,35 @@ const familyLegend = [
     margin-top: 0.15rem;
     font-family: var(--font-display);
     font-size: 1rem;
-    font-weight: 900;
-    color: var(--theme-heading);
+    font-weight: 600;
+    color: var(--oh-ink-primary);
   }
 
   .om-intel {
-    border: 1px solid var(--theme-border-soft);
-    border-radius: 0.75rem;
-    background: var(--theme-surface-soft);
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-card);
+    background: var(--oh-bg-elevated);
     padding: 0.65rem 0.75rem;
   }
 
   .om-intel h4 {
     margin: 0.2rem 0 0.35rem;
     font-size: 12px;
-    font-weight: 800;
-    color: var(--theme-heading);
+    font-weight: 600;
+    color: var(--oh-ink-primary);
   }
 
   .om-intel p {
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.6;
-    color: var(--theme-text);
+    color: var(--oh-ink-secondary);
   }
 
   .om-provenance {
     margin-top: 0.3rem;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.5;
-    color: var(--theme-muted);
+    color: var(--oh-ink-muted);
   }
 
   .om-link {
@@ -982,16 +984,16 @@ const familyLegend = [
   }
 
   .om-org {
-    border: 1px solid var(--theme-border-soft);
-    border-radius: 0.65rem;
-    background: var(--theme-surface-soft);
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-card);
+    background: var(--oh-bg-elevated);
     padding: 0.5rem 0.6rem;
   }
 
   .om-org p {
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.5;
-    color: var(--theme-text);
+    color: var(--oh-ink-secondary);
   }
 
   .om-detail {
@@ -1007,27 +1009,38 @@ const familyLegend = [
   }
 
   .om-detail-row {
-    border: 1px solid var(--theme-border-soft);
-    border-radius: 0.6rem;
-    background: var(--theme-surface-soft);
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-card);
+    background: var(--oh-bg-elevated);
     padding: 0.45rem 0.55rem;
   }
 
   .om-detail-row dt {
-    font-family: var(--font-mono);
-    font-size: 8.5px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--theme-muted);
+    font-family: var(--oh-font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--oh-ink-muted);
   }
 
   .om-detail-row dd {
     margin-top: 0.15rem;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.4;
-    color: var(--theme-heading);
+    color: var(--oh-ink-primary);
+  }
+
+  /* Top-right action bar -------------------------------------------------- */
+  .om-top-actions {
+    position: absolute;
+    top: 12px;
+    right: 60px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   /* Controls -------------------------------------------------------------- */
@@ -1043,16 +1056,16 @@ const familyLegend = [
 
   .om-control-button {
     display: grid;
-    width: 2.35rem;
-    height: 2.35rem;
+    width: 2.5rem;
+    height: 2.5rem;
     place-items: center;
-    border-radius: 0.6rem;
-    color: var(--theme-text);
+    border-radius: var(--oh-radius-control);
+    color: var(--oh-ink-secondary);
   }
 
   .om-control-button:hover {
-    color: var(--theme-heading);
-    border-color: rgba(34, 211, 238, 0.55);
+    color: var(--oh-ink-primary);
+    border-color: var(--oh-accent-market);
   }
 
   .om-control-button svg {
@@ -1068,11 +1081,11 @@ const familyLegend = [
     display: none;
     align-items: center;
     gap: 0.4rem;
-    border-radius: 0.7rem;
+    border-radius: var(--oh-radius-control);
     padding: 0.55rem 0.7rem;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--theme-text);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--oh-ink-primary);
   }
 
   .om-rail-toggle svg {
@@ -1085,12 +1098,12 @@ const familyLegend = [
     position: absolute;
     z-index: 50;
     max-width: 280px;
-    border-radius: 0.65rem;
+    border-radius: var(--oh-radius-card);
     padding: 0.55rem 0.65rem;
     pointer-events: none;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.45;
-    color: var(--theme-text);
+    color: var(--oh-ink-secondary);
   }
 
   .om-tooltip[hidden] {
@@ -1099,24 +1112,24 @@ const familyLegend = [
 
   .om-tooltip-title {
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 600;
     line-height: 1.35;
-    color: var(--theme-heading);
+    color: var(--oh-ink-primary);
   }
 
   .om-tooltip-title span {
     margin-left: 0.35rem;
-    font-family: var(--font-mono);
-    font-size: 9px;
+    font-family: var(--oh-font-mono);
+    font-size: 12px;
     font-weight: 500;
-    letter-spacing: 0.05em;
-    color: var(--theme-muted);
+    letter-spacing: 0;
+    color: var(--oh-ink-muted);
   }
 
   .om-tooltip-meta {
     margin-top: 0.2rem;
-    font-size: 10px;
-    color: var(--theme-muted);
+    font-size: 12px;
+    color: var(--oh-ink-muted);
   }
 
   /* Bottom strip ----------------------------------------------------------- */
@@ -1147,7 +1160,7 @@ const familyLegend = [
     display: flex;
     flex-direction: column;
     gap: 0.05rem;
-    border-right: 1px solid var(--theme-border-soft);
+    border-right: 1px solid var(--oh-border-subtle);
     padding: 0 0.85rem;
     white-space: nowrap;
   }
@@ -1161,20 +1174,20 @@ const familyLegend = [
   }
 
   .om-stat-label {
-    font-family: var(--font-mono);
-    font-size: 8.5px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--theme-muted);
+    font-family: var(--oh-font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--oh-ink-muted);
   }
 
   .om-stat-value {
     font-family: var(--font-display);
     font-size: 1rem;
-    font-weight: 900;
+    font-weight: 600;
     line-height: 1.1;
-    color: var(--theme-heading);
+    color: var(--oh-ink-primary);
   }
 
   .om-bottom-status {
@@ -1188,21 +1201,16 @@ const familyLegend = [
   .om-data-badge {
     display: inline-flex;
     align-items: center;
-    border: 1px solid rgba(245, 158, 11, 0.4);
-    border-radius: 9999px;
-    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid color-mix(in srgb, var(--oh-accent-warn) 40%, transparent);
+    border-radius: var(--oh-radius-badge);
+    background: color-mix(in srgb, var(--oh-accent-warn) 12%, transparent);
     padding: 0.15rem 0.5rem;
-    font-family: var(--font-mono);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: #fbbf24;
+    font-family: var(--oh-font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--oh-accent-warn);
     white-space: nowrap;
-  }
-
-  html[data-theme='light'] .om-data-badge {
-    background: #fffbeb;
-    color: #b45309;
   }
 
   .om-map-status {
@@ -1210,9 +1218,9 @@ const familyLegend = [
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-mono);
-    font-size: 9px;
-    color: var(--theme-subtle);
+    font-family: var(--oh-font-mono);
+    font-size: 12px;
+    color: var(--oh-ink-muted);
   }
 
   /* Legend ---------------------------------------------------------------- */
@@ -1224,7 +1232,7 @@ const familyLegend = [
     width: min(340px, calc(100vw - 1.5rem));
     max-height: 42vh;
     overflow: auto;
-    border-radius: 0.85rem;
+    border-radius: var(--oh-radius-card);
     padding: 0.65rem 0.75rem;
   }
 
@@ -1234,12 +1242,12 @@ const familyLegend = [
     justify-content: space-between;
     cursor: pointer;
     list-style: none;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--theme-muted);
+    font-family: var(--oh-font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--oh-ink-secondary);
   }
 
   .om-legend-title::-webkit-details-marker {
@@ -1249,7 +1257,7 @@ const familyLegend = [
   .om-legend-title svg {
     width: 0.9rem;
     height: 0.9rem;
-    transition: transform 160ms ease;
+    transition: transform var(--oh-motion);
   }
 
   .om-legend[open] .om-legend-title svg {
@@ -1273,8 +1281,8 @@ const familyLegend = [
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    font-size: 9.5px;
-    color: var(--theme-text);
+    font-size: 12px;
+    color: var(--oh-ink-secondary);
   }
 
   .om-swatch {
@@ -1287,21 +1295,21 @@ const familyLegend = [
   .om-size-dot {
     flex-shrink: 0;
     border-radius: 9999px;
-    background: var(--theme-text);
+    background: var(--oh-ink-primary);
   }
 
   .om-shape {
     width: 0.7rem;
     height: 0.7rem;
     flex-shrink: 0;
-    color: var(--theme-text);
+    color: var(--oh-ink-primary);
   }
 
   .om-legend-note {
     margin-top: 0.35rem;
-    font-size: 9px;
+    font-size: 12px;
     line-height: 1.4;
-    color: var(--theme-subtle);
+    color: var(--oh-ink-muted);
   }
 
   .om-mobile-only {
@@ -1311,7 +1319,7 @@ const familyLegend = [
   /* MapLibre control positioning + theme. `:global` is required because the
      controls are created by MapLibre after Astro scopes this stylesheet. */
   :global(.om-shell .maplibregl-ctrl-top-right) {
-    top: 6.1rem;
+    top: 6.5rem;
   }
 
   :global(.om-shell .maplibregl-ctrl-bottom-left),
@@ -1320,13 +1328,13 @@ const familyLegend = [
   }
 
   :global(.om-shell .maplibregl-ctrl-group) {
-    border: 1px solid var(--theme-border) !important;
-    background: color-mix(in srgb, var(--theme-surface) 92%, transparent) !important;
-    box-shadow: 0 6px 18px var(--theme-shadow) !important;
+    border: 1px solid var(--oh-border-subtle) !important;
+    background: color-mix(in srgb, var(--oh-bg-surface) 92%, transparent) !important;
+    box-shadow: 0 2px 12px var(--theme-shadow) !important;
   }
 
   :global(.om-shell .maplibregl-ctrl-group button + button) {
-    border-top-color: var(--theme-border) !important;
+    border-top-color: var(--oh-border-subtle) !important;
   }
 
   :global(.om-shell .maplibregl-ctrl-group button span) {
@@ -1338,22 +1346,22 @@ const familyLegend = [
   }
 
   :global(.om-shell .maplibregl-ctrl-scale) {
-    border-color: var(--theme-border) !important;
-    background: color-mix(in srgb, var(--theme-surface) 82%, transparent) !important;
-    color: var(--theme-muted) !important;
-    font-family: var(--font-mono);
-    font-size: 9px;
+    border-color: var(--oh-border-subtle) !important;
+    background: color-mix(in srgb, var(--oh-bg-surface) 82%, transparent) !important;
+    color: var(--oh-ink-muted) !important;
+    font-family: var(--oh-font-mono);
+    font-size: 11px;
   }
 
   :global(.om-shell .maplibregl-ctrl-attrib) {
-    background: color-mix(in srgb, var(--theme-surface) 82%, transparent) !important;
-    color: var(--theme-muted) !important;
-    font-family: var(--font-mono);
-    font-size: 9px;
+    background: color-mix(in srgb, var(--oh-bg-surface) 82%, transparent) !important;
+    color: var(--oh-ink-muted) !important;
+    font-family: var(--oh-font-mono);
+    font-size: 11px;
   }
 
   :global(.om-shell .maplibregl-ctrl-attrib a) {
-    color: var(--theme-muted) !important;
+    color: var(--oh-ink-muted) !important;
   }
 
   :global(.om-shell .maplibregl-ctrl-attrib-button) {
@@ -1362,6 +1370,13 @@ const familyLegend = [
 
   /* Mobile ---------------------------------------------------------------- */
   @media (max-width: 768px) {
+    .om-top-actions {
+      top: 10px;
+      right: 56px;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
     .om-rail {
       top: auto;
       right: 0;
@@ -1373,7 +1388,7 @@ const familyLegend = [
       border-width: 1px 0 0;
       border-radius: 1rem 1rem 0 0;
       transform: translateY(calc(100% + 1rem));
-      transition: transform 240ms ease;
+      transition: transform var(--oh-motion);
     }
 
     .om-rail[data-open='true'] {
@@ -1382,6 +1397,14 @@ const familyLegend = [
 
     .om-rail-toggle {
       display: inline-flex;
+      top: 10px;
+      bottom: auto;
+      left: 10px;
+      min-height: 40px;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
     }
 
     .om-mobile-only {
@@ -1401,7 +1424,7 @@ const familyLegend = [
       display: block;
       left: 0.75rem;
       right: 0.75rem;
-      bottom: 12rem;
+      bottom: 8.75rem;
       max-height: 50dvh;
       overflow-y: auto;
     }
@@ -1412,12 +1435,12 @@ const familyLegend = [
     }
 
     .om-controls {
-      top: 0.5rem;
-      right: 0.5rem;
+      top: 10px;
+      right: 8px;
     }
 
     :global(.om-shell .maplibregl-ctrl-top-right) {
-      top: 6.25rem;
+      top: 6.5rem;
     }
 
     :global(.om-shell .maplibregl-ctrl-bottom-left),
@@ -1439,7 +1462,7 @@ const familyLegend = [
     }
 
     .om-stat-label {
-      font-size: 7.5px;
+      font-size: 12px;
     }
 
     .om-stat-value {
@@ -1448,10 +1471,6 @@ const familyLegend = [
 
     .om-map-status {
       max-width: 11rem;
-    }
-
-    .om-rail-toggle {
-      bottom: 8.25rem;
     }
   }
 

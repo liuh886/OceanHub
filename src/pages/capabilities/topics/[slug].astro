@@ -294,7 +294,7 @@ const oldAnchorItems = topic.oldAnchors.map((anchor) => ({
 
 <style>
   .cap-topic {
-    max-width: 1600px;
+    max-width: 80rem;
     margin: 0 auto;
     padding: 2.5rem 1.5rem 4rem;
     color: var(--oh-body);
@@ -327,7 +327,7 @@ const oldAnchorItems = topic.oldAnchors.map((anchor) => ({
   .topic-title-en {
     margin: 0.75rem 0 0;
     color: var(--oh-muted);
-    font-family: var(--font-mono, monospace);
+    font-family: var(--oh-font-mono);
     font-size: 0.875rem;
   }
   .topic-description {
@@ -406,10 +406,11 @@ const oldAnchorItems = topic.oldAnchors.map((anchor) => ({
   .legacy-title {
     margin: 0;
     color: var(--oh-muted);
-    font-family: var(--font-mono, monospace);
-    font-size: 0.68rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-family: var(--oh-font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .cap-section {
     padding: 1.25rem;
@@ -418,7 +419,7 @@ const oldAnchorItems = topic.oldAnchors.map((anchor) => ({
     margin: 0.35rem 0 0.85rem;
     color: var(--oh-ink);
     font-size: 1.25rem;
-    font-weight: 800;
+    font-weight: 600;
   }
   .cap-section p {
     margin: 0 0 0.75rem;
@@ -468,11 +469,11 @@ const oldAnchorItems = topic.oldAnchors.map((anchor) => ({
   }
   .capability-id {
     color: var(--oh-muted);
-    font-family: var(--font-mono, monospace);
-    font-size: 0.7rem;
+    font-family: var(--oh-font-mono);
+    font-size: 12px;
   }
   .capability-label {
-    font-weight: 700;
+    font-weight: 600;
   }
   .capability-list p {
     margin: 0.35rem 0 0;
@@ -494,14 +495,14 @@ const oldAnchorItems = topic.oldAnchors.map((anchor) => ({
   .case-kicker {
     margin: 0 0 0.25rem;
     color: var(--oh-muted);
-    font-family: var(--font-mono, monospace);
-    font-size: 0.68rem;
+    font-family: var(--oh-font-mono);
+    font-size: 12px;
   }
   .case-item h3 {
     margin: 0 0 0.5rem;
     color: var(--oh-ink);
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .case-item p {
     margin: 0 0 0.4rem;
@@ -510,7 +511,7 @@ const oldAnchorItems = topic.oldAnchors.map((anchor) => ({
   }
   .case-meta {
     color: var(--oh-muted);
-    font-size: 0.74rem !important;
+    font-size: 12px !important;
   }
   .source-list {
     display: grid;
@@ -523,19 +524,19 @@ const oldAnchorItems = topic.oldAnchors.map((anchor) => ({
   .source-meta {
     display: block;
     color: var(--oh-muted);
-    font-size: 0.72rem;
+    font-size: 12px;
   }
   .cap-markdown :global(h2) {
     margin: 1.4rem 0 0.5rem;
     color: var(--oh-ink);
     font-size: 1.1rem;
-    font-weight: 800;
+    font-weight: 600;
   }
   .cap-markdown :global(h3) {
     margin: 1rem 0 0.35rem;
     color: var(--oh-ink);
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .cap-markdown :global(p) {
     margin: 0.5rem 0;
@@ -549,7 +550,7 @@ const oldAnchorItems = topic.oldAnchors.map((anchor) => ({
     margin: 0.35rem 0 0.75rem;
     color: var(--oh-ink);
     font-size: 1rem;
-    font-weight: 800;
+    font-weight: 600;
   }
   .aside-note {
     margin: 0;
@@ -570,9 +571,15 @@ const oldAnchorItems = topic.oldAnchors.map((anchor) => ({
     height: 1px;
     overflow: hidden;
   }
+  @media (min-width: 640px) {
+    .cap-topic {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
   @media (min-width: 1180px) {
     .cap-topic {
-      padding: 3.5rem 3rem 5rem;
+      padding: 3.5rem 2rem 5rem;
     }
     .cap-topic-layout {
       grid-template-columns: 13rem minmax(0, 1fr) 18rem;

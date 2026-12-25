@@ -124,61 +124,61 @@ if (Object.keys(lookup).length > MAX_INLINE_COMBINATIONS) throw new Error(`Decis
 const defaultArchetype = archetypeOptions.find((option) => option.value === 'offshore-ccs') ?? archetypeOptions[0];
 ---
 
-<section id="decision-scoper-root" class="my-12 overflow-hidden rounded-3xl border border-white/10 bg-[#060D1E]/65" aria-labelledby="decision-scoper-title">
-  <header class="border-b border-white/10 p-6 sm:p-9">
-    <p class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300">Decision Scoper</p>
-    <h2 id="decision-scoper-title" class="mt-3 font-display text-3xl font-black tracking-tight text-white sm:text-4xl">{defaultArchetype.title}</h2>
-    <p id="scoper-archetype-summary" class="mt-4 max-w-3xl text-sm leading-relaxed text-slate-400 sm:text-base">{defaultArchetype.scopeSummary}</p>
+<section id="decision-scoper-root" class="oh-panel my-12 overflow-hidden" aria-labelledby="decision-scoper-title">
+  <header class="border-b border-[var(--oh-border-subtle)] p-6 sm:p-8">
+    <p class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">Decision Scoper</p>
+    <h2 id="decision-scoper-title" class="mt-2 font-display text-2xl font-semibold tracking-tight text-[var(--oh-ink-primary)] sm:text-3xl">{defaultArchetype.title}</h2>
+    <p id="scoper-archetype-summary" class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--oh-ink-secondary)] sm:text-base">{defaultArchetype.scopeSummary}</p>
   </header>
 
   <div class="grid grid-cols-1 lg:grid-cols-12">
-    <aside class="border-b border-white/10 p-6 sm:p-8 lg:col-span-4 lg:border-b-0 lg:border-r">
+    <aside class="border-b border-[var(--oh-border-subtle)] p-6 sm:p-8 lg:col-span-4 lg:border-b-0 lg:border-r">
       <div class="space-y-6">
         <div>
-          <label for="scoper-archetype" class="mb-2 block text-xs font-bold text-slate-200">1. Project archetype</label>
-          <select id="scoper-archetype" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white focus:border-cyan-400 focus:outline-none">
+          <label for="scoper-archetype" class="mb-2 block text-xs font-semibold text-[var(--oh-ink-primary)]">1. Project archetype</label>
+          <select id="scoper-archetype" class="oh-select w-full">
             {archetypeOptions.map((option) => <option value={option.value} selected={option.value === defaultArchetype.value}>{option.label}</option>)}
           </select>
-          <p class="mt-2 text-xs leading-relaxed text-slate-500">Only archetypes with multiple source-backed evidence combinations are exposed.</p>
+          <p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-muted)]">Only archetypes with multiple source-backed evidence combinations are exposed.</p>
         </div>
 
         <div>
-          <label for="scoper-stage" class="mb-2 block text-xs font-bold text-slate-200">2. Lifecycle / decision stage</label>
-          <select id="scoper-stage" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white focus:border-cyan-400 focus:outline-none">
+          <label for="scoper-stage" class="mb-2 block text-xs font-semibold text-[var(--oh-ink-primary)]">2. Lifecycle / decision stage</label>
+          <select id="scoper-stage" class="oh-select w-full">
             {defaultArchetype.stages.map((stage) => <option value={stage.value} selected={stage.selectedByDefault}>{stage.label}</option>)}
           </select>
         </div>
 
         <div>
-          <label for="scoper-focus" class="mb-2 block text-xs font-bold text-slate-200">3. Decision focus</label>
-          <select id="scoper-focus" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white focus:border-cyan-400 focus:outline-none">
+          <label for="scoper-focus" class="mb-2 block text-xs font-semibold text-[var(--oh-ink-primary)]">3. Decision focus</label>
+          <select id="scoper-focus" class="oh-select w-full">
             {defaultArchetype.focuses.map((focus) => <option value={focus.value}>{focus.label}</option>)}
           </select>
         </div>
 
-        <div class="border-l-2 border-cyan-400/30 pl-4">
-          <p class="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Reference scope</p>
-          <p id="scoper-reference-scope-text" class="mt-2 text-xs leading-relaxed text-slate-400">{defaultArchetype.referenceDescription}</p>
+        <div class="border-l-2 border-[var(--oh-accent-vessel)] pl-4">
+          <p class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">Reference scope</p>
+          <p id="scoper-reference-scope-text" class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{defaultArchetype.referenceDescription}</p>
         </div>
       </div>
     </aside>
 
-    <div class="p-6 sm:p-8 lg:col-span-8 lg:p-10">
+    <div class="p-6 sm:p-8 lg:col-span-8">
       <ol class="mb-8 grid grid-cols-1 gap-2 sm:grid-cols-5" aria-label="OceanHub evidence trace">
         {['Decision', 'Uncertainty', 'Evidence', 'Capability', 'Provenance'].map((step, index) => (
-          <li class="rounded-xl border border-white/10 bg-white/[0.025] px-3 py-3"><span class="font-mono text-[10px] text-cyan-400">0{index + 1}</span><span class="ml-3 text-xs font-bold text-slate-200 sm:ml-0 sm:mt-1 sm:block">{step}</span></li>
+          <li class="rounded-[6px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-3 py-2.5"><span class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">0{index + 1}</span><span class="ml-3 text-xs font-semibold text-[var(--oh-ink-primary)] sm:ml-0 sm:mt-1 sm:block">{step}</span></li>
         ))}
       </ol>
 
-      <div class="mb-6 border-b border-white/10 pb-5"><p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-300">Evidence plan</p><p id="scoper-plan-summary" class="mt-2 text-sm text-slate-400" aria-live="polite"></p></div>
+      <div class="mb-6 border-b border-[var(--oh-border-subtle)] pb-4"><p class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">Evidence plan</p><p id="scoper-plan-summary" class="mt-2 text-sm text-[var(--oh-ink-secondary)]" aria-live="polite"></p></div>
       <div id="scoper-plan-list" class="space-y-6" aria-live="polite"></div>
 
-      <div class="mt-8 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p class="max-w-xl text-xs leading-relaxed text-slate-500">OceanHub structures evidence for project discussion; it does not replace project-specific engineering judgement, consenting review or specialist design.</p>
+      <div class="mt-8 flex flex-col gap-4 border-t border-[var(--oh-border-subtle)] pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <p class="max-w-xl text-xs leading-relaxed text-[var(--oh-ink-muted)]">OceanHub structures evidence for project discussion; it does not replace project-specific engineering judgement, consenting review or specialist design.</p>
         <div class="flex flex-wrap gap-3">
-          <a href={url('capabilities/')} class="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-xs font-bold text-white hover:bg-white/10">Capability library</a>
-          <a href={url('references/')} class="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-xs font-bold text-white hover:bg-white/10">Engineering references</a>
-          <button type="button" data-open-collaboration="project" class="rounded-xl bg-cyan-400 px-5 py-3 text-xs font-black text-slate-950 hover:bg-cyan-300">Discuss capability needs</button>
+          <a href={url('capabilities/')} class="oh-btn oh-btn-secondary">Capability library</a>
+          <a href={url('references/')} class="oh-btn oh-btn-secondary">Engineering references</a>
+          <button type="button" data-open-collaboration="project" class="oh-btn oh-btn-primary">Discuss capability needs</button>
         </div>
       </div>
     </div>
@@ -205,7 +205,7 @@ const defaultArchetype = archetypeOptions.find((option) => option.value === 'off
   const summary = document.getElementById('scoper-plan-summary');
   const list = document.getElementById('scoper-plan-list');
   const esc = (value: string) => value.replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' })[character] ?? character);
-  const bullets = (items: string[]) => `<ul class="mt-2 space-y-1.5">${items.map((item) => `<li class="text-sm leading-relaxed text-slate-400">• ${esc(item)}</li>`).join('')}</ul>`;
+  const bullets = (items: string[]) => `<ul class="mt-2 space-y-1.5">${items.map((item) => `<li class="text-sm leading-relaxed text-[var(--oh-ink-secondary)]">• ${esc(item)}</li>`).join('')}</ul>`;
 
   function syncControls() {
     if (!archetype || !stage || !focus) return;
@@ -222,17 +222,17 @@ const defaultArchetype = archetypeOptions.find((option) => option.value === 'off
   }
 
   function requirementMarkup(item: PlanItem) {
-    return `<section class="border-t border-white/10 pt-5 first:border-t-0 first:pt-0" data-scoper-requirement="${esc(item.requirement.id)}">
+    return `<section class="border-t border-[var(--oh-border-subtle)] pt-5 first:border-t-0 first:pt-0" data-scoper-requirement="${esc(item.requirement.id)}">
       <div class="grid gap-5 lg:grid-cols-2">
-        <div><p class="font-mono text-[10px] uppercase text-slate-500">Key uncertainty</p><p class="mt-2 text-sm text-slate-300">${esc(item.requirement.uncertainty)}</p></div>
-        <div><p class="font-mono text-[10px] uppercase text-slate-500">Evidence required</p><p class="mt-2 text-sm text-slate-300">${esc(item.requirement.evidenceNeeded)}</p></div>
-        <div><p class="font-mono text-[10px] uppercase text-slate-500">Methods</p>${bullets(item.requirement.methods)}</div>
-        <div><p class="font-mono text-[10px] uppercase text-slate-500">Capabilities</p>${bullets(item.capabilities.map((capability) => capability.label))}</div>
-        <div><p class="font-mono text-[10px] uppercase text-slate-500">Deliverables</p>${bullets(item.requirement.deliverables)}</div>
-        <div><p class="font-mono text-[10px] uppercase text-slate-500">References</p>${bullets(item.references.map((reference) => `${reference.code} — ${reference.title}`))}</div>
+        <div><p class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">Key uncertainty</p><p class="mt-2 text-sm text-[var(--oh-ink-primary)]">${esc(item.requirement.uncertainty)}</p></div>
+        <div><p class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">Evidence required</p><p class="mt-2 text-sm text-[var(--oh-ink-primary)]">${esc(item.requirement.evidenceNeeded)}</p></div>
+        <div><p class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">Methods</p>${bullets(item.requirement.methods)}</div>
+        <div><p class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">Capabilities</p>${bullets(item.capabilities.map((capability) => capability.label))}</div>
+        <div><p class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">Deliverables</p>${bullets(item.requirement.deliverables)}</div>
+        <div><p class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">References</p>${bullets(item.references.map((reference) => `${reference.code} — ${reference.title}`))}</div>
       </div>
-      <p class="mt-5 border-l-2 border-cyan-400/30 pl-4 text-sm leading-relaxed text-slate-400">${esc(item.requirement.rationale)}</p>
-      <div class="mt-5 flex flex-wrap gap-2">${item.sources.map((source) => `<a class="text-[11px] font-bold text-cyan-300" href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.publisher)} · ${source.publishedYear} ↗</a>`).join('')}</div>
+      <p class="mt-5 border-l-2 border-[var(--oh-accent-vessel)] pl-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">${esc(item.requirement.rationale)}</p>
+      <div class="mt-5 flex flex-wrap gap-3">${item.sources.map((source) => `<a class="text-xs font-semibold text-[var(--oh-accent-market)] hover:underline" href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.publisher)} · ${source.publishedYear} ↗</a>`).join('')}</div>
     </section>`;
   }
 
@@ -241,7 +241,7 @@ const defaultArchetype = archetypeOptions.find((option) => option.value === 'off
     const plan = data[`${archetype.value}:${stage.value}:${focus.value}`] ?? [];
     if (!plan.length) {
       summary.textContent = 'No direct public reference pattern is encoded for this combination yet.';
-      list.innerHTML = '<div class="rounded-2xl border border-amber-400/20 bg-amber-500/5 p-6 text-sm text-slate-400">Evidence gap — choose another stage/focus or add a validated case. OceanHub will not fabricate a recommendation.</div>';
+      list.innerHTML = '<div class="rounded-[var(--oh-radius-card)] border border-[var(--oh-accent-warn)] bg-[var(--oh-bg-elevated)] p-6 text-sm text-[var(--oh-ink-secondary)]">Evidence gap — choose another stage/focus or add a validated case. OceanHub will not fabricate a recommendation.</div>';
       return;
     }
     const cases = new Map<string, PlanItem[]>();
@@ -249,7 +249,7 @@ const defaultArchetype = archetypeOptions.find((option) => option.value === 'off
     summary.textContent = `${plan.length} evidence workstream${plan.length === 1 ? '' : 's'} from ${cases.size} reference pattern${cases.size === 1 ? '' : 's'}.`;
     list.innerHTML = [...cases.values()].map((items) => {
       const first = items[0];
-      return `<article class="rounded-2xl border border-white/10 bg-black/15 p-5 sm:p-7" data-scoper-case="${esc(first.caseId)}"><header class="border-b border-white/10 pb-5"><p class="font-mono text-[10px] uppercase text-cyan-300">Reference pattern</p><h3 class="mt-2 text-xl font-black text-white">${esc(first.caseTitle)}</h3><p class="mt-3 text-sm text-slate-500">${esc(first.projectContext)}</p><p class="mt-3 text-sm font-semibold text-slate-200">${esc(first.decision)}</p></header><div class="space-y-7 pt-6">${items.map(requirementMarkup).join('')}</div></article>`;
+      return `<article class="rounded-[var(--oh-radius-card)] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] p-5 sm:p-6" data-scoper-case="${esc(first.caseId)}"><header class="border-b border-[var(--oh-border-subtle)] pb-5"><p class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">Reference pattern</p><h3 class="mt-2 text-xl font-semibold text-[var(--oh-ink-primary)]">${esc(first.caseTitle)}</h3><p class="mt-2 text-sm text-[var(--oh-ink-muted)]">${esc(first.projectContext)}</p><p class="mt-3 text-sm font-semibold text-[var(--oh-ink-primary)]">${esc(first.decision)}</p></header><div class="space-y-7 pt-6">${items.map(requirementMarkup).join('')}</div></article>`;
     }).join('');
   }
 

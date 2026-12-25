@@ -95,7 +95,7 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
             交互页支持图层开关、缩放与中 / EN 切换，需要 JavaScript。无脚本时可阅读本页静态图、定位观察、方法与来源。
           </p>
           <div class="topic-actions">
-            <a href={url(`europe-atlas/${mapSlug}/`)} class="oh-btn">
+            <a href={url(`europe-atlas/${mapSlug}/`)} class="oh-btn oh-btn-primary">
               打开交互地图 <span aria-hidden="true">→</span>
             </a>
             {topic.heroImage && (
@@ -228,7 +228,7 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
 
 <style>
   .atlas-topic {
-    max-width: 1600px;
+    max-width: 80rem;
     margin: 0 auto;
     padding: 2.5rem 1.5rem 4rem;
     color: var(--oh-body);
@@ -261,7 +261,7 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
   .topic-title-en {
     margin: 0.75rem 0 0;
     color: var(--oh-muted);
-    font-family: var(--font-mono, monospace);
+    font-family: var(--oh-font-mono);
     font-size: 0.875rem;
   }
   .topic-description {
@@ -312,6 +312,9 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
     object-fit: cover;
     background: var(--oh-sea);
   }
+  html[data-theme='dark'] .atlas-figure img {
+    filter: brightness(0.9);
+  }
   .atlas-figure figcaption {
     padding: 0.75rem 1.25rem;
     color: var(--oh-muted);
@@ -325,7 +328,7 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
     margin: 0.4rem 0 0;
     color: var(--oh-ink);
     font-size: 1.35rem;
-    font-weight: 800;
+    font-weight: 600;
     line-height: 1.25;
   }
   .visual-note {
@@ -352,7 +355,7 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
     margin: 0.4rem 0 1rem;
     color: var(--oh-ink);
     font-size: 1.25rem;
-    font-weight: 800;
+    font-weight: 600;
   }
   .reading-block {
     padding: 1rem 0;
@@ -360,12 +363,12 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
   }
   .reading-block h3 {
     margin: 0 0 0.6rem;
-    color: var(--oh-ink);
-    font-family: var(--font-mono, monospace);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    color: var(--oh-ink-primary);
+    font-family: var(--oh-font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .reading-block p {
     margin: 0;
@@ -386,7 +389,7 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
   }
   .observation-heading {
     color: var(--oh-ink);
-    font-weight: 700;
+    font-weight: 600;
   }
   .observation-location {
     margin-top: 0.25rem !important;
@@ -408,7 +411,7 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
   .source-meta {
     display: block;
     color: var(--oh-muted);
-    font-size: 0.72rem;
+    font-size: 12px;
   }
   .reading-note {
     margin-top: 0.65rem !important;
@@ -421,7 +424,7 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
   .related-label {
     margin-bottom: 0.4rem !important;
     color: var(--oh-muted);
-    font-size: 0.72rem !important;
+    font-size: 12px !important;
   }
   .topic-body {
     margin-top: 1.5rem;
@@ -431,19 +434,19 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
     margin: 0.4rem 0 1rem;
     color: var(--oh-ink);
     font-size: 1.5rem;
-    font-weight: 800;
+    font-weight: 600;
   }
   .topic-markdown :global(h2) {
     margin: 1.75rem 0 0.6rem;
     color: var(--oh-ink);
     font-size: 1.2rem;
-    font-weight: 800;
+    font-weight: 600;
   }
   .topic-markdown :global(h3) {
     margin: 1.25rem 0 0.4rem;
     color: var(--oh-ink);
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .topic-markdown :global(p) {
     margin: 0.5rem 0;
@@ -456,9 +459,15 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
     font-size: 0.9rem;
     line-height: 1.75;
   }
+  @media (min-width: 640px) {
+    .atlas-topic {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
   @media (min-width: 1024px) {
     .atlas-topic {
-      padding: 3.5rem 3rem 5rem;
+      padding: 3.5rem 2rem 5rem;
     }
     .atlas-topic-grid {
       grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);

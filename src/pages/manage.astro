@@ -3,95 +3,95 @@ import Layout from '../layouts/Layout.astro';
 const base = import.meta.env.BASE_URL;
 ---
 <Layout title="数据工作台 | OceanHub" description="管理 ITT、业务图层与项目附件。" lang="zh-CN">
-  <section id="om-manage" class="mx-auto max-w-6xl px-4 py-6 text-slate-200 sm:px-6">
+  <section id="om-manage" class="mx-auto max-w-6xl px-4 py-6 text-[var(--oh-ink-primary)] sm:px-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <p class="font-mono text-xs font-semibold tracking-widest text-cyan-300">OCEANHUB / WORKSPACE</p>
-        <h1 class="mt-2 text-3xl font-black text-white">数据工作台</h1>
+        <p class="oh-status-badge" data-tone="market">OceanHub / Workspace</p>
+        <h1 class="oh-title mt-3 text-[var(--oh-ink-primary)]">数据工作台</h1>
       </div>
-      <a href={`${base}opportunity-map/?data=supabase`} class="flex items-center gap-2 rounded-full border border-cyan-300/40 px-4 py-2 text-sm font-semibold text-cyan-200">打开实时地图 <span aria-hidden="true">↗</span></a>
+      <a href={`${base}opportunity-map/?data=supabase`} class="oh-btn oh-btn-secondary">打开实时地图 <span aria-hidden="true">↗</span></a>
     </div>
-    <div class="mt-4 flex flex-wrap items-center gap-3 border-y border-white/10 py-3">
-      <p id="manage-identity" class="min-w-40 flex-1 text-sm" aria-live="polite">正在检查账号…</p>
-      <button id="manage-login" type="button" class="rounded-lg border border-cyan-300/40 px-4 py-2 text-sm text-cyan-200">登录 / 账户</button>
-      <button id="manage-refresh" type="button" class="rounded-lg border border-white/20 px-4 py-2 text-sm">刷新权限</button>
+    <div class="mt-4 flex flex-wrap items-center gap-3 border-y border-[var(--oh-border-subtle)] py-3">
+      <p id="manage-identity" class="min-w-40 flex-1 text-sm text-[var(--oh-ink-secondary)]" aria-live="polite">正在检查账号…</p>
+      <button id="manage-login" type="button" class="oh-btn oh-btn-secondary">登录 / 账户</button>
+      <button id="manage-refresh" type="button" class="oh-btn oh-btn-ghost">刷新权限</button>
     </div>
-    <p id="manage-status" class="mt-4 whitespace-pre-wrap text-sm text-slate-400" role="status"></p>
+    <p id="manage-status" class="mt-4 whitespace-pre-wrap text-sm text-[var(--oh-ink-secondary)]" role="status"></p>
     <div id="manage-editor" hidden class="mt-5 space-y-6">
       <section class="workspace-panel" aria-labelledby="itt-import-title">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="itt-import-title" class="text-xl font-bold text-white">导入机会</h2>
-          <span class="text-xs text-slate-400">ITTer · OceanHub 标准 JSON</span>
+          <h2 id="itt-import-title" class="oh-section-title text-[var(--oh-ink-primary)]">导入机会</h2>
+          <span class="text-xs text-[var(--oh-ink-muted)]">ITTer · OceanHub 标准 JSON</span>
         </div>
         <div class="mt-3">
-          <label class="upload-zone relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-cyan-300/40 p-3 text-center sm:flex-row sm:gap-4" for="manage-bundle-file">
-            <svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="mb-1 text-cyan-300"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
-            <strong id="manage-file-label" class="max-w-full text-sm text-cyan-200">选择或拖入资料包</strong>
-            <span class="text-xs text-slate-400">最多 8 MiB · 选择后自动检查</span>
+          <label class="upload-zone relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[8px] p-4 text-center sm:flex-row sm:gap-4" for="manage-bundle-file">
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="mb-1 text-[var(--oh-accent-market)]"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+            <strong id="manage-file-label" class="max-w-full text-sm font-semibold text-[var(--oh-accent-market)]">选择或拖入资料包</strong>
+            <span class="text-xs text-[var(--oh-ink-muted)]">最多 8 MiB · 选择后自动检查</span>
             <input id="manage-bundle-file" type="file" accept="application/json,.json" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
           </label>
-          <details id="manage-advanced" class="mt-2 text-xs text-slate-400">
+          <details id="manage-advanced" class="mt-2 text-xs text-[var(--oh-ink-muted)]">
             <summary class="cursor-pointer">高级 · 查看或粘贴 JSON</summary>
-            <textarea id="manage-bundle" rows="5" spellcheck="false" autocomplete="off" class="mt-2 w-full rounded-xl border border-white/20 bg-slate-950 p-4 font-mono text-xs leading-5 text-white placeholder:text-slate-400" aria-label="JSON 资料包内容" placeholder="粘贴标准 JSON，再点「检查资料」。请勿粘贴原始登记表或联系方式。"></textarea>
+            <textarea id="manage-bundle" rows="5" spellcheck="false" autocomplete="off" class="oh-textarea mt-2 w-full p-4 font-mono text-xs leading-5" aria-label="JSON 资料包内容" placeholder="粘贴标准 JSON，再点「检查资料」。请勿粘贴原始登记表或联系方式。"></textarea>
           </details>
         </div>
         <div id="manage-import-report" class="space-y-3 text-sm" aria-live="polite"></div>
         <div class="mt-4 flex flex-wrap items-center gap-3">
-          <button id="manage-validate" type="button" class="rounded-lg border border-cyan-300/40 px-4 py-2 text-sm font-semibold text-cyan-200">检查资料</button>
-          <button id="manage-import" type="button" disabled class="rounded-lg bg-cyan-300 px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-40">导入为内部待审核</button>
-          <button id="manage-review-jump" type="button" hidden class="rounded-lg border border-cyan-300/40 px-4 py-2 text-sm text-cyan-200">查看待审核 ↓</button>
-          <p id="manage-feedback" role="status" class="text-sm text-slate-400">检查不会写入数据库。</p>
+          <button id="manage-validate" type="button" class="oh-btn oh-btn-secondary">检查资料</button>
+          <button id="manage-import" type="button" disabled class="oh-btn oh-btn-primary">导入为内部待审核</button>
+          <button id="manage-review-jump" type="button" hidden class="oh-btn oh-btn-secondary">查看待审核 ↓</button>
+          <p id="manage-feedback" role="status" class="text-sm text-[var(--oh-ink-muted)]">检查不会写入数据库。</p>
         </div>
       </section>
       <section class="workspace-panel" aria-labelledby="queue-title">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="queue-title" class="text-xl font-bold text-white">资料与审核</h2>
-          <button id="manage-load-queue" type="button" class="text-sm text-cyan-300 underline">刷新列表</button>
+          <h2 id="queue-title" class="oh-section-title text-[var(--oh-ink-primary)]">资料与审核</h2>
+          <button id="manage-load-queue" type="button" class="oh-btn oh-btn-ghost text-[var(--oh-accent-market)] underline">刷新列表</button>
         </div>
-        <form id="manage-search" class="mt-4 flex gap-2">
-          <input name="search" type="search" maxlength="100" placeholder="按机会编号或标题搜索" aria-label="按机会编号或标题搜索" class="min-w-0 flex-1 rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-400"/>
-          <button class="rounded-lg border border-white/20 px-4 py-2 text-sm" type="submit">搜索</button>
-          <button class="text-sm text-cyan-300" type="reset">重置</button>
+        <form id="manage-search" class="mt-4 flex flex-wrap gap-2 sm:flex-nowrap">
+          <input name="search" type="search" maxlength="100" placeholder="按机会编号或标题搜索" aria-label="按机会编号或标题搜索" class="oh-input min-w-0 flex-1 text-sm"/>
+          <button class="oh-btn oh-btn-secondary" type="submit">搜索</button>
+          <button class="oh-btn oh-btn-ghost text-[var(--oh-accent-market)]" type="reset">重置</button>
         </form>
-        <div class="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-          <label class="flex items-center gap-2"><input type="checkbox" id="manage-pending" />仅待审核</label>
+        <div class="mt-4 flex flex-wrap items-center gap-3 text-xs text-[var(--oh-ink-muted)]">
+          <label class="flex items-center gap-2"><input type="checkbox" id="manage-pending" class="h-4 w-4 rounded-[4px] accent-[var(--oh-accent-market)]" />仅待审核</label>
           <span id="manage-count" class="flex-1"></span>
-          <button id="manage-prev" type="button" disabled class="rounded-md border border-white/20 px-2 py-1.5 disabled:opacity-40">上一页</button>
-          <button id="manage-next" type="button" disabled class="rounded-md border border-white/20 px-2 py-1.5 disabled:opacity-40">下一页</button>
+          <button id="manage-prev" type="button" disabled class="oh-btn oh-btn-secondary min-h-9 px-3 text-xs">上一页</button>
+          <button id="manage-next" type="button" disabled class="oh-btn oh-btn-secondary min-h-9 px-3 text-xs">下一页</button>
         </div>
         <div id="manage-queue" class="mt-3 space-y-3" aria-live="polite"></div>
-        <details id="manage-layers" class="mt-4 border-t border-white/10 pt-4">
-          <summary class="cursor-pointer text-sm font-semibold">图层审核</summary>
+        <details id="manage-layers" class="mt-4 border-t border-[var(--oh-border-subtle)] pt-4">
+          <summary class="cursor-pointer text-sm font-semibold text-[var(--oh-ink-primary)]">图层审核</summary>
           <div id="manage-layer-queue" class="mt-3 space-y-3"></div>
         </details>
       </section>
       <details id="manage-layer-tools" class="workspace-panel">
-        <summary class="cursor-pointer text-lg font-bold text-white">业务图层与 GeoJSON</summary>
+        <summary class="oh-section-title cursor-pointer text-[var(--oh-ink-primary)]">业务图层与 GeoJSON</summary>
         <form id="manage-layer-form" class="mt-4 grid gap-4 sm:grid-cols-2">
-          <label class="text-sm">图层标识<input name="layerId" required pattern="[a-z][a-z0-9_-]{0,63}" placeholder="offshore_facilities" class="mt-2 block w-full rounded-lg border border-white/20 bg-slate-950 p-2 text-white" /></label>
-          <label class="text-sm">中文名称<input name="titleZh" required maxlength="160" class="mt-2 block w-full rounded-lg border border-white/20 bg-slate-950 p-2 text-white" /></label>
-          <label class="text-sm">英文名称<input name="titleEn" maxlength="160" class="mt-2 block w-full rounded-lg border border-white/20 bg-slate-950 p-2 text-white" /></label>
-          <label class="text-sm">几何类型<select name="geometryType" class="mt-2 block w-full rounded-lg border border-white/20 bg-slate-950 p-2 text-white"><option value="point">点</option><option value="line">线</option><option value="polygon">面</option><option value="mixed">混合</option></select></label>
-          <label class="text-sm">颜色<input name="color" type="color" value="#a78bfa" class="mt-2 block h-10 w-full rounded-lg border border-white/20 bg-slate-950 p-1" /></label>
-          <label class="flex items-center gap-2 text-sm"><input name="defaultVisible" type="checkbox" checked /> 默认显示</label>
-          <div class="sm:col-span-2"><button type="submit" class="rounded-lg border border-cyan-300/40 px-4 py-2 text-sm text-cyan-200">保存内部草稿</button></div>
+          <label class="text-sm text-[var(--oh-ink-secondary)]">图层标识<input name="layerId" required pattern="[a-z][a-z0-9_-]{0,63}" placeholder="offshore_facilities" class="oh-input mt-2 block w-full" /></label>
+          <label class="text-sm text-[var(--oh-ink-secondary)]">中文名称<input name="titleZh" required maxlength="160" class="oh-input mt-2 block w-full" /></label>
+          <label class="text-sm text-[var(--oh-ink-secondary)]">英文名称<input name="titleEn" maxlength="160" class="oh-input mt-2 block w-full" /></label>
+          <label class="text-sm text-[var(--oh-ink-secondary)]">几何类型<select name="geometryType" class="oh-select mt-2 block w-full"><option value="point">点</option><option value="line">线</option><option value="polygon">面</option><option value="mixed">混合</option></select></label>
+          <label class="text-sm text-[var(--oh-ink-secondary)]">颜色<input name="color" type="color" value="#a78bfa" class="oh-input mt-2 block h-11 w-full p-1" /></label>
+          <label class="flex items-center gap-2 text-sm text-[var(--oh-ink-secondary)]"><input name="defaultVisible" type="checkbox" checked class="h-4 w-4 rounded-[4px] accent-[var(--oh-accent-market)]" /> 默认显示</label>
+          <div class="sm:col-span-2"><button type="submit" class="oh-btn oh-btn-secondary">保存内部草稿</button></div>
         </form>
-        <form id="manage-feature-form" class="mt-6 space-y-3 border-t border-white/10 pt-5">
-          <label class="block text-sm">导入到图层<select id="manage-feature-layer" required class="mt-2 block w-full rounded-lg border border-white/20 bg-slate-950 p-2 text-white"></select></label>
-          <label class="block text-sm">GeoJSON 文件<input id="manage-feature-file" type="file" required accept="application/geo+json,application/json,.json,.geojson" class="mt-2 block w-full text-sm" /></label>
-          <p class="text-xs text-slate-400">支持点、线、面。要素可使用 properties.title、properties.sourceName 注明名称与来源。</p>
-          <button type="submit" class="rounded-lg border border-cyan-300/40 px-4 py-2 text-sm text-cyan-200">提交图层要素待审核</button>
+        <form id="manage-feature-form" class="mt-6 space-y-3 border-t border-[var(--oh-border-subtle)] pt-5">
+          <label class="block text-sm text-[var(--oh-ink-secondary)]">导入到图层<select id="manage-feature-layer" required class="oh-select mt-2 block w-full"></select></label>
+          <label class="block text-sm text-[var(--oh-ink-secondary)]">GeoJSON 文件<input id="manage-feature-file" type="file" required accept="application/geo+json,application/json,.json,.geojson" class="mt-2 block w-full text-sm text-[var(--oh-ink-secondary)]" /></label>
+          <p class="text-xs text-[var(--oh-ink-muted)]">支持点、线、面。要素可使用 properties.title、properties.sourceName 注明名称与来源。</p>
+          <button type="submit" class="oh-btn oh-btn-secondary">提交图层要素待审核</button>
         </form>
       </details>
       <section class="workspace-panel" aria-labelledby="documents-title">
-        <h2 id="documents-title" class="text-xl font-bold text-white">原文与附件</h2>
-        <p class="mt-2 text-xs text-slate-400">可选择当前页的机会或图层。请先在审核列表搜索其他机会。</p>
+        <h2 id="documents-title" class="oh-section-title text-[var(--oh-ink-primary)]">原文与附件</h2>
+        <p class="mt-2 text-xs text-[var(--oh-ink-muted)]">可选择当前页的机会或图层。请先在审核列表搜索其他机会。</p>
         <form id="manage-document-form" class="mt-4 space-y-4">
-          <label class="block text-sm">关联资料<select id="manage-document-target" required class="mt-2 block w-full rounded-lg border border-white/20 bg-slate-950 p-2 text-white"></select></label>
-          <label class="block text-sm">附件（最多 8 MiB）<input id="manage-document-file" type="file" required class="mt-2 block w-full text-sm" /></label>
-          <button type="submit" class="rounded-lg border border-cyan-300/40 px-4 py-2 text-sm text-cyan-200">上传私有附件</button>
+          <label class="block text-sm text-[var(--oh-ink-secondary)]">关联资料<select id="manage-document-target" required class="oh-select mt-2 block w-full"></select></label>
+          <label class="block text-sm text-[var(--oh-ink-secondary)]">附件（最多 8 MiB）<input id="manage-document-file" type="file" required class="mt-2 block w-full text-sm text-[var(--oh-ink-secondary)]" /></label>
+          <button type="submit" class="oh-btn oh-btn-secondary">上传私有附件</button>
         </form>
-        <button id="manage-list-documents" type="button" class="mt-4 text-sm text-cyan-300 underline">查看所选资料的附件</button>
+        <button id="manage-list-documents" type="button" class="oh-btn oh-btn-ghost mt-4 text-[var(--oh-accent-market)] underline">查看所选资料的附件</button>
         <div id="manage-documents" class="mt-4 space-y-2 text-sm" aria-live="polite"></div>
       </section>
     </div>
@@ -102,15 +102,29 @@ const base = import.meta.env.BASE_URL;
   void initOceanHubManagement();
 </script>
 <style>
-  #om-manage {overflow-wrap:anywhere;}
-  .workspace-panel {border:1px solid rgba(148,163,184,.22);border-radius:1rem;background:rgba(24,48,77,.22);padding:clamp(1rem,3vw,1.6rem);}
-  .upload-zone {background:rgba(34,211,238,.055);}
-  .upload-zone:hover,.upload-zone:focus-within {background:rgba(34,211,238,.12);outline:2px solid #0eacc5;}
-  :global(html[data-theme="light"]) .workspace-panel {background:white;box-shadow:0 3px 16px rgba(15,23,42,.04);}
-  #om-manage :global(button:not(:disabled)) {cursor:pointer;}
-  #om-manage :global(button:not(:disabled):hover) {filter:brightness(1.15);text-decoration:underline;}
-  #om-manage :global(button:disabled) {cursor:not-allowed;}
-  #om-manage :global(select),#om-manage :global(input) {max-width:100%;}
-  #manage-import-report:not(:empty) {margin-top:.75rem;}
-  #queue-title {scroll-margin-top:6rem;}
+  #om-manage { overflow-wrap: anywhere; }
+  .workspace-panel {
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-card);
+    background: var(--oh-bg-surface);
+    padding: clamp(1rem, 3vw, 1.6rem);
+    box-shadow: none;
+  }
+  .upload-zone {
+    border: 1px dashed var(--oh-border-strong);
+    background: color-mix(in srgb, var(--oh-accent-market) 6%, transparent);
+    transition: background var(--oh-motion), border-color var(--oh-motion);
+  }
+  .upload-zone:hover,
+  .upload-zone:focus-within {
+    border-color: var(--oh-accent-market);
+    background: color-mix(in srgb, var(--oh-accent-market) 12%, transparent);
+    outline: 2px solid var(--oh-accent-market);
+  }
+  #om-manage :global(button:not(:disabled)) { cursor: pointer; }
+  #om-manage :global(button:disabled) { cursor: not-allowed; }
+  #om-manage :global(select),
+  #om-manage :global(input) { max-width: 100%; }
+  #manage-import-report:not(:empty) { margin-top: 0.75rem; }
+  #queue-title { scroll-margin-top: 6rem; }
 </style>

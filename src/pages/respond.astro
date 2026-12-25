@@ -17,64 +17,64 @@ const payload = {
   title="Respond to a Supplier EOI | OceanHub"
   description="Submit capability-specific supplier evidence into the OceanHub review workflow."
 >
-  <section class="mx-auto max-w-6xl px-6 pb-20 pt-16 sm:px-8 md:pt-24">
+  <section class="mx-auto max-w-6xl px-6 pb-16 pt-12 sm:px-8 md:pt-16">
     <div class="max-w-3xl">
-      <p class="font-mono text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">Supplier response</p>
-      <h1 class="mt-4 font-display text-4xl font-black tracking-tight text-white sm:text-6xl">Respond with evidence, capability by capability.</h1>
-      <p class="mt-6 text-lg leading-relaxed text-slate-300">Claim only what your organization can support. Claimed capabilities require one primary evidence item; everything else is recorded as not claimed. Submission enters OceanHub as <strong class="text-white">evidence-submitted</strong>, never automatically supported.</p>
+      <p class="oh-status-badge" data-tone="market">Supplier response</p>
+      <h1 class="oh-title mt-4 text-[var(--oh-ink-primary)]">Respond with evidence, capability by capability.</h1>
+      <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)] sm:text-base">Claim only what your organization can support. Claimed capabilities require one primary evidence item; everything else is recorded as not claimed. Submission enters OceanHub as <strong class="font-semibold text-[var(--oh-ink-primary)]">evidence-submitted</strong>, never automatically supported.</p>
     </div>
 
-    <div id="supplier-response-invalid" class="mt-10 hidden rounded-2xl border border-amber-400/20 bg-amber-500/5 p-6 text-sm leading-relaxed text-slate-300">
+    <div id="supplier-response-invalid" class="oh-panel mt-10 hidden p-6 text-sm leading-relaxed text-[var(--oh-ink-primary)]" style="border-color: var(--oh-accent-warn); background: color-mix(in srgb, var(--oh-accent-warn) 8%, var(--oh-bg-surface));">
       This response link is incomplete or contains unknown provider/capability identifiers. Ask the buyer to regenerate the supplier response packet from OceanHub.
     </div>
 
     <div id="supplier-response-app" class="mt-10 hidden">
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <aside class="lg:col-span-4">
-          <div class="rounded-2xl border border-white/10 bg-white/[0.025] p-6">
-            <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">Tracked EOI request</p>
+          <div class="oh-panel p-6">
+            <p class="font-mono text-xs text-[var(--oh-ink-muted)]">Tracked EOI request</p>
             <dl class="mt-4 space-y-4 text-sm">
-              <div><dt class="text-xs text-slate-500">Request ID</dt><dd id="supplier-request-id" class="mt-1 break-all font-mono text-slate-200"></dd></div>
-              <div><dt class="text-xs text-slate-500">Mapped provider</dt><dd id="supplier-provider-name" class="mt-1 font-bold text-white"></dd></div>
-              <div><dt class="text-xs text-slate-500">Project / region</dt><dd id="supplier-project-context" class="mt-1 text-slate-300"></dd></div>
-              <div><dt class="text-xs text-slate-500">Lifecycle / focus</dt><dd id="supplier-stage-focus" class="mt-1 text-slate-300"></dd></div>
+              <div><dt class="text-xs text-[var(--oh-ink-muted)]">Request ID</dt><dd id="supplier-request-id" class="mt-1 break-all font-mono text-[var(--oh-ink-primary)]"></dd></div>
+              <div><dt class="text-xs text-[var(--oh-ink-muted)]">Mapped provider</dt><dd id="supplier-provider-name" class="mt-1 font-semibold text-[var(--oh-ink-primary)]"></dd></div>
+              <div><dt class="text-xs text-[var(--oh-ink-muted)]">Project / region</dt><dd id="supplier-project-context" class="mt-1 text-[var(--oh-ink-secondary)]"></dd></div>
+              <div><dt class="text-xs text-[var(--oh-ink-muted)]">Lifecycle / focus</dt><dd id="supplier-stage-focus" class="mt-1 text-[var(--oh-ink-secondary)]"></dd></div>
             </dl>
-            <p class="mt-5 border-t border-white/10 pt-5 text-xs leading-relaxed text-slate-500">Public-source mapping is only a discovery signal. This response creates a separate supplier-submitted evidence record that must be reviewed.</p>
+            <p class="mt-5 border-t border-[var(--oh-border-subtle)] pt-5 text-xs leading-relaxed text-[var(--oh-ink-muted)]">Public-source mapping is only a discovery signal. This response creates a separate supplier-submitted evidence record that must be reviewed.</p>
           </div>
         </aside>
 
         <div class="lg:col-span-8">
           <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
-              <label for="supplier-org" class="mb-2 block text-xs font-bold text-slate-200">Organization</label>
-              <input id="supplier-org" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white focus:border-cyan-400 focus:outline-none" />
+              <label for="supplier-org" class="mb-2 block text-xs font-semibold text-[var(--oh-ink-primary)]">Organization</label>
+              <input id="supplier-org" class="oh-input w-full" />
             </div>
             <div>
-              <label for="supplier-contact" class="mb-2 block text-xs font-bold text-slate-200">Response contact email</label>
-              <input id="supplier-contact" type="email" placeholder="name@company.com" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none" />
+              <label for="supplier-contact" class="mb-2 block text-xs font-semibold text-[var(--oh-ink-primary)]">Response contact email</label>
+              <input id="supplier-contact" type="email" placeholder="name@company.com" class="oh-input w-full" />
             </div>
             <div class="sm:col-span-2">
-              <label for="supplier-regions" class="mb-2 block text-xs font-bold text-slate-200">Operating regions / mobilization basis</label>
-              <input id="supplier-regions" placeholder="e.g. North Sea; APAC; global vessel fleet" class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none" />
+              <label for="supplier-regions" class="mb-2 block text-xs font-semibold text-[var(--oh-ink-primary)]">Operating regions / mobilization basis</label>
+              <input id="supplier-regions" placeholder="e.g. North Sea; APAC; global vessel fleet" class="oh-input w-full" />
             </div>
           </div>
 
-          <div class="mt-8 border-t border-white/10 pt-8">
+          <div class="mt-8 border-t border-[var(--oh-border-subtle)] pt-8">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-cyan-300">Requested capabilities</p>
-                <h2 class="mt-2 text-2xl font-black text-white">Claim only what you can support with evidence.</h2>
+                <p class="font-mono text-xs text-[var(--oh-accent-market)]">Requested capabilities</p>
+                <h2 class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">Claim only what you can support with evidence.</h2>
               </div>
-              <p class="text-xs text-slate-500">Unchecked capabilities are recorded as not claimed.</p>
+              <p class="text-xs text-[var(--oh-ink-muted)]">Unchecked capabilities are recorded as not claimed.</p>
             </div>
             <div id="supplier-capability-list" class="mt-6 space-y-4"></div>
           </div>
 
-          <div class="mt-8 border-t border-white/10 pt-8">
-            <button id="submit-supplier-response" type="button" class="rounded-xl bg-cyan-400 px-5 py-3 text-xs font-black text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50">Submit evidence response</button>
-            <p id="supplier-response-status" class="mt-3 text-xs text-slate-500" aria-live="polite"></p>
-            <div id="supplier-response-success" class="mt-5 hidden rounded-2xl border border-emerald-400/20 bg-emerald-500/5 p-5 text-sm leading-relaxed text-slate-300">
-              <strong class="text-emerald-200">Evidence response received.</strong> Claimed capabilities are now in <code class="text-emerald-100">evidence-submitted</code> state and await reviewer assessment. Resubmitting this same tracked response replaces the supplier evidence and resets affected claims for review.
+          <div class="mt-8 border-t border-[var(--oh-border-subtle)] pt-8">
+            <button id="submit-supplier-response" type="button" class="oh-btn oh-btn-primary">Submit evidence response</button>
+            <p id="supplier-response-status" class="mt-3 text-xs text-[var(--oh-ink-muted)]" aria-live="polite"></p>
+            <div id="supplier-response-success" class="oh-panel mt-5 hidden p-5 text-sm leading-relaxed text-[var(--oh-ink-secondary)]" style="border-color: var(--oh-accent-vessel); background: color-mix(in srgb, var(--oh-accent-vessel) 8%, var(--oh-bg-surface));">
+              <strong class="font-semibold text-[var(--oh-accent-vessel)]">Evidence response received.</strong> Claimed capabilities are now in <code class="font-mono text-xs text-[var(--oh-ink-primary)]">evidence-submitted</code> state and await reviewer assessment. Resubmitting this same tracked response replaces the supplier evidence and resets affected claims for review.
             </div>
           </div>
         </div>
@@ -121,14 +121,14 @@ const payload = {
     const evidenceOptions = Object.entries(data.evidenceTypes).map(([key, label]) => `<option value="${esc(key)}">${esc(label)}</option>`).join('');
     const list = document.getElementById('supplier-capability-list');
     if (list) list.innerHTML = requestedCapabilities.map((capability) => `
-      <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5" data-supplier-assertion="${esc(capability.id)}">
+      <section class="oh-panel p-5" data-supplier-assertion="${esc(capability.id)}">
         <label class="flex cursor-pointer items-start gap-3">
-          <input type="checkbox" class="supplier-claim mt-1 h-4 w-4 rounded border-white/20 bg-slate-950" value="${esc(capability.id)}" />
-          <span><span class="block text-sm font-bold text-white">${esc(capability.label)}</span><span class="mt-1 block font-mono text-[10px] text-slate-500">${esc(capability.id)}${mappedIds.has(capability.id) ? ' · public mapping match' : ' · not in current public mapping'}</span><span class="mt-2 block text-xs leading-relaxed text-slate-400">${esc(capability.summary)}</span></span>
+          <input type="checkbox" class="supplier-claim mt-1 h-4 w-4 rounded-[4px] border border-[var(--oh-border-strong)] accent-[var(--oh-accent-market)]" value="${esc(capability.id)}" />
+          <span><span class="block text-sm font-semibold text-[var(--oh-ink-primary)]">${esc(capability.label)}</span><span class="mt-1 block font-mono text-xs text-[var(--oh-ink-muted)]">${esc(capability.id)}${mappedIds.has(capability.id) ? ' · public mapping match' : ' · not in current public mapping'}</span><span class="mt-2 block text-xs leading-relaxed text-[var(--oh-ink-secondary)]">${esc(capability.summary)}</span></span>
         </label>
         <div class="supplier-evidence-fields mt-5 hidden grid-cols-1 gap-4 sm:grid-cols-2">
-          <div><label class="mb-2 block text-[11px] font-bold text-slate-300">Primary evidence type</label><select class="supplier-evidence-type w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2.5 text-xs text-white">${evidenceOptions}</select></div>
-          <div class="sm:col-span-2"><label class="mb-2 block text-[11px] font-bold text-slate-300">Evidence detail</label><textarea class="supplier-evidence-detail min-h-24 w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2.5 text-xs leading-relaxed text-white placeholder:text-slate-600" placeholder="Reference project, asset, dataset, procedure, credential or assessment. Include client/project/date/URL where appropriate."></textarea></div>
+          <div><label class="mb-2 block text-xs font-semibold text-[var(--oh-ink-secondary)]">Primary evidence type</label><select class="supplier-evidence-type oh-select w-full">${evidenceOptions}</select></div>
+          <div class="sm:col-span-2"><label class="mb-2 block text-xs font-semibold text-[var(--oh-ink-secondary)]">Evidence detail</label><textarea class="supplier-evidence-detail oh-textarea min-h-24 w-full leading-relaxed" placeholder="Reference project, asset, dataset, procedure, credential or assessment. Include client/project/date/URL where appropriate."></textarea></div>
         </div>
       </section>`).join('');
 

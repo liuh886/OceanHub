@@ -44,59 +44,57 @@ const maps = [
   description="OceanHub 欧洲能源图集：可叠加的 Map Atlas 图层示范——欧洲地热资源与项目分布、欧洲 TZ 浅滩海陆过渡带、中东欧与乌克兰油气勘探机会图。"
   lang="zh-CN"
 >
-  <section class="py-20 md:py-28">
-    <div class="max-w-[1600px] mx-auto px-6 sm:px-8 md:px-12">
-      <div class="max-w-4xl mb-14 reveal">
-        <div class="hud-badge mb-4">
+  <section class="py-16 md:py-24">
+    <div class="mx-auto max-w-7xl px-6 sm:px-8">
+      <div class="mb-12 max-w-4xl reveal">
+        <div class="oh-status-badge mb-4" data-tone="market">
           <Icon name="layers" size={14} /> EUROPE ATLAS · 可叠加图层
         </div>
-        <h1 class="heading-section text-white">三张欧洲专题地图，<br class="hidden sm:block" />一套可复用的图层方法</h1>
-        <p class="text-lg md:text-xl text-slate-300 font-light leading-relaxed mt-6">
-          每张图都由一份声明式 <code class="text-cyan-300 font-mono text-sm">map.spec.json</code> 驱动：本地栅格、多边形、线、分类符号点与引线标注按顺序叠加，
-          每个专题图层可独立开关；标题卡内可一键切换 <strong class="text-cyan-200 font-semibold">中 / EN</strong>；网页与 1920×1080 报告 PNG 来自同一份构建结果，离线运行、不请求外部瓦片。
+        <h1 class="oh-title text-[var(--oh-ink-primary)]">三张欧洲专题地图，<br class="hidden sm:block" />一套可复用的图层方法</h1>
+        <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)] md:text-base">
+          每张图都由一份声明式 <code class="font-mono text-sm text-[var(--oh-accent-vessel)]">map.spec.json</code> 驱动：本地栅格、多边形、线、分类符号点与引线标注按顺序叠加，
+          每个专题图层可独立开关；标题卡内可一键切换 <strong class="font-semibold text-[var(--oh-ink-primary)]">中 / EN</strong>；网页与 1920×1080 报告 PNG 来自同一份构建结果，离线运行、不请求外部瓦片。
         </p>
-        <div class="flex flex-wrap gap-3 mt-8">
-          <a href={url('opportunity-map/')} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/50 hover:text-white">
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href={url('opportunity-map/')} class="oh-btn oh-btn-secondary">
             <Icon name="globe" size={14} /> 返回机会地图
           </a>
-          <a href={url('')} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-sm font-semibold text-slate-200 transition hover:border-cyan-300/50 hover:text-white">
+          <a href={url('')} class="oh-btn oh-btn-secondary">
             <Icon name="home" size={14} /> OceanHub 首页
           </a>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {maps.map((map, index) => (
-          <article class="glass-card flex flex-col overflow-hidden reveal" style={`transition-delay: ${index * 90}ms;`}>
-            <a href={url(`europe-atlas/${map.slug}/`)} class="group block relative aspect-[16/9] overflow-hidden border-b border-white/10 bg-slate-900" aria-label={`打开交互地图：${map.title}`}>
+          <article class="oh-panel flex flex-col overflow-hidden reveal" style={`transition-delay: ${index * 90}ms;`}>
+            <a href={url(`europe-atlas/${map.slug}/`)} class="group block aspect-[16/9] overflow-hidden bg-[var(--oh-map-water)]" aria-label={`打开交互地图：${map.title}`}>
               <img
                 src={url(map.image)}
                 alt={`${map.title}预览`}
                 width="1200"
                 height="675"
                 loading={index === 0 ? 'eager' : 'lazy'}
-                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                class="atlas-preview-img h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               />
-              <span class="absolute left-3 top-3 rounded border border-cyan-300/30 bg-slate-950/70 px-2.5 py-1 text-[10px] font-mono font-bold tracking-[0.14em] text-cyan-200 backdrop-blur">
-                {map.badge}
-              </span>
             </a>
-            <div class="flex flex-1 flex-col gap-4 p-6 md:p-7">
-              <div>
-                <h2 class="text-2xl font-black leading-tight text-white font-display">{map.title}</h2>
-                <p class="mt-2 text-xs font-mono tracking-wide text-cyan-300">{map.subtitle}</p>
+            <div class="flex flex-1 flex-col p-6 md:p-7">
+              <div class="flex-1 pb-5">
+                <p class="oh-badge font-mono text-[var(--oh-accent-vessel)]">{map.badge}</p>
+                <h2 class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">{map.title}</h2>
+                <p class="oh-meta mt-1">{map.subtitle}</p>
+                <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{map.description}</p>
+                <ul class="mt-4 flex flex-wrap gap-2" aria-label="图层与数据特点">
+                  {map.tags.map((tag) => (
+                    <li class="evidence-chip">{tag}</li>
+                  ))}
+                </ul>
               </div>
-              <p class="text-sm leading-relaxed text-slate-300 font-light">{map.description}</p>
-              <ul class="flex flex-wrap gap-2 mt-auto pt-2" aria-label="图层与数据特点">
-                {map.tags.map((tag) => (
-                  <li class="evidence-chip">{tag}</li>
-                ))}
-              </ul>
-              <div class="flex flex-wrap items-center gap-3 pt-4 border-t border-white/10">
-                <a href={url(`europe-atlas/${map.slug}/`)} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-cyan-300/40 bg-cyan-300 px-4 text-sm font-bold text-slate-950 transition hover:bg-cyan-200">
+              <div class="mt-auto flex flex-wrap items-center gap-3 border-t border-[var(--oh-border-subtle)] pt-5">
+                <a href={url(`europe-atlas/${map.slug}/`)} class="oh-btn oh-btn-primary">
                   打开交互地图 <Icon name="arrow-right" size={14} class="oh-icon-link" />
                 </a>
-                <a href={url(map.image)} target="_blank" rel="noopener" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 px-3 text-xs font-mono text-slate-300 transition hover:border-white/30 hover:text-white">
+                <a href={url(map.image)} target="_blank" rel="noopener" class="oh-btn oh-btn-secondary">
                   查看 1920×1080 导出图
                 </a>
               </div>
@@ -105,25 +103,25 @@ const maps = [
         ))}
       </div>
 
-      <div class="glass-card mt-10 p-6 md:p-8 reveal">
-        <div class="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8">
+      <div class="oh-panel mt-10 p-6 md:p-8 reveal">
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-[1.25fr_1fr]">
           <div>
-            <h2 class="text-xl md:text-2xl font-black text-white font-display">怎么复用这些图层</h2>
-            <p class="mt-3 text-sm md:text-base leading-relaxed text-slate-300 font-light">
-              这三张图使用同一套 Map Atlas 配方：<code class="text-cyan-300 font-mono text-xs">raster</code>（本地地理配准栅格）、
-              <code class="text-cyan-300 font-mono text-xs">polygons</code>（分类填充 / 描边 / 虚线）、
-              <code class="text-cyan-300 font-mono text-xs">lines</code>（管廊 / 经纬网）、
-              <code class="text-cyan-300 font-mono text-xs">symbols</code>（圆 / 方 / 三角 / 菱形 / 环分类符号点）、
-              <code class="text-cyan-300 font-mono text-xs">labels</code>（普通标签与引线标注框），以及原有的
-              <code class="text-cyan-300 font-mono text-xs">choropleth</code> 与 <code class="text-cyan-300 font-mono text-xs">bubble-cluster</code>。
-              以后新增区域或主题，只需准备数据并写一份规格，按绘制顺序叠加图层并设置 <code class="text-cyan-300 font-mono text-xs">toggleable</code>，不需要改引擎代码。视觉风格已按名注册（<code class="text-cyan-300 font-mono text-xs">atlas-warm</code> 图志·暖纸、<code class="text-cyan-300 font-mono text-xs">atlas-coast</code> 图志·浅滩等，<code class="text-cyan-300 font-mono text-xs">atlas-styles/registry.json</code>），由 token 驱动基础图层换色；每个专题地图的核心数据层都已注册为可复用图层包（<code class="text-cyan-300 font-mono text-xs">atlas-layers/registry.json</code>），其他地图可用 <code class="text-cyan-300 font-mono text-xs">&#123;"use": "图层包 id"&#125;</code> 直接叠加；TZ 核心图层已扩展到全球覆盖（全球水深、0–5 m 浅水带与全球项目候选区图层包）。
+            <h2 class="oh-section-title text-[var(--oh-ink-primary)]">怎么复用这些图层</h2>
+            <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
+              这三张图使用同一套 Map Atlas 配方：<code class="font-mono text-xs text-[var(--oh-accent-vessel)]">raster</code>（本地地理配准栅格）、
+              <code class="font-mono text-xs text-[var(--oh-accent-vessel)]">polygons</code>（分类填充 / 描边 / 虚线）、
+              <code class="font-mono text-xs text-[var(--oh-accent-vessel)]">lines</code>（管廊 / 经纬网）、
+              <code class="font-mono text-xs text-[var(--oh-accent-vessel)]">symbols</code>（圆 / 方 / 三角 / 菱形 / 环分类符号点）、
+              <code class="font-mono text-xs text-[var(--oh-accent-vessel)]">labels</code>（普通标签与引线标注框），以及原有的
+              <code class="font-mono text-xs text-[var(--oh-accent-vessel)]">choropleth</code> 与 <code class="font-mono text-xs text-[var(--oh-accent-vessel)]">bubble-cluster</code>。
+              以后新增区域或主题，只需准备数据并写一份规格，按绘制顺序叠加图层并设置 <code class="font-mono text-xs text-[var(--oh-accent-vessel)]">toggleable</code>，不需要改引擎代码。视觉风格已按名注册（<code class="font-mono text-xs text-[var(--oh-accent-vessel)]">atlas-warm</code> 图志·暖纸、<code class="font-mono text-xs text-[var(--oh-accent-vessel)]">atlas-coast</code> 图志·浅滩等，<code class="font-mono text-xs text-[var(--oh-accent-vessel)]">atlas-styles/registry.json</code>），由 token 驱动基础图层换色；每个专题地图的核心数据层都已注册为可复用图层包（<code class="font-mono text-xs text-[var(--oh-accent-vessel)]">atlas-layers/registry.json</code>），其他地图可用 <code class="font-mono text-xs text-[var(--oh-accent-vessel)]">&#123;"use": "图层包 id"&#125;</code> 直接叠加；TZ 核心图层已扩展到全球覆盖（全球水深、0–5 m 浅水带与全球项目候选区图层包）。
             </p>
           </div>
-          <div class="text-xs leading-relaxed text-slate-400 font-light">
-            <h3 class="text-sm font-bold text-slate-200 mb-2">数据来源与使用边界</h3>
+          <div class="text-xs leading-relaxed text-[var(--oh-ink-secondary)]">
+            <h3 class="mb-2 text-sm font-semibold text-[var(--oh-ink-primary)]">数据来源与使用边界</h3>
             <p>
               地形与水深：NOAA ETOPO1（公共领域）；国界：Natural Earth 1:50m（公共领域）；热流样点：IHFC Global Heat Flow Database R2024（CC BY 4.0，本地 IDW 插值示意）；
-              盆地、项目区块、管廊与点位为公开资料整理的简化示意几何，<strong class="text-slate-300 font-semibold">不是官方许可边界、资产坐标、工程路由或投资依据</strong>。
+              盆地、项目区块、管廊与点位为公开资料整理的简化示意几何，<strong class="font-semibold text-[var(--oh-ink-primary)]">不是官方许可边界、资产坐标、工程路由或投资依据</strong>。
               所有地图仅在浏览器本地渲染，不依赖商业底图密钥或外部瓦片服务。
             </p>
             <p class="mt-3">
@@ -135,3 +133,8 @@ const maps = [
     </div>
   </section>
 </Layout>
+
+<style>
+  .atlas-preview-img { border-bottom: 1px solid var(--oh-border-subtle); }
+  html[data-theme='dark'] .atlas-preview-img { filter: brightness(0.9); }
+</style>

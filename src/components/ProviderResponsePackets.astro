@@ -6,13 +6,13 @@ const responsePath = `${base}respond/`;
 const statusPath = `${base}status/`;
 ---
 
-<section id="provider-response-builder" class="mt-10 hidden rounded-2xl border border-white/10 bg-white/[0.02] p-6 sm:p-8" data-response-path={responsePath} data-status-path={statusPath} data-intake-url={oceanhubBackend.intakeUrl} aria-labelledby="provider-response-title">
+<section id="provider-response-builder" class="oh-panel mt-10 hidden p-6 sm:p-8" data-response-path={responsePath} data-status-path={statusPath} data-intake-url={oceanhubBackend.intakeUrl} aria-labelledby="provider-response-title">
   <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-    <div><p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300">EOI response loop</p><h2 id="provider-response-title" class="mt-2 text-2xl font-black text-white">Select 2–5 providers and open a tracked EOI.</h2><p class="mt-2 max-w-3xl text-xs leading-relaxed text-slate-500">The persisted request becomes the single source for supplier response and review status. Outreach remains in your procurement channel.</p></div>
-    <button id="generate-provider-packets" type="button" disabled class="shrink-0 rounded-xl bg-emerald-400 px-5 py-3 text-xs font-black text-slate-950 disabled:cursor-not-allowed disabled:opacity-40">Open tracked EOI</button>
+    <div><p class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">EOI response loop</p><h2 id="provider-response-title" class="mt-2 text-2xl font-semibold text-[var(--oh-ink-primary)]">Select 2–5 providers and open a tracked EOI.</h2><p class="mt-2 max-w-3xl text-xs leading-relaxed text-[var(--oh-ink-secondary)]">The persisted request becomes the single source for supplier response and review status. Outreach remains in your procurement channel.</p></div>
+    <button id="generate-provider-packets" type="button" disabled class="oh-btn oh-btn-primary shrink-0">Open tracked EOI</button>
   </div>
-  <p id="provider-selection-status" class="mt-4 text-xs text-slate-500" aria-live="polite">Select at least 2 candidate providers from the shortlist above.</p>
-  <div id="buyer-tracking-link" class="mt-5 hidden rounded-xl border border-cyan-400/20 bg-cyan-500/5 p-4 text-xs text-slate-300"></div>
+  <p id="provider-selection-status" class="mt-4 text-xs text-[var(--oh-ink-muted)]" aria-live="polite">Select at least 2 candidate providers from the shortlist above.</p>
+  <div id="buyer-tracking-link" class="mt-5 hidden rounded-[var(--oh-radius-card)] border border-[var(--oh-accent-market)] bg-[var(--oh-bg-elevated)] p-4 text-xs text-[var(--oh-ink-secondary)]"></div>
   <div id="provider-response-packets" class="mt-6 hidden space-y-5"></div>
 </section>
 
@@ -73,8 +73,8 @@ const statusPath = `${base}status/`;
       const provider = providers.find((item) => item.id === providerId);
       if (!provider) return;
       const label = document.createElement('label');
-      label.className = 'mt-4 flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.025] px-3 py-2.5 text-xs font-bold text-slate-200';
-      label.innerHTML = `<input type="checkbox" class="provider-response-select h-4 w-4 rounded border-white/20 bg-slate-950" value="${esc(providerId)}" /> <span>Select ${esc(provider.name)} for response request</span>`;
+      label.className = 'mt-4 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--oh-radius-control)] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-3 py-2.5 text-xs font-semibold text-[var(--oh-ink-primary)] transition-colors duration-150 hover:border-[var(--oh-border-strong)]';
+      label.innerHTML = `<input type="checkbox" class="provider-response-select h-4 w-4 shrink-0 rounded-[4px] border border-[var(--oh-border-strong)] bg-[var(--oh-bg-surface)] accent-[var(--oh-accent-market)]" value="${esc(providerId)}" /> <span>Select ${esc(provider.name)} for response request</span>`;
       card.appendChild(label);
       label.querySelector('input')?.addEventListener('change', () => { resetPackets(); updateSelectionState(); });
     });
@@ -121,7 +121,7 @@ const statusPath = `${base}status/`;
       const { requestId, buyerToken } = await createTrackedRequest(required, chosenProviders, stageLabel, focusLabel, projectContext);
       const statusUrl = new URL(statusPath, window.location.origin);
       statusUrl.searchParams.set('request', requestId); statusUrl.searchParams.set('token', buyerToken);
-      if (tracking) { tracking.innerHTML = `<strong class="text-cyan-100">Buyer tracking link:</strong> <a class="ml-1 break-all text-cyan-300" href="${esc(statusUrl.toString())}" target="_blank" rel="noopener noreferrer">${esc(statusUrl.toString())}</a><p class="mt-2 text-slate-500">Keep this private URL. It exposes review states, not supplier evidence detail.</p>`; tracking.classList.remove('hidden'); }
+      if (tracking) { tracking.innerHTML = `<strong class="font-semibold text-[var(--oh-ink-primary)]">Buyer tracking link:</strong> <a class="ml-1 break-all font-medium text-[var(--oh-accent-market)] hover:underline" href="${esc(statusUrl.toString())}" target="_blank" rel="noopener noreferrer">${esc(statusUrl.toString())}</a><p class="mt-2 text-[var(--oh-ink-muted)]">Keep this private URL. It exposes review states, not supplier evidence detail.</p>`; tracking.classList.remove('hidden'); }
 
       packets.innerHTML = chosenProviders.map((provider) => {
         const mapped = requiredIds.filter((id) => provider.capabilityIds.includes(id));
@@ -129,7 +129,7 @@ const statusPath = `${base}status/`;
         const url = new URL(responsePath, window.location.origin);
         url.searchParams.set('request', requestId); url.searchParams.set('provider', provider.id); url.searchParams.set('caps', requiredIds.join(',')); url.searchParams.set('mapped', mapped.join(',')); url.searchParams.set('project', projectContext); url.searchParams.set('stage', stageLabel); url.searchParams.set('focus', focusLabel);
         const text = ['OceanHub — Supplier EOI Response Request', '', `Request ID: ${requestId}`, `Provider: ${provider.name} (${provider.id})`, `Project / region: ${projectContext}`, `Lifecycle stage: ${stageLabel}`, `Decision focus: ${focusLabel}`, '', 'Public-source mapped capabilities:', ...(mapped.length ? mapped.map((id) => `- ${id} — ${capabilityById.get(id) || id}`) : ['- None']), '', 'Requirements not covered by the current public mapping:', ...(missing.length ? missing.map((id) => `- ${id} — ${capabilityById.get(id) || id}`) : ['- None']), '', 'Supplier action requested:', '- Respond to every requested canonical capability.', '- Claim a capability only with capability-specific supporting evidence.', '- State operating region / mobilization basis and material subcontracting.', '', `Structured response link: ${url.toString()}`, '', 'OceanHub note: supplier evidence remains evidence-submitted until an explicit review outcome is recorded.'].join('\n');
-        return `<article class="rounded-2xl border border-white/10 bg-black/20 p-5" data-provider-response-packet="${esc(provider.id)}"><div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><p class="font-mono text-[10px] uppercase text-emerald-300">${esc(requestId)}</p><h3 class="mt-1 text-lg font-bold text-white">${esc(provider.name)} response packet</h3></div><a href="${esc(url.toString())}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-100">Open supplier response ↗</a></div><pre class="provider-response-text mt-4 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border border-white/10 bg-slate-950/60 p-4 text-[11px] leading-5 text-slate-400">${esc(text)}</pre><button type="button" class="copy-provider-response mt-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-bold text-white">Copy response request</button></article>`;
+        return `<article class="rounded-[var(--oh-radius-card)] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] p-5" data-provider-response-packet="${esc(provider.id)}"><div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><p class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">${esc(requestId)}</p><h3 class="mt-1 text-lg font-semibold text-[var(--oh-ink-primary)]">${esc(provider.name)} response packet</h3></div><a href="${esc(url.toString())}" target="_blank" rel="noopener noreferrer" class="oh-btn oh-btn-secondary shrink-0">Open supplier response ↗</a></div><pre class="provider-response-text mt-4 max-h-72 overflow-auto whitespace-pre-wrap rounded-[var(--oh-radius-control)] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-surface)] p-4 font-mono text-xs leading-5 text-[var(--oh-ink-secondary)]">${esc(text)}</pre><button type="button" class="copy-provider-response oh-btn oh-btn-secondary mt-3">Copy response request</button></article>`;
       }).join('');
       packets.classList.remove('hidden');
       packets.querySelectorAll<HTMLButtonElement>('.copy-provider-response').forEach((button) => button.addEventListener('click', () => copyText(button, button.closest('[data-provider-response-packet]')?.querySelector('.provider-response-text')?.textContent || '')));

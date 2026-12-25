@@ -13,50 +13,50 @@ const sortedInsights = insights.sort((a, b) => b.data.publishDate.valueOf() - a.
   title="Marine Intelligence | OceanHub"
   description="Technical context and multidisciplinary analysis on offshore CCUS, site characterisation, 4D monitoring, and marine development decisions."
 >
-  <section class="py-20 md:py-32">
-    <div class="max-w-[1760px] mx-auto px-6 sm:px-8 md:px-12">
+  <section class="py-14 md:py-20">
+    <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <!-- Header -->
-      <div class="text-center max-w-4xl mx-auto mb-20 reveal">
-        <div class="hud-badge mb-4">
-          <Icon name="book" size={14} /> TECHNICAL INTELLIGENCE
-        </div>
-        <h1 class="heading-section">Context for offshore decisions</h1>
-        <p class="text-lg md:text-2xl text-slate-300 font-light leading-relaxed">
+      <div class="reveal max-w-3xl">
+        <span class="oh-status-badge" data-tone="market">
+          <Icon name="book" size={14} /> Technical intelligence
+        </span>
+        <h1 class="oh-title mt-4 text-[var(--oh-ink-primary)]">Context for offshore decisions</h1>
+        <p class="mt-4 text-base leading-relaxed text-[var(--oh-ink-secondary)]">
           Focused technical briefs on offshore monitoring, deepwater site characterisation, and evidence protocols needed to eliminate subsurface uncertainty.
         </p>
       </div>
 
       <!-- Insights Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
+      <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
         {sortedInsights.map((insight, index) => (
           <article
-            class="glass-card p-8 md:p-12 flex flex-col justify-between group reveal relative overflow-hidden"
-            style={`transition-delay: ${index * 100}ms;`}
+            class="oh-panel reveal group flex h-full flex-col p-6 transition-colors hover:border-[var(--oh-border-strong)] sm:p-8"
+            style={`transition-delay: ${index * 60}ms;`}
           >
             <div>
-              <div class="flex flex-wrap items-center gap-3 mb-6">
-                <time datetime={insight.data.publishDate.toISOString()} class="text-xs font-mono text-cyan-400">
+              <div class="mb-5 flex flex-wrap items-center gap-2.5">
+                <time datetime={insight.data.publishDate.toISOString()} class="font-mono text-xs font-medium text-[var(--oh-accent-market)]">
                   {insight.data.publishDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
                 </time>
-                <span class="text-slate-600">•</span>
+                <span class="text-[var(--oh-ink-muted)]" aria-hidden="true">·</span>
                 {insight.data.tags.map((tag) => <span class="evidence-chip">{tag}</span>)}
               </div>
 
-              <h2 class="text-2xl md:text-3xl font-black leading-tight text-white group-hover:text-cyan-300 transition-colors mb-4 font-display">
+              <h2 class="oh-section-title mb-3 text-[var(--oh-ink-primary)] transition-colors group-hover:text-[var(--oh-accent-market)]">
                 <a href={url(`insights/${insight.id}/`)}>{insight.data.title}</a>
               </h2>
 
-              <p class="text-slate-300 text-sm md:text-base font-light leading-relaxed mb-8">
+              <p class="mb-6 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
                 {insight.data.description}
               </p>
             </div>
 
-            <div class="flex items-center justify-between pt-6 border-t border-white/10">
+            <div class="mt-auto flex items-center justify-between gap-4 border-t border-[var(--oh-border-subtle)] pt-5">
               <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-                <span class="text-xs font-mono text-slate-300">{insight.data.author}</span>
+                <span class="h-1.5 w-1.5 rounded-[2px] bg-[var(--oh-accent-vessel)]" aria-hidden="true"></span>
+                <span class="font-mono text-xs text-[var(--oh-ink-muted)]">{insight.data.author}</span>
               </div>
-              <a href={url(`insights/${insight.id}/`)} class="text-xs font-mono font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-2 group-hover:translate-x-1 transition-transform">
+              <a href={url(`insights/${insight.id}/`)} class="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-[var(--oh-accent-market)] hover:underline">
                 <span>Read Briefing</span>
                 <Icon name="arrow-right" size={14} class="oh-icon-link" />
               </a>

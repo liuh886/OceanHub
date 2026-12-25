@@ -29,51 +29,51 @@ const catalogue = [
 ---
 
 <Layout title="Offline Briefcase | OceanHub" description="Manage OceanHub focus areas and marine intelligence saved deliberately for offline access.">
-  <section class="max-w-6xl mx-auto px-6 py-16 md:py-24">
-    <header class="max-w-3xl mb-12 reveal">
-      <div class="hud-badge mb-5"><Icon name="briefcase" size={14} /> OFFLINE BRIEFCASE</div>
-      <h1 class="text-4xl sm:text-6xl font-black text-white tracking-tight mb-6 font-display">Your saved marine intelligence</h1>
-      <p class="text-lg text-slate-300 font-light leading-relaxed">
+  <section class="mx-auto max-w-6xl px-6 py-12 md:py-16">
+    <header class="mb-10 max-w-3xl">
+      <div class="oh-status-badge mb-4" data-tone="market"><Icon name="briefcase" size={14} /> Offline briefcase</div>
+      <h1 class="oh-title mb-4 text-[var(--oh-ink-primary)]">Your saved marine intelligence</h1>
+      <p class="text-sm leading-relaxed text-[var(--oh-ink-secondary)] sm:text-base">
         OceanHub only downloads the pages you explicitly save. Use this view to confirm local availability, update changed material, or remove stored copies.
       </p>
     </header>
 
-    <div class="glass-panel rounded-3xl p-6 md:p-8 mb-10 reveal">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+    <div class="oh-panel mb-8 p-6 md:p-8">
+      <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
-          <p class="text-xs font-mono uppercase tracking-[0.2em] text-cyan-300 mb-2">Device storage</p>
-          <p id="briefcase-summary" class="text-2xl font-black text-white font-display">Checking saved content…</p>
-          <p id="briefcase-message" class="text-sm text-slate-400 mt-2" aria-live="polite">Verifying local cache availability.</p>
+          <p class="mb-2 font-mono text-xs text-[var(--oh-accent-market)]">Device storage</p>
+          <p id="briefcase-summary" class="oh-section-title text-[var(--oh-ink-primary)]">Checking saved content…</p>
+          <p id="briefcase-message" class="mt-2 text-sm text-[var(--oh-ink-secondary)]" aria-live="polite">Verifying local cache availability.</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
-          <button id="briefcase-export-md" type="button" class="hidden px-4 py-2.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2">
+          <button id="briefcase-export-md" type="button" class="oh-btn oh-btn-secondary hidden">
             <Icon name="download" size={14} />
             <span>Export Dossier (.md)</span>
           </button>
-          <button id="briefcase-print" type="button" class="hidden px-4 py-2.5 rounded-xl border border-white/15 bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2">
+          <button id="briefcase-print" type="button" class="oh-btn oh-btn-secondary hidden">
             <Icon name="print" size={14} />
             <span>Print Summary</span>
           </button>
-          <button id="briefcase-clear" type="button" class="hidden px-4 py-2.5 rounded-xl border border-rose-400/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20 text-xs font-mono font-bold uppercase tracking-wider">
+          <button id="briefcase-clear" type="button" class="oh-btn hidden" style="border-color: var(--oh-accent-risk); color: var(--oh-accent-risk);">
             Clear all
           </button>
         </div>
       </div>
     </div>
 
-    <div id="briefcase-empty" class="hidden glass-card p-10 md:p-14 text-center reveal">
-      <div class="w-16 h-16 mx-auto mb-6 rounded-2xl bg-cyan-500/10 border border-cyan-400/20 flex items-center justify-center text-cyan-300">
-        <Icon name="bookmark" size={24} />
+    <div id="briefcase-empty" class="oh-state-block hidden p-10 text-center md:p-14">
+      <div class="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-[8px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] text-[var(--oh-accent-market)]">
+        <Icon name="bookmark" size={22} />
       </div>
-      <h2 class="text-2xl font-black text-white font-display mb-3">Nothing saved yet</h2>
-      <p class="text-slate-400 max-w-xl mx-auto mb-7">Open a Focus Area or Marine Intelligence note and choose “Save offline”. Saved pages will appear here with their real cache status.</p>
-      <div class="flex flex-wrap justify-center gap-4">
-        <a href={`${base}focus-areas/`} class="px-6 py-3 rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm">Browse Focus Areas</a>
-        <a href={`${base}insights/`} class="px-6 py-3 rounded-xl border border-white/15 bg-white/5 text-white font-bold text-sm">Browse Intelligence</a>
+      <h2 class="oh-section-title mb-3 text-[var(--oh-ink-primary)]">Nothing saved yet</h2>
+      <p class="mx-auto mb-7 max-w-xl text-sm text-[var(--oh-ink-secondary)]">Open a Focus Area or Marine Intelligence note and choose “Save offline”. Saved pages will appear here with their real cache status.</p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a href={`${base}focus-areas/`} class="oh-btn oh-btn-primary">Browse Focus Areas</a>
+        <a href={`${base}insights/`} class="oh-btn oh-btn-secondary">Browse Intelligence</a>
       </div>
     </div>
 
-    <div id="briefcase-list" class="grid grid-cols-1 lg:grid-cols-2 gap-7" aria-live="polite"></div>
+    <div id="briefcase-list" class="grid grid-cols-1 gap-6 lg:grid-cols-2" aria-live="polite"></div>
   </section>
 
   <script is:inline id="briefcase-catalogue" type="application/json" set:html={JSON.stringify(catalogue)}></script>
@@ -148,10 +148,11 @@ const catalogue = [
       }
     }
 
-    function createTextElement<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text: string) {
+    function createTextElement<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text: string, tone?: string) {
       const element = document.createElement(tag);
       element.className = className;
       element.textContent = text;
+      if (tone) element.dataset.tone = tone;
       return element;
     }
 
@@ -183,48 +184,47 @@ const catalogue = [
         if (available) availableCount += 1;
 
         const card = document.createElement('article');
-        card.className = 'glass-card p-7 md:p-8 flex flex-col justify-between gap-7';
+        card.className = 'oh-panel flex flex-col justify-between gap-6 p-6 md:p-7';
         card.dataset.contentId = saved.id;
 
         const top = document.createElement('div');
         const badges = document.createElement('div');
-        badges.className = 'flex flex-wrap items-center gap-2 mb-5';
+        badges.className = 'mb-4 flex flex-wrap items-center gap-2';
         badges.append(
-          createTextElement('span', 'evidence-chip', saved.type === 'focus-area' ? 'Focus Area' : saved.type === 'jip' ? 'JIP Initiative' : 'Intelligence'),
+          createTextElement('span', 'oh-status-badge', saved.type === 'focus-area' ? 'Focus Area' : saved.type === 'jip' ? 'JIP Initiative' : 'Intelligence'),
           createTextElement(
             'span',
-            available
-              ? 'px-3 py-1 rounded-full text-xs font-mono border border-emerald-400/30 bg-emerald-500/10 text-emerald-300'
-              : 'px-3 py-1 rounded-full text-xs font-mono border border-amber-400/30 bg-amber-500/10 text-amber-300',
-            available ? 'Available offline' : 'Download incomplete'
+            'oh-status-badge',
+            available ? 'Available offline' : 'Download incomplete',
+            available ? 'vessel' : 'warn'
           )
         );
         if (updateAvailable) {
-          badges.append(createTextElement('span', 'px-3 py-1 rounded-full text-xs font-mono border border-blue-400/30 bg-blue-500/10 text-blue-300', 'Update available'));
+          badges.append(createTextElement('span', 'oh-status-badge', 'Update available', 'market'));
         }
 
-        const title = createTextElement('h2', 'text-2xl font-black text-white font-display mb-3', saved.title);
-        const desc = createTextElement('p', 'text-slate-300 text-sm leading-relaxed mb-6 font-light', saved.description);
+        const title = createTextElement('h2', 'oh-section-title mb-2 text-[var(--oh-ink-primary)]', saved.title);
+        const desc = createTextElement('p', 'mb-5 text-sm leading-relaxed text-[var(--oh-ink-secondary)]', saved.description);
         const meta = createTextElement(
           'p',
-          'text-xs font-mono text-slate-400',
+          'font-mono text-xs text-[var(--oh-ink-muted)]',
           `Saved on ${new Date(saved.savedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}`
         );
         top.append(badges, title, desc, meta);
 
         const actions = document.createElement('div');
-        actions.className = 'pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-4';
+        actions.className = 'flex flex-wrap items-center justify-between gap-3 border-t border-[var(--oh-border-subtle)] pt-5';
 
         const openLink = document.createElement('a');
         openLink.href = currentRoute;
-        openLink.className = 'px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-slate-950 font-black text-xs uppercase tracking-wider transition-all';
+        openLink.className = 'oh-btn oh-btn-primary';
         openLink.textContent = 'Open Page →';
         actions.append(openLink);
 
         if (updateAvailable) {
           const updateButton = document.createElement('button');
           updateButton.type = 'button';
-          updateButton.className = 'px-5 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 font-mono text-xs font-bold uppercase tracking-wider';
+          updateButton.className = 'oh-btn oh-btn-secondary';
           updateButton.textContent = 'Update Copy';
           updateButton.addEventListener('click', async () => {
             updateButton.disabled = true;
@@ -244,7 +244,7 @@ const catalogue = [
 
         const removeButton = document.createElement('button');
         removeButton.type = 'button';
-        removeButton.className = 'px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 font-bold text-xs uppercase tracking-wider';
+        removeButton.className = 'oh-btn oh-btn-ghost';
         removeButton.textContent = 'Remove';
         removeButton.addEventListener('click', async () => {
           removeButton.disabled = true;

@@ -16,25 +16,25 @@ const metaMap: Record<string, {
 }> = {
   ccus: {
     icon: 'cloud-upload',
-    badge: 'CARBON STORAGE & MRV',
+    badge: 'Carbon storage & MRV',
     depthHorizon: '800m – 3,200m Sub-seabed',
     techTags: ['4D DAS Seismic', 'Plume Imaging', 'Caprock Integrity']
   },
   'marine-ecology': {
     icon: 'leaf',
-    badge: 'ENVIRONMENTAL INTELLIGENCE',
+    badge: 'Environmental intelligence',
     depthHorizon: 'Full Water Column & Benthos',
     techTags: ['PAM Acoustics', 'eDNA Sequencing', 'Habitat Baseline']
   },
   'offshore-energy': {
     icon: 'wind',
-    badge: 'SITE CHARACTERISATION',
+    badge: 'Site characterisation',
     depthHorizon: '0m – 120m Seabed Penetration',
     techTags: ['Deep CPTu In-Situ', 'UHR 3D Seismic', 'Foundation Ground Model']
   },
   'offshore-infrastructure': {
     icon: 'anchor',
-    badge: 'ASSET & ROUTE INTEGRITY',
+    badge: 'Asset & route integrity',
     depthHorizon: 'Seabed Surface & Trench Horizon',
     techTags: ['Autonomous USV', 'Sub-bottom Profiler', 'Free-span / Scour']
   }
@@ -46,14 +46,14 @@ const metaMap: Record<string, {
   description="Explore OceanHub multidisciplinary focus areas across offshore CCUS, renewable energy, marine infrastructure, and ecological monitoring."
 >
   <section class="py-20 md:py-32">
-    <div class="max-w-[1760px] mx-auto px-6 sm:px-8 md:px-12">
+    <div class="max-w-7xl mx-auto px-6 sm:px-8">
       <!-- Header -->
       <div class="text-center max-w-4xl mx-auto mb-20 reveal">
-        <div class="hud-badge mb-4">
-          <Icon name="layers" size={14} /> OFFSHORE PROBLEM SPACES
+        <div class="oh-status-badge mb-4" data-tone="market">
+          <Icon name="layers" size={14} /> Offshore problem spaces
         </div>
         <h1 class="heading-section">Four connected focus areas</h1>
-        <p class="text-lg md:text-2xl text-slate-300 font-light leading-relaxed">
+        <p class="text-lg md:text-2xl text-[var(--oh-ink-secondary)] font-light leading-relaxed">
           Each domain frames a critical offshore decision, identifies the multidisciplinary evidence required, and links specialized technical capability.
         </p>
       </div>
@@ -63,34 +63,34 @@ const metaMap: Record<string, {
         {sortedFocusAreas.map((area, index) => {
           const meta = metaMap[area.id] || {
             icon: 'anchor',
-            badge: 'OFFSHORE',
+            badge: 'Offshore',
             depthHorizon: 'Sub-surface & Seabed',
             techTags: ['Marine Survey']
           };
           return (
             <a
               href={url(`focus-areas/${area.id}/`)}
-              class="glass-card p-8 md:p-12 flex flex-col justify-between group relative overflow-hidden reveal"
+              class="oh-panel hover:border-[var(--oh-border-strong)] transition-colors p-8 md:p-12 flex flex-col justify-between group relative overflow-hidden reveal"
               style={`transition-delay: ${index * 100}ms;`}
             >
               <div>
-                <div class="flex items-center justify-between mb-8">
-                  <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/30 border border-cyan-400/30 flex items-center justify-center text-cyan-300 group-hover:bg-cyan-400 group-hover:text-slate-950 transition-all duration-300 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-8">
+                  <div class="w-12 h-12 rounded-[8px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] text-[var(--oh-accent-market)] flex items-center justify-center transition-colors group-hover:border-[var(--oh-accent-market)]">
                     <Icon name={meta.icon as 'cloud-upload' | 'leaf' | 'wind' | 'anchor'} size={24} />
                   </div>
-                  <span class="hud-badge text-[11px]">{meta.badge}</span>
+                  <span class="oh-status-badge" data-tone="market">{meta.badge}</span>
                 </div>
 
-                <div class="flex items-center gap-2 mb-4 text-xs font-mono text-sky-400">
+                <div class="flex items-center gap-2 mb-4 text-xs font-mono text-[var(--oh-accent-market)]">
                   <Icon name="sort" size={12} />
                   <span>{meta.depthHorizon}</span>
                 </div>
 
-                <h2 class="text-2xl md:text-3xl font-black text-white mb-4 tracking-tight group-hover:text-cyan-300 transition-colors font-display">
+                <h2 class="text-2xl md:text-3xl font-semibold text-[var(--oh-ink-primary)] mb-4 tracking-tight group-hover:text-[var(--oh-accent-market)] transition-colors font-display">
                   {area.data.title}
                 </h2>
                 
-                <p class="text-slate-300 mb-8 font-light leading-relaxed text-sm md:text-base">
+                <p class="text-[var(--oh-ink-secondary)] mb-8 font-light leading-relaxed text-sm md:text-base">
                   {area.data.description}
                 </p>
 
@@ -102,8 +102,8 @@ const metaMap: Record<string, {
                 </div>
               </div>
 
-              <div class="pt-6 border-t border-white/10 flex items-center justify-between">
-                <span class="text-xs font-mono font-bold text-cyan-400 group-hover:text-cyan-300 uppercase tracking-wider">
+              <div class="pt-6 border-t border-[var(--oh-border-subtle)] flex items-center justify-between">
+                <span class="text-xs font-medium text-[var(--oh-accent-market)]">
                   View problem & evidence approach
                 </span>
                 <Icon name="arrow-right" size={16} class="oh-icon-link" />
