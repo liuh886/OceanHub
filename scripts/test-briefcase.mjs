@@ -37,7 +37,7 @@ try {
   await page.locator('[data-offline-save-label]').filter({ hasText: 'Saved offline' }).waitFor();
 
   await page.goto(briefcaseUrl, { waitUntil: 'networkidle' });
-  await page.getByText('2 saved items', { exact: true }).waitFor();
+  await page.getByText('已保存 2 项', { exact: true }).waitFor();
   await page.getByRole('heading', { name: focusTitle }).waitFor();
   await page.getByRole('heading', { name: insightTitle }).waitFor();
 
@@ -48,9 +48,9 @@ try {
     localStorage.setItem(key, JSON.stringify(items));
   });
   await page.reload({ waitUntil: 'networkidle' });
-  await page.getByText('Update available', { exact: true }).first().waitFor();
-  await page.getByRole('button', { name: 'Update Copy' }).first().click();
-  await page.getByText('Update available', { exact: true }).waitFor({ state: 'detached' });
+  await page.getByText('有更新', { exact: true }).first().waitFor();
+  await page.getByRole('button', { name: '更新副本' }).first().click();
+  await page.getByText('有更新', { exact: true }).waitFor({ state: 'detached' });
 
   await context.setOffline(true);
   await page.goto(focusUrl, { waitUntil: 'domcontentloaded' });
@@ -63,9 +63,9 @@ try {
 
   await context.setOffline(false);
   await page.goto(briefcaseUrl, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Clear all' }).click();
-  await page.getByRole('heading', { name: 'Nothing saved yet' }).waitFor();
-  await page.getByText('0 saved items', { exact: true }).waitFor();
+  await page.getByRole('button', { name: '全部清除' }).click();
+  await page.getByRole('heading', { name: '尚未保存任何内容' }).waitFor();
+  await page.getByText('已保存 0 项', { exact: true }).waitFor();
 
   console.log(`OceanHub offline briefcase browser workflow passed against ${base}`);
 } finally {

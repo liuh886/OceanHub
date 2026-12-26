@@ -12,20 +12,20 @@ const { variant = 'icon' } = Astro.props;
   type="button"
   class:list={[
     'theme-toggle inline-flex items-center justify-center border border-[var(--oh-border-strong)] bg-[var(--oh-bg-surface)] text-[var(--oh-ink-primary)] transition-[background,border-color] duration-150 hover:border-[var(--oh-accent-market)] hover:bg-[var(--oh-bg-elevated)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--oh-accent-market)]',
-    variant === 'icon' ? 'h-10 w-10 rounded-[6px]' : 'min-h-11 w-full justify-between rounded-[6px] px-4 py-3 text-sm font-semibold'
+    variant === 'icon' ? 'h-10 w-10 rounded-[4px]' : 'min-h-11 w-full justify-between rounded-[4px] px-4 py-3 text-sm font-semibold'
   ]}
   data-theme-toggle
   data-theme-variant={variant}
-  aria-label="Switch to light theme"
-  title="Switch to light theme"
+  aria-label="切换至深色主题（墨海）"
+  title="切换至深色主题（墨海）"
 >
-  {variant === 'row' && <span data-theme-toggle-label>Light theme</span>}
-  <span class="grid h-5 w-5 place-items-center" aria-hidden="true">
-    <svg class="theme-icon theme-icon-light" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+  {variant === 'row' && <span data-theme-toggle-label>切换至深色主题（墨海）</span>}
+  <span class="grid h-4 w-4 place-items-center" aria-hidden="true">
+    <svg class="theme-icon theme-icon-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
       <circle cx="12" cy="12" r="4" />
       <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
     </svg>
-    <svg class="theme-icon theme-icon-dark" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round">
+    <svg class="theme-icon theme-icon-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round">
       <path d="M20.8 13.3A9 9 0 0 1 10.7 3.2a9 9 0 1 0 10.1 10.1Z" />
     </svg>
   </span>

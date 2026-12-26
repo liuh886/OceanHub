@@ -10,21 +10,22 @@ const payload = {
 ---
 
 <Layout
-  title="Capability Review Queue | OceanHub"
-  description="Internal OceanHub reviewer queue for supplier capability evidence assertions."
+  title="能力评审队列 | OceanHub"
+  description="OceanHub 内部供应商能力证据申报 Review 队列。"
+  lang="zh-CN"
 >
   <section class="mx-auto max-w-7xl px-6 pb-16 pt-12 sm:px-8 md:pt-16">
     <div class="oh-masthead max-w-3xl">
-      <p class="oh-eyebrow">INTERNAL REVIEW</p>
-      <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]">Review capability evidence, assertion by assertion.</h1>
-      <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)] sm:text-base">The queue never produces a supplier score. Each capability claim is reviewed independently against the evidence submitted for that EOI response.</p>
+      <p class="oh-eyebrow">内部 Review</p>
+      <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]">逐项 Review 能力证据申报。</h1>
+      <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)] sm:text-base">队列不生成供应商评分。每项能力申报均依据该 EOI 响应提交的证据独立评审。</p>
     </div>
 
     <div id="review-login" class="oh-panel mt-10 max-w-xl p-6 sm:p-8">
-      <h2 class="oh-section-title text-[var(--oh-ink-primary)]">Reviewer sign in</h2>
-      <p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-muted)]">Use your shared Hao Apps account. An active OceanHub reviewer authorization is required.</p>
+      <h2 class="oh-section-title text-[var(--oh-ink-primary)]">Reviewer 登录</h2>
+      <p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-muted)]">使用共享 Hao Apps 账号登录。需具备有效的 OceanHub Reviewer 授权。</p>
       <div class="mt-6 space-y-4">
-        <button id="review-sign-in" type="button" class="oh-btn oh-btn-primary">Open shared account</button>
+        <button id="review-sign-in" type="button" class="oh-btn oh-btn-primary">打开共享账号</button>
         <p id="review-login-status" class="text-xs text-[var(--oh-ink-muted)]" aria-live="polite"></p>
       </div>
     </div>
@@ -32,16 +33,16 @@ const payload = {
     <div id="review-app" class="mt-10 hidden">
       <div class="oh-panel flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p class="font-mono text-xs text-[var(--oh-ink-muted)]">Authenticated reviewer</p>
+          <p class="font-mono text-xs text-[var(--oh-ink-muted)]">已登录 Reviewer</p>
           <p id="reviewer-identity" class="mt-1 text-sm font-semibold text-[var(--oh-ink-primary)]"></p>
         </div>
         <div class="flex gap-2">
-          <button id="review-refresh" type="button" class="oh-btn oh-btn-secondary">Refresh</button>
-          <button id="review-sign-out" type="button" class="oh-btn oh-btn-ghost">Sign out</button>
+          <button id="review-refresh" type="button" class="oh-btn oh-btn-secondary">刷新</button>
+          <button id="review-sign-out" type="button" class="oh-btn oh-btn-ghost">退出登录</button>
         </div>
       </div>
       <p id="review-queue-status" class="mt-4 text-xs text-[var(--oh-ink-muted)]" aria-live="polite"></p>
-      <div id="review-queue" class="mt-6 space-y-6"></div>
+      <div id="review-queue" class="mt-5 space-y-5"></div>
     </div>
   </section>
 </Layout>
@@ -97,7 +98,7 @@ const payload = {
 
   async function reviewApi(body: Record<string, unknown>) {
     const accessToken = await getOceanHubAccessToken();
-    if (!accessToken) throw new Error('Reviewer session is missing.');
+    if (!accessToken) throw new Error('Reviewer 会话缺失。');
     const response = await fetch(config.reviewUrl, {
       method: 'POST',
       headers: {
@@ -112,17 +113,17 @@ const payload = {
       if (response.status === 403) {
         throw new Error(result.error || '当前账号未开通供应商评审队列（supplier_review）模块权限。');
       }
-      throw new Error(result.error || 'Review API request failed.');
+      throw new Error(result.error || 'Review API 请求失败。');
     }
     return result;
   }
 
   function stateLabel(assertion: Assertion) {
-    if (assertion.review_state === 'evidence-submitted') return 'Evidence submitted';
-    if (assertion.review_state === 'under-review') return 'Under review';
-    if (assertion.review_outcome === 'supported') return 'Supported';
-    if (assertion.review_outcome === 'partially-supported') return 'Partially supported';
-    return 'Insufficient evidence';
+    if (assertion.review_state === 'evidence-submitted') return '已提交证据';
+    if (assertion.review_state === 'under-review') return '评审中';
+    if (assertion.review_outcome === 'supported') return '予以支持';
+    if (assertion.review_outcome === 'partially-supported') return '部分支持';
+    return '证据不足';
   }
 
   function stateTone(assertion: Assertion) {
@@ -145,21 +146,21 @@ const payload = {
       const assertions = [...response.oceanhub_capability_assertions].sort((a, b) => a.capability_label.localeCompare(b.capability_label));
       return `<article class="oh-panel p-6" data-review-response="${esc(response.id)}">
         <div class="grid gap-5 lg:grid-cols-12">
-          <div class="lg:col-span-4"><p class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">${esc(response.provider_id)}</p><h2 class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">${esc(response.organization)}</h2><p class="mt-2 text-xs text-[var(--oh-ink-muted)]">${esc(response.contact_email)} · ${esc(response.operating_region)}</p><p class="mt-4 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">${esc(eoi?.project_context || 'Project context unavailable')}</p><p class="mt-2 text-xs text-[var(--oh-ink-muted)]">${esc(eoi?.lifecycle_stage || '—')} · ${esc(eoi?.decision_focus || '—')} · submitted ${esc(fmt(response.submitted_at))}</p>${response.not_claimed_capability_ids.length ? `<div class="mt-5"><p class="font-mono text-xs text-[var(--oh-ink-muted)]">Not claimed</p><p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">${response.not_claimed_capability_ids.map(esc).join(' · ')}</p></div>` : ''}</div>
+          <div class="lg:col-span-4"><p class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">${esc(response.provider_id)}</p><h2 class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">${esc(response.organization)}</h2><p class="mt-2 text-xs text-[var(--oh-ink-muted)]">${esc(response.contact_email)} · ${esc(response.operating_region)}</p><p class="mt-4 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">${esc(eoi?.project_context || '项目背景不可用')}</p><p class="mt-2 text-xs text-[var(--oh-ink-muted)]">${esc(eoi?.lifecycle_stage || '—')} · ${esc(eoi?.decision_focus || '—')} · 提交于 ${esc(fmt(response.submitted_at))}</p>${response.not_claimed_capability_ids.length ? `<div class="mt-5"><p class="font-mono text-xs text-[var(--oh-ink-muted)]">未申报</p><p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">${response.not_claimed_capability_ids.map(esc).join(' · ')}</p></div>` : ''}</div>
           <div class="lg:col-span-8"><div class="space-y-4">${assertions.length ? assertions.map((assertion) => `<section class="rounded-[8px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] p-5" data-review-assertion="${esc(assertion.id)}">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><h3 class="text-sm font-semibold text-[var(--oh-ink-primary)]">${esc(assertion.capability_label)}</h3><p class="mt-1 font-mono text-xs text-[var(--oh-ink-muted)]">${esc(assertion.capability_id)}</p></div><p class="oh-status-badge" data-tone="${stateTone(assertion)}">${esc(stateLabel(assertion))}</p></div>
-            <div class="mt-4 rounded-[6px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-surface)] p-4"><p class="font-mono text-xs text-[var(--oh-ink-muted)]">${esc(assertion.evidence_type)}</p><p class="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-[var(--oh-ink-secondary)]">${esc(assertion.evidence_detail)}</p></div>
-            ${assertion.review_state === 'evidence-submitted' ? `<button type="button" class="start-review oh-btn oh-btn-secondary mt-4">Start review</button>` : `<div class="mt-4 grid gap-3 sm:grid-cols-3"><select class="review-outcome oh-select w-full"><option value="supported" ${assertion.review_outcome === 'supported' ? 'selected' : ''}>Supported</option><option value="partially-supported" ${assertion.review_outcome === 'partially-supported' ? 'selected' : ''}>Partially supported</option><option value="insufficient" ${assertion.review_outcome === 'insufficient' ? 'selected' : ''}>Insufficient evidence</option></select><textarea class="review-note oh-textarea min-h-20 w-full sm:col-span-2" placeholder="Review rationale / scope limitation">${esc(assertion.reviewer_notes || '')}</textarea></div><button type="button" class="complete-review oh-btn oh-btn-primary mt-3">${assertion.review_state === 'reviewed' ? 'Update review' : 'Complete review'}</button>${assertion.reviewed_at ? `<p class="mt-2 text-xs text-[var(--oh-ink-muted)]">Last reviewed ${esc(fmt(assertion.reviewed_at))}</p>` : ''}`}
-          </section>`).join('') : '<p class="text-xs text-[var(--oh-ink-muted)]">No capability assertions were claimed in this response.</p>'}</div></div>
+            <div class="mt-4 rounded-[4px] bg-[var(--oh-bg-surface)] p-4"><p class="font-mono text-xs text-[var(--oh-ink-muted)]">${esc(assertion.evidence_type)}</p><p class="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-[var(--oh-ink-secondary)]">${esc(assertion.evidence_detail)}</p></div>
+            ${assertion.review_state === 'evidence-submitted' ? `<button type="button" class="start-review oh-btn oh-btn-secondary mt-4">开始 Review</button>` : `<div class="mt-4 grid gap-3 sm:grid-cols-3"><select class="review-outcome oh-select w-full"><option value="supported" ${assertion.review_outcome === 'supported' ? 'selected' : ''}>予以支持</option><option value="partially-supported" ${assertion.review_outcome === 'partially-supported' ? 'selected' : ''}>部分支持</option><option value="insufficient" ${assertion.review_outcome === 'insufficient' ? 'selected' : ''}>证据不足</option></select><textarea class="review-note oh-textarea min-h-20 w-full sm:col-span-2" placeholder="评审依据 / 范围限制">${esc(assertion.reviewer_notes || '')}</textarea></div><button type="button" class="complete-review oh-btn oh-btn-primary mt-3">${assertion.review_state === 'reviewed' ? '更新 Review' : '完成 Review'}</button>${assertion.reviewed_at ? `<p class="mt-2 text-xs text-[var(--oh-ink-muted)]">上次 Review：${esc(fmt(assertion.reviewed_at))}</p>` : ''}`}
+          </section>`).join('') : '<p class="text-xs text-[var(--oh-ink-muted)]">本响应未申报任何能力。</p>'}</div></div>
         </div>
       </article>`;
-    }).join('') : '<div class="oh-state-block">No supplier evidence responses have been submitted yet.</div>';
+    }).join('') : '<div class="oh-state-block">尚无已提交的供应商证据响应。</div>';
 
     queue.querySelectorAll<HTMLButtonElement>('.start-review').forEach((button) => button.addEventListener('click', async () => {
       const assertionId = button.closest<HTMLElement>('[data-review-assertion]')?.dataset.reviewAssertion || '';
       button.disabled = true;
       try { await reviewApi({ action: 'start_review', assertionId }); await loadQueue(); }
-      catch (error) { if (queueStatus) queueStatus.textContent = error instanceof Error ? error.message : 'Could not start review.'; button.disabled = false; }
+      catch (error) { if (queueStatus) queueStatus.textContent = error instanceof Error ? error.message : '无法开始 Review。'; button.disabled = false; }
     }));
     queue.querySelectorAll<HTMLButtonElement>('.complete-review').forEach((button) => button.addEventListener('click', async () => {
       const section = button.closest<HTMLElement>('[data-review-assertion]');
@@ -168,13 +169,13 @@ const payload = {
       const note = section?.querySelector<HTMLTextAreaElement>('.review-note')?.value.trim() || '';
       button.disabled = true;
       try { await reviewApi({ action: 'complete_review', assertionId, outcome, note }); await loadQueue(); }
-      catch (error) { if (queueStatus) queueStatus.textContent = error instanceof Error ? error.message : 'Could not complete review.'; button.disabled = false; }
+      catch (error) { if (queueStatus) queueStatus.textContent = error instanceof Error ? error.message : '无法完成 Review。'; button.disabled = false; }
     }));
   }
 
   async function loadQueue() {
     const generation = ++queueGeneration;
-    if (queueStatus) queueStatus.textContent = 'Loading capability assertions…';
+    if (queueStatus) queueStatus.textContent = '正在加载能力申报…';
     try {
       const result = await reviewApi({ action: 'queue' }) as QueueResult;
       if (generation !== queueGeneration) return;
@@ -187,7 +188,7 @@ const payload = {
         identity.textContent = `${result.reviewer?.email || 'Reviewer'} · ${roleLabel}`;
       }
       renderQueue(result.responses || []);
-      if (queueStatus) queueStatus.textContent = `${result.responses?.length || 0} supplier response packet(s) in the review workspace.`;
+      if (queueStatus) queueStatus.textContent = `Review 工作区共 ${result.responses?.length || 0} 份供应商响应。`;
       login?.classList.add('hidden');
       app?.classList.remove('hidden');
     } catch (error) {
@@ -196,7 +197,7 @@ const payload = {
       if (identity) identity.textContent = '';
       app?.classList.add('hidden');
       login?.classList.remove('hidden');
-      if (loginStatus) loginStatus.textContent = error instanceof Error ? error.message : 'Reviewer session is not authorized.';
+      if (loginStatus) loginStatus.textContent = error instanceof Error ? error.message : 'Reviewer 会话未获授权。';
     }
   }
 
@@ -206,13 +207,13 @@ const payload = {
   signOut?.addEventListener('click', async () => {
     const client = await getOceanHubClient();
     const result = await client?.auth.signOut();
-    if (result?.error) { if (queueStatus) queueStatus.textContent = 'Sign-out failed. Try again.'; return; }
+    if (result?.error) { if (queueStatus) queueStatus.textContent = '退出登录失败，请重试。'; return; }
     queueGeneration++;
     if (queue) queue.replaceChildren();
     if (identity) identity.textContent = '';
     app?.classList.add('hidden');
     login?.classList.remove('hidden');
-    if (loginStatus) loginStatus.textContent = 'Signed out.';
+    if (loginStatus) loginStatus.textContent = '已退出登录。';
   });
 
   subscribeOceanHubAccount(() => {

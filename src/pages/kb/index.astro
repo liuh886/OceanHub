@@ -14,7 +14,7 @@ import Layout from '../../layouts/Layout.astro';
   >
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="oh-masthead">
-        <p class="oh-eyebrow">INTERNAL KNOWLEDGE ATLAS</p>
+        <p class="oh-eyebrow">内部授权知识库</p>
         <h1 class="oh-title mt-1.5 text-[var(--oh-ink-primary)]">知识库</h1>
         <p class="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
           仅限 OceanHub 内部授权成员访问。正文、工程图件与 3D 船型沙盘存于私有对象存储，经同源鉴权后按需读取，不写入本地离线缓存。
@@ -29,15 +29,97 @@ import Layout from '../../layouts/Layout.astro';
       </div>
     </header>
 
-    <div id="kb-state-wrap" class="oh-panel mt-6 p-5">
-      <p id="kb-state" role="status" aria-live="polite" class="text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
-        正在校验统一账号与内部授权…
-      </p>
-      <div class="mt-4 flex flex-wrap gap-2">
-        <button id="kb-login-primary" type="button" class="oh-btn oh-btn-primary" hidden>使用统一账号登录</button>
-        <a id="kb-host-link" href="https://oceanhub.zhihaol.eu.org/kb/" class="oh-btn oh-btn-primary" hidden>
-          前往 oceanhub.zhihaol.eu.org/kb/
-        </a>
+    <div id="kb-state-wrap" class="oh-panel kb-gate-shell mt-6 p-5 sm:p-7">
+      <div class="kb-gate-grid">
+        <div class="kb-gate-left">
+          <p class="kb-gate-kicker">内部授权 · 访问流程</p>
+          <h2 class="kb-gate-heading">目录、图件与 3D 沙盘，按授权范围在线开启</h2>
+          <p class="kb-gate-lead">
+            统一账户校验后，仅按管理员开通的范围读取私有对象存储中的正文与配置；不写入本地离线缓存。
+          </p>
+          <p id="kb-state" role="status" aria-live="polite" class="kb-gate-status">
+            正在校验统一账号与内部授权…
+          </p>
+          <ol class="kb-gate-steps" aria-label="授权流程">
+            <li class="kb-gate-step">
+              <span class="kb-gate-step-num">01</span>
+              <span class="kb-gate-step-text">统一账户登录</span>
+            </li>
+            <li class="kb-gate-step">
+              <span class="kb-gate-step-num">02</span>
+              <span class="kb-gate-step-text">管理员开通范围</span>
+            </li>
+            <li class="kb-gate-step">
+              <span class="kb-gate-step-num">03</span>
+              <span class="kb-gate-step-text">在线按需查阅</span>
+            </li>
+          </ol>
+          <div class="mt-5 flex flex-wrap gap-2">
+            <button id="kb-login-primary" type="button" class="oh-btn oh-btn-primary" hidden>使用统一账号登录</button>
+            <a id="kb-host-link" href="https://oceanhub.zhihaol.eu.org/kb/" class="oh-btn oh-btn-primary" hidden>
+              前往 oceanhub.zhihaol.eu.org/kb/
+            </a>
+          </div>
+        </div>
+
+        <div
+          class="kb-preview-card"
+          role="img"
+          aria-label="知识库结构示意：抽象目录骨架与 3D 船型装备配置线框缩略图；体量概览为 5 篇、17 章、3D 沙盘与私有对象存储"
+        >
+          <div class="kb-preview-bar" aria-hidden="true">
+            <span class="kb-preview-dots"><i></i><i></i><i></i></span>
+            <span class="kb-preview-caption">KB / 结构示意</span>
+            <span class="kb-preview-flag">SANDBOX</span>
+          </div>
+          <div class="kb-preview-body" aria-hidden="true">
+            <div class="kb-preview-tree">
+              <p class="kb-preview-tree-label">目录骨架 · 示意</p>
+              <div class="kb-tree-row"><span class="kb-tree-num">01</span><span class="kb-tree-bars"><i style="width: 64%"></i><i style="width: 42%"></i></span></div>
+              <div class="kb-tree-row"><span class="kb-tree-num">02</span><span class="kb-tree-bars"><i style="width: 52%"></i><i style="width: 68%"></i></span></div>
+              <div class="kb-tree-row"><span class="kb-tree-num">03</span><span class="kb-tree-bars"><i style="width: 72%"></i><i style="width: 38%"></i></span></div>
+              <div class="kb-tree-row"><span class="kb-tree-num">04</span><span class="kb-tree-bars"><i style="width: 46%"></i><i style="width: 58%"></i></span></div>
+              <div class="kb-tree-row"><span class="kb-tree-num">05</span><span class="kb-tree-bars"><i style="width: 60%"></i><i style="width: 34%"></i></span></div>
+            </div>
+            <div class="kb-preview-sandbox">
+              <svg viewBox="0 0 280 180" fill="none" xmlns="http://www.w3.org/2000/svg" class="kb-sandbox-svg" role="presentation">
+                <g stroke="var(--oh-border-strong)" stroke-width="0.8" opacity="0.45">
+                  <path d="M140 24 262 88 140 152 18 88Z" />
+                  <path d="M79 56 201 120M109 40 231 104M201 56 79 120M231 40 109 104" />
+                </g>
+                <g stroke="var(--oh-accent-market)" stroke-width="0.8" opacity="0.28" stroke-dasharray="3 4">
+                  <ellipse cx="140" cy="92" rx="112" ry="46" />
+                  <ellipse cx="140" cy="92" rx="92" ry="37" />
+                </g>
+                <path d="M46 95 172 40 214 58 176 78 46 116Z" stroke="var(--oh-accent-vessel)" stroke-width="1.3" stroke-linejoin="round" opacity="0.85" />
+                <path d="M46 116 176 78 214 58 214 72 176 92 46 130Z" fill="var(--oh-accent-vessel)" fill-opacity="0.06" stroke="var(--oh-accent-vessel)" stroke-width="1" stroke-linejoin="round" opacity="0.7" />
+                <g stroke="var(--oh-accent-vessel)" stroke-width="0.7" opacity="0.35">
+                  <path d="M76 82 76 107M106 70 106 99M136 58 136 91M166 46 166 82" />
+                </g>
+                <g stroke="var(--oh-accent-market)" stroke-width="1" stroke-linejoin="round" opacity="0.8">
+                  <path d="M104 76 122 67 140 76 122 85Z" />
+                  <path d="M104 76v10l18 9V85M140 76v10l-18 9" />
+                  <path d="M148 62 160 56 172 62 160 68Z" />
+                  <path d="M148 62v8l12 6v-8M172 62v8l-12 6" />
+                </g>
+                <g stroke="var(--oh-accent-vessel)" stroke-width="1" stroke-linecap="round" opacity="0.75">
+                  <path d="M132 74 162 46M162 46 168 50M156 52 156 72" />
+                </g>
+                <g fill="var(--oh-accent-market)" opacity="0.85">
+                  <circle cx="46" cy="95" r="1.6" />
+                  <circle cx="214" cy="58" r="1.6" />
+                </g>
+              </svg>
+              <span class="kb-preview-sandbox-label">3D 船型与装备配置沙盘</span>
+            </div>
+          </div>
+          <div class="kb-preview-foot">
+            <span class="kb-preview-stat">5 篇</span>
+            <span class="kb-preview-stat">17 章</span>
+            <span class="kb-preview-stat">3D 沙盘</span>
+            <span class="kb-preview-stat">私有对象存储</span>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -96,6 +178,217 @@ import Layout from '../../layouts/Layout.astro';
 </script>
 
 <style is:global>
+  .kb-gate-grid {
+    display: grid;
+    gap: 1.75rem;
+    align-items: center;
+  }
+  .kb-gate-kicker {
+    font-family: var(--oh-font-mono), monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--oh-accent-market);
+  }
+  .kb-gate-heading {
+    margin-top: 0.65rem;
+    font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.32;
+    text-wrap: balance;
+    color: var(--oh-ink-primary);
+  }
+  .kb-gate-lead {
+    margin-top: 0.75rem;
+    max-width: 44ch;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--oh-ink-secondary);
+  }
+  .kb-gate-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 1.25rem;
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 999px;
+    background: var(--oh-bg-elevated);
+    padding: 0.35rem 0.8rem;
+    font-size: 12px;
+    color: var(--oh-ink-secondary);
+  }
+  .kb-gate-status::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 999px;
+    background: var(--oh-accent-market);
+    opacity: 0.8;
+  }
+  .kb-gate-steps {
+    list-style: none;
+    display: grid;
+    gap: 0.6rem;
+    margin: 1.5rem 0 0;
+    padding: 0;
+  }
+  .kb-gate-step {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    border-top: 1px solid var(--oh-border-subtle);
+    padding-top: 0.6rem;
+  }
+  .kb-gate-step-num {
+    font-family: var(--oh-font-mono), monospace;
+    font-size: 11px;
+    color: var(--oh-accent-market);
+  }
+  .kb-gate-step-text {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--oh-ink-primary);
+  }
+  .kb-preview-card {
+    overflow: hidden;
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 12px;
+    background: linear-gradient(155deg, var(--oh-bg-elevated), var(--oh-bg-surface));
+    box-shadow: var(--oh-shadow);
+  }
+  .kb-preview-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    border-bottom: 1px solid var(--oh-border-subtle);
+    background: color-mix(in srgb, var(--oh-bg-elevated) 75%, var(--oh-border-subtle));
+    padding: 0.55rem 0.85rem;
+    font-family: var(--oh-font-mono), monospace;
+    font-size: 10px;
+    color: var(--oh-ink-muted);
+  }
+  .kb-preview-dots {
+    display: inline-flex;
+    gap: 0.3rem;
+  }
+  .kb-preview-dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    border: 1px solid var(--oh-border-strong);
+  }
+  .kb-preview-dots i:first-child {
+    border-color: var(--oh-accent-vessel);
+    background: color-mix(in srgb, var(--oh-accent-vessel) 35%, transparent);
+  }
+  .kb-preview-caption {
+    letter-spacing: 0.04em;
+  }
+  .kb-preview-flag {
+    margin-left: auto;
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 4px;
+    padding: 0.1rem 0.4rem;
+  }
+  .kb-preview-body {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    min-height: 200px;
+  }
+  .kb-preview-tree {
+    border-right: 1px solid var(--oh-border-subtle);
+    padding: 0.9rem 0.85rem;
+  }
+  .kb-preview-tree-label {
+    margin-bottom: 0.85rem;
+    font-family: var(--oh-font-mono), monospace;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: var(--oh-ink-muted);
+  }
+  .kb-tree-row {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 0.55rem;
+    align-items: start;
+    padding: 0.45rem 0;
+  }
+  .kb-tree-row + .kb-tree-row {
+    border-top: 1px solid var(--oh-border-subtle);
+  }
+  .kb-tree-num {
+    font-family: var(--oh-font-mono), monospace;
+    font-size: 10px;
+    color: var(--oh-accent-market);
+    opacity: 0.85;
+  }
+  .kb-tree-bars i {
+    display: block;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--oh-border-strong);
+    opacity: 0.6;
+  }
+  .kb-tree-bars i + i {
+    margin-top: 5px;
+    height: 3px;
+    opacity: 0.32;
+  }
+  .kb-preview-sandbox {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0.6rem 0.75rem 1.6rem;
+  }
+  .kb-sandbox-svg {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+  }
+  .kb-preview-sandbox-label {
+    position: absolute;
+    left: 0.85rem;
+    bottom: 0.55rem;
+    font-family: var(--oh-font-mono), monospace;
+    font-size: 10px;
+    color: var(--oh-ink-muted);
+  }
+  .kb-preview-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    border-top: 1px solid var(--oh-border-subtle);
+    background: color-mix(in srgb, var(--oh-bg-elevated) 60%, transparent);
+    padding: 0.7rem 0.85rem;
+  }
+  .kb-preview-stat {
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 999px;
+    background: var(--oh-bg-surface);
+    padding: 0.18rem 0.55rem;
+    font-family: var(--oh-font-mono), monospace;
+    font-size: 11px;
+    color: var(--oh-ink-secondary);
+  }
+  .kb-preview-stat:first-child,
+  .kb-preview-stat:nth-child(2) {
+    color: var(--oh-ink-primary);
+  }
+  @media (min-width: 640px) {
+    .kb-gate-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+  }
+  @media (min-width: 900px) {
+    .kb-gate-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: 2.5rem;
+    }
+  }
+
   .kb-card {
     position: relative;
     overflow: hidden;
@@ -103,7 +396,7 @@ import Layout from '../../layouts/Layout.astro';
     border-radius: var(--oh-radius-card);
     background: var(--oh-bg-surface);
     box-shadow: var(--oh-shadow);
-    padding: 1.5rem;
+    padding: 1.75rem;
   }
   .kb-accent-bar {
     position: absolute;
@@ -116,40 +409,63 @@ import Layout from '../../layouts/Layout.astro';
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--oh-border-subtle);
+    padding-bottom: 1rem;
   }
   .kb-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.65rem;
   }
   .kb-date {
     font-family: var(--oh-font-mono), monospace;
     font-size: 12px;
-    color: var(--oh-ink-secondary);
+    color: var(--oh-ink-muted);
   }
   .kb-role-tag,
   .kb-scope-tag {
     display: inline-flex;
     align-items: center;
+    gap: 0.4rem;
     border-radius: 999px;
     border: 1px solid var(--oh-border-subtle);
     background: var(--oh-bg-elevated);
-    padding: 0.15rem 0.65rem;
-    font-size: 12px;
+    padding: 0.2rem 0.7rem;
+    font-size: 11.5px;
     font-weight: 500;
+    line-height: 1.4;
     color: var(--oh-ink-primary);
   }
   .kb-role-tag {
-    border-color: var(--oh-accent-market);
-    color: var(--oh-accent-market);
+    border-color: color-mix(in srgb, var(--oh-accent-market) 42%, var(--oh-border-subtle));
+    background: color-mix(in srgb, var(--oh-accent-market) 7%, var(--oh-bg-elevated));
+    color: var(--oh-ink-primary);
+  }
+  .kb-role-tag::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    flex: none;
+    border-radius: 999px;
+    background: var(--oh-accent-market);
+    opacity: 0.8;
   }
   .kb-role-tag.is-owner {
-    border-color: var(--oh-accent-warn);
-    background: color-mix(in srgb, var(--oh-accent-warn) 14%, transparent);
-    color: var(--oh-accent-warn);
+    border-color: color-mix(in srgb, var(--oh-accent-warn) 52%, var(--oh-border-subtle));
+    background: color-mix(in srgb, var(--oh-accent-warn) 9%, var(--oh-bg-elevated));
+    color: var(--oh-ink-primary);
     font-weight: 600;
+  }
+  .kb-role-tag.is-owner::before {
+    background: var(--oh-accent-warn);
+    opacity: 1;
+  }
+  .kb-scope-tag {
+    background: transparent;
+    color: var(--oh-ink-muted);
+    font-size: 11px;
   }
   .kb-kpis {
     display: flex;

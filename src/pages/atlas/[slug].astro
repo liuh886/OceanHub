@@ -54,6 +54,8 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
   description={topic.description}
   lang={topic.lang}
 >
+  <div id="atlas-reading-progress" aria-hidden="true"></div>
+
   <article class="atlas-topic">
     <header class="topic-header">
       <a href={url('atlas/')} class="topic-back">← 返回 Atlas 专题图</a>
@@ -89,7 +91,7 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
           </figure>
         )}
         <div class="atlas-visual-body">
-          <p class="conv-kicker">Interactive map</p>
+          <p class="conv-kicker">交互专题图</p>
           <h3 class="visual-heading">{topic.titleZh}</h3>
           <p class="visual-note">
             交互页支持图层开关、缩放与中 / EN 切换，需要 JavaScript。无脚本时可阅读本页静态图、定位观察、方法与来源。
@@ -119,7 +121,7 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
       </section>
 
       <aside class="atlas-reading conv-surface" aria-labelledby="atlas-reading-heading">
-        <p class="conv-kicker">Reading column</p>
+        <p class="conv-kicker">导读与边界</p>
         <h2 id="atlas-reading-heading" class="reading-heading">读图与边界</h2>
 
         <section class="reading-block" aria-labelledby="question-heading">
@@ -216,6 +218,32 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
 
   <script is:inline>
     (() => {
+      const progress = document.getElementById('atlas-reading-progress');
+      if (progress) {
+        let frame = 0;
+        const syncNav = () => {
+          const nav = document.getElementById('main-nav');
+          const bottom = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 64;
+          document.documentElement.style.setProperty('--atlas-nav-bottom', `${bottom}px`);
+        };
+        const update = () => {
+          frame = 0;
+          const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+          progress.style.width = `${pct}%`;
+        };
+        const schedule = () => {
+          if (!frame) frame = requestAnimationFrame(update);
+        };
+        syncNav();
+        update();
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', () => {
+          syncNav();
+          schedule();
+        }, { passive: true });
+      }
+
       if (!location.hash) return;
       const id = decodeURIComponent(location.hash.slice(1));
       const alias = Array.from(document.querySelectorAll('[data-old-anchor]')).find(
@@ -227,6 +255,17 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
 </Layout>
 
 <style>
+  #atlas-reading-progress {
+    position: fixed;
+    top: var(--atlas-nav-bottom, 64px);
+    left: 0;
+    z-index: 60;
+    height: 2px;
+    width: 0;
+    background: var(--oh-accent-market);
+    pointer-events: none;
+    transition: width 80ms linear;
+  }
   .atlas-topic {
     max-width: 80rem;
     margin: 0 auto;
@@ -349,17 +388,23 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
     line-height: 1.6;
   }
   .atlas-reading {
-    padding: 1.25rem;
+    padding: 1.25rem 1.35rem;
+    border: 1px solid var(--oh-border-subtle);
   }
   .reading-heading {
     margin: 0.4rem 0 1rem;
-    color: var(--oh-ink);
+    color: var(--oh-ink-primary);
     font-size: 1.25rem;
     font-weight: 600;
+    letter-spacing: -0.01em;
   }
   .reading-block {
     padding: 1rem 0;
-    border-top: 1px solid var(--oh-border);
+    border-top: 1px solid var(--oh-border-subtle);
+  }
+  .reading-block:first-of-type {
+    border-top: 0;
+    padding-top: 0;
   }
   .reading-block h3 {
     margin: 0 0 0.6rem;
@@ -472,6 +517,15 @@ const legacyLinks = topic.oldAnchors.map((anchor) => ({
     .atlas-topic-grid {
       grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
       gap: 2rem;
+    }
+    .atlas-reading {
+      position: sticky;
+      top: calc(var(--atlas-nav-bottom, 64px) + 1.25rem);
+      max-height: calc(100vh - var(--atlas-nav-bottom, 64px) - 2rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--oh-border-strong) transparent;
     }
   }
 </style>

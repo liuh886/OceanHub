@@ -11,12 +11,12 @@ function assert(condition, message) {
 
 try {
   await page.goto(new URL('references/', base).href, { waitUntil: 'networkidle' });
-  await page.getByRole('heading', { name: 'The references behind the evidence plan.' }).waitFor();
+  await page.getByRole('heading', { name: '支撑证据计划的标准与规范体系。' }).waitFor();
   const count = await page.locator('[data-engineering-reference]').count();
   assert(count >= 28, `Expected at least 28 canonical engineering references, found ${count}.`);
   await page.getByRole('link', { name: /ISO 27914:2026/ }).waitFor();
   await page.getByRole('link', { name: /IHO S-44/ }).waitFor();
-  await page.getByText('current revision pending', { exact: true }).waitFor();
+  await page.getByText(/current revision pending/).first().waitFor();
 
   await page.goto(new URL('jips/', base).href, { waitUntil: 'networkidle' });
   assert((await page.locator('[data-engineering-reference]').count()) > 0, 'JIP scopes did not resolve canonical engineering references.');

@@ -117,7 +117,7 @@ try {
   assert(responseHref?.includes(`request=${requestId}`) && responseHref?.includes('provider=slb'), 'Supplier response URL lost persisted request/provider context.');
 
   await page.goto(responseHref, { waitUntil: 'networkidle' });
-  await page.getByRole('heading', { name: 'Respond with evidence, capability by capability.' }).waitFor();
+  await page.getByRole('heading', { name: '逐项提交能力证据响应。' }).waitFor();
   assert((await page.locator('[data-supplier-assertion]').count()) === 4, 'Supplier response did not preload the full requested capability scope.');
 
   const reservoirAssertion = page.locator('[data-supplier-assertion="reservoir-characterization"]');
@@ -130,18 +130,18 @@ try {
   await instrumentationAssertion.locator('.supplier-evidence-detail').fill('Delivered pressure and temperature instrumentation dataset B');
   await page.locator('#supplier-contact').fill('supplier@example.com');
   await page.locator('#supplier-regions').fill('Global / APAC mobilization');
-  await page.getByRole('button', { name: 'Submit evidence response' }).click();
-  await page.getByText('Evidence response received.', { exact: true }).waitFor();
+  await page.getByRole('button', { name: '提交证据响应' }).click();
+  await page.getByText('已收到证据响应。', { exact: true }).waitFor();
   assert(supplierSubmitted, 'Supplier evidence did not reach the persistence API contract.');
   assert((await page.locator('text=Email response to OceanHub').count()) === 0, 'Deprecated mailto review handoff remains on supplier response page.');
 
   await page.goto(trackingHref, { waitUntil: 'networkidle' });
-  await page.getByRole('heading', { name: 'Track evidence and review, not a supplier score.' }).waitFor();
+  await page.getByRole('heading', { name: '跟踪证据与评审，而非供应商评分。' }).waitFor();
   await page.getByText('TGS', { exact: true }).waitFor();
   await page.getByText('SLB', { exact: true }).waitFor();
-  await page.getByText('Supported', { exact: true }).waitFor();
-  await page.getByText('Evidence submitted · review pending', { exact: true }).waitFor();
-  await page.getByText('Awaiting response', { exact: true }).waitFor();
+  await page.getByText('予以支持', { exact: true }).waitFor();
+  await page.getByText('已提交证据 · 待评审', { exact: true }).waitFor();
+  await page.getByText('等待响应', { exact: true }).waitFor();
   const statusText = await page.locator('#status-app').textContent();
   assert(!statusText?.includes('Reference project A'), 'Buyer status page leaked supplier evidence detail.');
   assert(!statusText?.includes('supplier@example.com'), 'Buyer status page leaked supplier contact data.');

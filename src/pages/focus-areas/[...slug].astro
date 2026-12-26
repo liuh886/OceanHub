@@ -28,23 +28,23 @@ const relatedJip = proposedJips.find((jip) => jip.id === jipIdByFocusArea[entry.
 ---
 
 <Layout title={`${entry.data.title} | OceanHub Focus Area`} description={entry.data.description}>
-  <article class="max-w-5xl mx-auto px-6 sm:px-8 py-16 md:py-24">
-    <header class="mb-14 reveal">
-      <a href={url('focus-areas/')} class="inline-flex items-center gap-2 text-xs font-mono font-bold text-cyan-400 hover:text-cyan-300 uppercase tracking-widest mb-8 transition-colors group">
+  <article class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-24">
+    <header class="reveal mb-14">
+      <a href={url('focus-areas/')} class="oh-eyebrow mb-8 inline-flex items-center gap-2 transition-opacity hover:opacity-75">
         <Icon name="arrow-left" size={14} class="oh-icon-link" />
         <span>Back to Focus Areas</span>
       </a>
 
-      <div class="flex flex-wrap items-center gap-3 mb-6">
-        <span class="hud-badge text-[11px]"><Icon name="compass" size={14} /> STRATEGIC FOCUS DOMAIN</span>
-        <span class="depth-badge">DECISION EVIDENCE CHAIN</span>
+      <div class="mb-6 flex flex-wrap items-center gap-3">
+        <span class="oh-status-badge inline-flex items-center gap-2" data-tone="market"><Icon name="compass" size={14} /> STRATEGIC FOCUS DOMAIN</span>
+        <span class="oh-status-badge">DECISION EVIDENCE CHAIN</span>
       </div>
 
-      <h1 class="text-4xl sm:text-6xl font-black text-white tracking-tight mb-6 font-display leading-[1.05]">
+      <h1 class="font-display mb-6 text-4xl font-bold leading-[1.08] tracking-tight text-[var(--oh-ink-primary)] sm:text-5xl" style="text-wrap: balance;">
         {entry.data.title}
       </h1>
 
-      <p class="text-xl md:text-2xl text-slate-300 font-light leading-relaxed mb-8">
+      <p class="mb-8 text-xl font-normal leading-relaxed text-[var(--oh-ink-secondary)] md:text-2xl">
         {entry.data.description}
       </p>
 
@@ -60,35 +60,35 @@ const relatedJip = proposedJips.find((jip) => jip.id === jipIdByFocusArea[entry.
       </div>
     </header>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16 reveal">
-      <section class="glass-card p-8 border-amber-500/30 bg-gradient-to-b from-amber-950/20 to-[#040812]" aria-labelledby="decision-risks-title">
-        <div class="flex items-center justify-between mb-6">
-          <h2 id="decision-risks-title" class="text-amber-300 font-mono font-bold text-xs uppercase tracking-wider flex items-center gap-2.5">
+    <div class="reveal mb-16 grid grid-cols-1 gap-8 md:grid-cols-2">
+      <section class="oh-panel p-8" style="border-top: 2px solid var(--oh-accent-warn);" aria-labelledby="decision-risks-title">
+        <div class="mb-6 flex items-center justify-between">
+          <h2 id="decision-risks-title" class="flex items-center gap-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--oh-accent-warn)]">
             <Icon name="warning" size={16} />
             <span>Critical Decision Risks</span>
           </h2>
         </div>
         <ul class="space-y-4">
           {entry.data.painPoints.map((item) => (
-            <li class="text-slate-300 text-sm font-light leading-relaxed flex items-start gap-3">
-              <span class="mt-1.5 w-1.5 h-1.5 bg-amber-400 rounded-full shrink-0"></span>
+            <li class="flex items-start gap-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
+              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-[2px]" style="background: var(--oh-accent-warn);"></span>
               <span>{item}</span>
             </li>
           ))}
         </ul>
       </section>
 
-      <section class="glass-card p-8 border-cyan-500/30 bg-gradient-to-b from-cyan-950/20 to-[#040812]" aria-labelledby="evidence-outcomes-title">
-        <div class="flex items-center justify-between mb-6">
-          <h2 id="evidence-outcomes-title" class="text-cyan-300 font-mono font-bold text-xs uppercase tracking-wider flex items-center gap-2.5">
+      <section class="oh-panel p-8" style="border-top: 2px solid var(--oh-accent-market);" aria-labelledby="evidence-outcomes-title">
+        <div class="mb-6 flex items-center justify-between">
+          <h2 id="evidence-outcomes-title" class="flex items-center gap-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--oh-accent-market)]">
             <Icon name="check-circle" size={16} />
             <span>Evidence Outcomes</span>
           </h2>
         </div>
         <ul class="space-y-4">
           {entry.data.benefits.map((item) => (
-            <li class="text-slate-300 text-sm font-light leading-relaxed flex items-start gap-3">
-              <span class="mt-1.5 w-1.5 h-1.5 bg-cyan-400 rounded-full shrink-0"></span>
+            <li class="flex items-start gap-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
+              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-[2px]" style="background: var(--oh-accent-market);"></span>
               <span>{item}</span>
             </li>
           ))}
@@ -96,34 +96,34 @@ const relatedJip = proposedJips.find((jip) => jip.id === jipIdByFocusArea[entry.
       </section>
     </div>
 
-    <div class="prose prose-invert prose-cyan max-w-none reveal">
+    <div class="prose reveal max-w-[70ch]">
       <Content />
     </div>
 
     {relatedJip && (
-      <section class="mt-16 p-8 rounded-3xl glass-panel border border-emerald-500/30 bg-[#060E22]/90 relative overflow-hidden reveal">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10 mb-6">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-300">PROPOSED JIP</span>
-            <span class="text-xs font-mono font-bold text-emerald-200">{relatedJip.number}</span>
+      <section class="oh-panel reveal relative mt-16 overflow-hidden p-8" aria-labelledby={`jip-${relatedJip.id}-title`}>
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--oh-border-subtle)] pb-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="oh-eyebrow">PROPOSED JIP</span>
+            <span class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">{relatedJip.number}</span>
           </div>
-          <span class="rounded-full border border-emerald-400/20 bg-emerald-500/5 px-3 py-1 text-[10px] font-bold text-emerald-200">{relatedJip.status}</span>
+          <span class="oh-status-badge" data-tone="vessel">{relatedJip.status}</span>
         </div>
 
-        <h3 class="text-xl sm:text-2xl font-bold text-white font-display mb-2">
+        <h3 id={`jip-${relatedJip.id}-title`} class="font-display mb-2 text-xl font-semibold text-[var(--oh-ink-primary)] sm:text-2xl" style="text-wrap: balance;">
           {relatedJip.title}
         </h3>
-        <p class="text-sm text-slate-300 font-light leading-relaxed mb-5">
+        <p class="mb-5 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
           {relatedJip.premise}
         </p>
-        <p class="text-xs text-slate-500 leading-relaxed mb-6">
+        <p class="mb-6 text-xs leading-relaxed text-[var(--oh-ink-muted)]">
           This is a forming collaboration proposal. Capability needs and workstreams are exploratory until partner commitments are explicitly confirmed.
         </p>
 
-        <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/5">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--oh-border-subtle)] pt-4">
           <a
             href={url(`jips/#${relatedJip.id}`)}
-            class="text-xs font-mono font-bold text-emerald-300 hover:text-emerald-200 uppercase tracking-wider inline-flex items-center gap-2"
+            class="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--oh-accent-vessel)] transition-colors hover:text-[var(--oh-ink-primary)]"
           >
             <span>Inspect proposed workstreams</span>
             <Icon name="arrow-right" size={14} class="oh-icon-link" />
@@ -133,7 +133,7 @@ const relatedJip = proposedJips.find((jip) => jip.id === jipIdByFocusArea[entry.
             type="button"
             data-open-collaboration="partner"
             data-jip-id={relatedJip.id}
-            class="px-6 py-2.5 rounded-xl border border-emerald-400/30 bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-200 font-bold text-xs transition-colors cursor-pointer"
+            class="oh-btn oh-btn-secondary"
           >
             Discuss capability fit
           </button>
@@ -141,25 +141,25 @@ const relatedJip = proposedJips.find((jip) => jip.id === jipIdByFocusArea[entry.
       </section>
     )}
 
-    <section class="mt-16 p-8 md:p-12 rounded-3xl glass-card text-center border-cyan-500/35 relative overflow-hidden reveal" aria-labelledby="collaboration-title">
+    <section class="oh-panel reveal relative mt-16 p-8 text-center md:p-12" style="border-top: 2px solid var(--oh-accent-market);" aria-labelledby="collaboration-title">
       <div class="relative z-10">
-        <div class="hud-badge mb-4"><Icon name="diagram" size={14} /> PROJECT DECISION</div>
-        <h2 id="collaboration-title" class="text-3xl sm:text-4xl font-black text-white mb-4 font-display">
+        <div class="oh-eyebrow mb-4 inline-flex items-center gap-2"><Icon name="diagram" size={14} /> PROJECT DECISION</div>
+        <h2 id="collaboration-title" class="font-display mb-4 text-3xl font-semibold text-[var(--oh-ink-primary)] sm:text-4xl" style="text-wrap: balance;">
           Start with the decision you need to make
         </h2>
-        <p class="text-slate-300 text-base md:text-lg max-w-2xl mx-auto mb-8 font-light leading-relaxed">
+        <p class="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-[var(--oh-ink-secondary)] md:text-lg">
           Share the project stage, unresolved uncertainty and existing evidence. OceanHub uses that context to frame the next evidence and capability discussion.
         </p>
         <div class="flex flex-wrap justify-center gap-4">
           <button
             type="button"
             data-open-collaboration="project"
-            class="inline-flex items-center gap-3 px-8 py-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs uppercase tracking-widest transition-colors cursor-pointer"
+            class="oh-btn oh-btn-primary inline-flex items-center gap-3"
           >
             <span>Discuss a project decision</span>
             <Icon name="arrow-right" size={14} class="oh-icon-link" />
           </button>
-          <a href={url('focus-areas/')} class="inline-flex items-center gap-2 px-6 py-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-mono text-xs font-bold uppercase tracking-wider transition-all">
+          <a href={url('focus-areas/')} class="oh-btn oh-btn-secondary">
             Browse Other Domains
           </a>
         </div>
@@ -170,11 +170,47 @@ const relatedJip = proposedJips.find((jip) => jip.id === jipIdByFocusArea[entry.
 
 <style is:global>
   @reference "../../styles/global.css";
-  .prose h2 { @apply text-2xl md:text-4xl font-black text-white mt-14 mb-6 font-display border-b border-white/10 pb-4; }
-  .prose h3 { @apply text-xl md:text-2xl font-bold text-cyan-300 mt-10 mb-4 font-display; }
-  .prose p { @apply text-slate-300 font-light leading-relaxed mb-6 text-base md:text-lg; }
-  .prose ul { @apply list-disc list-outside ml-6 text-slate-300 space-y-3 mb-8 text-base md:text-lg; }
-  .prose li { @apply marker:text-cyan-400 pl-1; }
-  .prose strong { @apply text-white font-semibold; }
-  .prose blockquote { @apply border-l-2 border-cyan-400 pl-6 py-3 italic text-slate-200 bg-cyan-950/30 rounded-r-2xl my-8; }
+  .prose { color: var(--oh-ink-secondary); }
+  .prose h2 {
+    @apply font-display text-2xl md:text-3xl;
+    color: var(--oh-ink-primary);
+    font-weight: 700;
+    margin-top: 3.5rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--oh-border-subtle);
+    text-wrap: balance;
+  }
+  .prose h3 {
+    @apply font-display text-xl md:text-2xl;
+    color: var(--oh-ink-primary);
+    font-weight: 600;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    text-wrap: balance;
+  }
+  .prose p { margin-bottom: 1.5rem; font-size: 1rem; line-height: 1.75; }
+  .prose ul { @apply list-disc list-outside; margin-left: 1.5rem; margin-bottom: 2rem; }
+  .prose ol { @apply list-decimal list-outside; margin-left: 1.5rem; margin-bottom: 2rem; }
+  .prose li { padding-left: 0.25rem; }
+  .prose li::marker { color: var(--oh-accent-market); }
+  .prose strong { color: var(--oh-ink-primary); font-weight: 600; }
+  .prose a { color: var(--oh-accent-market); text-decoration: underline; text-underline-offset: 3px; }
+  .prose blockquote {
+    border-left: 2px solid var(--oh-accent-market);
+    background: var(--oh-bg-elevated);
+    border-radius: 0 8px 8px 0;
+    color: var(--oh-ink-primary);
+    font-style: italic;
+    padding: 0.75rem 1.5rem;
+    margin: 2rem 0;
+  }
+  .prose code {
+    background: var(--oh-bg-elevated);
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 4px;
+    padding: 0.1rem 0.35rem;
+    font-size: 0.875em;
+  }
+  .prose hr { border: 0; border-top: 1px solid var(--oh-border-subtle); margin: 2.5rem 0; }
 </style>

@@ -7,63 +7,165 @@ const base = import.meta.env.BASE_URL;
 const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
 const insights = await getCollection('insights');
 const sortedInsights = insights.sort((a, b) => b.data.publishDate.valueOf() - a.data.publishDate.valueOf());
+const [lead, ...rest] = sortedInsights;
 ---
 
 <Layout
-  title="Marine Intelligence | OceanHub"
-  description="Technical context and multidisciplinary analysis on offshore CCUS, site characterisation, 4D monitoring, and marine development decisions."
+  title="技术情报 | OceanHub"
+  description="围绕海上 CCUS、场址表征、4D 监测与海事治理决策的技术简报与跨专业分析。"
+  lang="zh-CN"
 >
   <section class="py-14 md:py-20">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <!-- Header -->
       <div class="reveal oh-masthead max-w-3xl">
         <p class="oh-eyebrow flex items-center gap-2">
-          <Icon name="book" size={14} /> TECHNICAL INTELLIGENCE
+          <Icon name="book" size={14} /> 技术情报 · BRIEFINGS
         </p>
-        <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]">Context for offshore decisions</h1>
+        <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]" style="text-wrap: balance;">支撑海上工程决策的技术简报</h1>
         <p class="mt-4 text-base leading-relaxed text-[var(--oh-ink-secondary)]">
-          Focused technical briefs on offshore monitoring, deepwater site characterisation, and evidence protocols needed to eliminate subsurface uncertainty.
+          聚焦海上监测、深水场址表征与证据协议，帮助项目团队系统收敛地下与海洋环境不确定性。
         </p>
       </div>
 
-      <!-- Insights Grid -->
-      <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-        {sortedInsights.map((insight, index) => (
-          <article
-            class="oh-panel reveal group flex h-full flex-col p-6 transition-colors hover:border-[var(--oh-border-strong)] sm:p-8"
-            style={`transition-delay: ${index * 60}ms;`}
-          >
-            <div>
-              <div class="mb-5 flex flex-wrap items-center gap-2.5">
-                <time datetime={insight.data.publishDate.toISOString()} class="font-mono text-xs font-medium text-[var(--oh-accent-market)]">
-                  {insight.data.publishDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-                </time>
-                <span class="text-[var(--oh-ink-muted)]" aria-hidden="true">·</span>
-                {insight.data.tags.map((tag) => <span class="evidence-chip">{tag}</span>)}
-              </div>
-
-              <h2 class="oh-section-title mb-3 text-[var(--oh-ink-primary)] transition-colors group-hover:text-[var(--oh-accent-market)]">
-                <a href={url(`insights/${insight.id}/`)}>{insight.data.title}</a>
-              </h2>
-
-              <p class="mb-6 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
-                {insight.data.description}
-              </p>
+      {/* Lead briefing: full-width horizontal magazine headline */}
+      {lead && (
+        <article
+          class="oh-panel reveal group mt-10 grid overflow-hidden transition-colors hover:border-[var(--oh-border-strong)] lg:grid-cols-12"
+          style="border-radius: 8px;"
+        >
+          <div class="flex flex-col p-6 sm:p-9 lg:col-span-7 lg:p-10">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="font-mono text-xs font-semibold text-[var(--oh-accent-vessel)]">最新简报</span>
+              <span class="text-[var(--oh-ink-muted)]" aria-hidden="true">·</span>
+              <time datetime={lead.data.publishDate.toISOString()} class="font-mono text-xs font-medium text-[var(--oh-accent-market)]">
+                {lead.data.publishDate.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })}
+              </time>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+              {lead.data.tags.map((tag) => <span class="evidence-chip" style="border-radius: 4px;">{tag}</span>)}
             </div>
 
-            <div class="mt-auto flex items-center justify-between gap-4 border-t border-[var(--oh-border-subtle)] pt-5">
+            <h2
+              class="mt-5 text-[24px] font-semibold leading-[1.24] tracking-[-0.015em] text-[var(--oh-ink-primary)] transition-colors group-hover:text-[var(--oh-accent-market)] sm:text-[30px]"
+              style="text-wrap: balance;"
+            >
+              <a href={url(`insights/${lead.id}/`)}>{lead.data.title}</a>
+            </h2>
+
+            <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--oh-ink-secondary)]">
+              {lead.data.description}
+            </p>
+
+            <div class="mt-auto flex items-center justify-between gap-4 border-t border-[var(--oh-border-subtle)] pt-6">
               <div class="flex items-center gap-2">
-                <span class="h-1.5 w-1.5 rounded-[2px] bg-[var(--oh-accent-vessel)]" aria-hidden="true"></span>
-                <span class="font-mono text-xs text-[var(--oh-ink-muted)]">{insight.data.author}</span>
+                <span class="h-1.5 w-1.5 rounded-[4px] bg-[var(--oh-accent-vessel)]" aria-hidden="true"></span>
+                <span class="font-mono text-xs text-[var(--oh-ink-muted)]">{lead.data.author}</span>
               </div>
-              <a href={url(`insights/${insight.id}/`)} class="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-[var(--oh-accent-market)] hover:underline">
-                <span>Read Briefing</span>
+              <a href={url(`insights/${lead.id}/`)} class="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-[var(--oh-accent-market)] hover:underline">
+                <span>阅读简报</span>
                 <Icon name="arrow-right" size={14} class="oh-icon-link" />
               </a>
             </div>
-          </article>
-        ))}
-      </div>
+          </div>
+
+          {/* Restrained abstract bathymetric chart, themed via --oh-* tokens */}
+          <div
+            class="relative flex min-h-[220px] items-center justify-center overflow-hidden border-t border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] lg:col-span-5 lg:border-l lg:border-t-0"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 520 360" class="h-full w-full" role="presentation" focusable="false" preserveAspectRatio="xMidYMid meet">
+              <g stroke="var(--oh-border-subtle)" stroke-width="1">
+                <path d="M65 0V360M130 0V360M195 0V360M260 0V360M325 0V360M390 0V360M455 0V360" />
+                <path d="M0 60H520M0 120H520M0 180H520M0 240H520M0 300H520" />
+              </g>
+              <path
+                d="M-20 296C60 272 96 168 208 126C308 88 372 130 540 62L540 360H-20Z"
+                fill="var(--oh-accent-vessel)"
+                fill-opacity="0.04"
+                stroke="var(--oh-accent-vessel)"
+                stroke-opacity="0.22"
+                stroke-width="1"
+              />
+              <g fill="none" stroke="var(--oh-accent-vessel)" stroke-width="1.1">
+                <path d="M-20 262C62 238 100 142 208 102C310 64 378 106 540 38" stroke-opacity="0.28" />
+                <path d="M-20 228C66 204 106 118 210 80C314 42 384 82 540 14" stroke-opacity="0.18" />
+                <path d="M138 206C154 142 268 108 340 152C400 189 380 272 292 296C210 318 124 268 138 206Z" stroke-opacity="0.5" />
+                <path d="M168 206C182 158 270 132 326 166C374 196 358 258 286 278C218 297 156 256 168 206Z" stroke-opacity="0.36" />
+                <path d="M198 205C210 174 268 156 308 180C344 202 332 244 280 260C232 275 188 242 198 205Z" stroke-opacity="0.26" />
+                <path d="M228 204C236 188 268 178 292 192C314 205 306 230 276 241C248 250 221 226 228 204Z" stroke-opacity="0.2" />
+              </g>
+              <path
+                d="M32 318C120 280 168 246 244 214C318 183 390 178 488 114"
+                fill="none"
+                stroke="var(--oh-accent-market)"
+                stroke-opacity="0.65"
+                stroke-width="1.2"
+                stroke-dasharray="4 6"
+              />
+              <g fill="var(--oh-accent-market)" fill-opacity="0.8">
+                <circle cx="32" cy="318" r="2.5" />
+                <circle cx="244" cy="214" r="3" />
+                <circle cx="488" cy="114" r="2.5" />
+              </g>
+              <g stroke="var(--oh-ink-muted)" stroke-opacity="0.5" stroke-width="1">
+                <path d="M444 298V322M432 310H456" />
+                <path d="M444 294V302M444 318V326M436 310H440M448 310H452" />
+                <path d="M24 24H44M24 24V44" />
+                <path d="M496 24H476M496 24V44" />
+                <path d="M24 336H44M24 336V316" />
+                <path d="M496 336H476M496 336V316" />
+              </g>
+              <text x="436" y="286" fill="var(--oh-ink-muted)" fill-opacity="0.6" font-family="ui-monospace, monospace" font-size="9" letter-spacing="1.5">N</text>
+              <text x="24" y="352" fill="var(--oh-ink-muted)" fill-opacity="0.55" font-family="ui-monospace, monospace" font-size="9" letter-spacing="1.5">SECTION / CONTOUR</text>
+            </svg>
+          </div>
+        </article>
+      )}
+
+      <!-- Remaining briefings: balanced two-column grid -->
+      {rest.length > 0 && (
+        <div class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
+          {rest.map((insight, index) => (
+            <article
+              class="oh-panel reveal group flex h-full flex-col p-6 transition-colors hover:border-[var(--oh-border-strong)] sm:p-7"
+              style={`border-radius: 8px; transition-delay: ${(index + 1) * 60}ms;`}
+            >
+              <div>
+                <div class="mb-4 flex flex-wrap items-center gap-2.5">
+                  <time datetime={insight.data.publishDate.toISOString()} class="font-mono text-xs font-medium text-[var(--oh-accent-market)]">
+                    {insight.data.publishDate.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })}
+                  </time>
+                  <span class="text-[var(--oh-ink-muted)]" aria-hidden="true">·</span>
+                  {insight.data.tags.map((tag) => <span class="evidence-chip" style="border-radius: 4px;">{tag}</span>)}
+                </div>
+
+                <h2
+                  class="mb-3 text-[19px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--oh-ink-primary)] transition-colors group-hover:text-[var(--oh-accent-market)] sm:text-[21px]"
+                  style="text-wrap: balance;"
+                >
+                  <a href={url(`insights/${insight.id}/`)}>{insight.data.title}</a>
+                </h2>
+
+                <p class="mb-6 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
+                  {insight.data.description}
+                </p>
+              </div>
+
+              <div class="mt-auto flex items-center justify-between gap-4 border-t border-[var(--oh-border-subtle)] pt-5">
+                <div class="flex items-center gap-2">
+                  <span class="h-1.5 w-1.5 rounded-[4px] bg-[var(--oh-accent-vessel)]" aria-hidden="true"></span>
+                  <span class="font-mono text-xs text-[var(--oh-ink-muted)]">{insight.data.author}</span>
+                </div>
+                <a href={url(`insights/${insight.id}/`)} class="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-[var(--oh-accent-market)] hover:underline">
+                  <span>阅读简报</span>
+                  <Icon name="arrow-right" size={14} class="oh-icon-link" />
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   </section>
 </Layout>

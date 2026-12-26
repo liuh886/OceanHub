@@ -6,15 +6,26 @@ const base = import.meta.env.BASE_URL;
 const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
 ---
 
-<Layout title="Page not found | OceanHub" description="The requested OceanHub page could not be found.">
+<Layout title="404 | 页面未找到 · OceanHub" description="请求的 OceanHub 页面未找到。" lang="zh-CN">
   <section class="flex min-h-[72vh] items-center px-6 py-16">
-    <div class="oh-panel mx-auto w-full max-w-2xl p-8 text-center md:p-12">
-      <div class="oh-status-badge mb-5" data-tone="warn"><Icon name="compass" size={14} /> 404 · Route not found</div>
-      <h1 class="oh-title mb-4 text-[var(--oh-ink-primary)]">This route is outside the current chart.</h1>
-      <p class="mb-8 text-sm leading-relaxed text-[var(--oh-ink-secondary)] md:text-base">The page may have moved, or the link may point outside the OceanHub GitHub Pages scope.</p>
-      <div class="flex flex-wrap justify-center gap-3">
-        <a href={url()} class="oh-btn oh-btn-primary">Return home</a>
-        <a href={url('focus-areas/')} class="oh-btn oh-btn-secondary">Browse focus areas</a>
+    <div class="oh-panel relative mx-auto w-full max-w-2xl overflow-hidden p-8 text-center md:p-12">
+      <svg class="pointer-events-none absolute -right-4 -top-4 h-32 w-32 opacity-60" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <circle cx="60" cy="60" r="48" stroke="var(--oh-border-subtle)" stroke-width="1" />
+        <circle cx="60" cy="60" r="34" stroke="var(--oh-border-subtle)" stroke-width="1" />
+        <circle cx="60" cy="60" r="20" stroke="var(--oh-border-subtle)" stroke-width="1" />
+        <path d="M60 8v12M60 100v12M8 60h12M100 60h12" stroke="var(--oh-border-subtle)" stroke-width="1" />
+        <path d="M60 30l7 30-7 30-7-30 7-30z" stroke="var(--oh-accent-market)" stroke-width="1" />
+        <circle cx="60" cy="60" r="3" fill="var(--oh-accent-market)" />
+      </svg>
+      <div class="relative">
+        <div class="oh-status-badge mb-5" data-tone="warn"><Icon name="compass" size={14} /> 404 · 航线未找到</div>
+        <h1 class="oh-title mb-4 text-[var(--oh-ink-primary)]">该航线不在当前海图范围内。</h1>
+        <p class="mb-8 text-sm leading-relaxed text-[var(--oh-ink-secondary)] md:text-base">页面可能已迁移，或链接指向 OceanHub GitHub Pages 之外的路径。</p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <a href={url()} class="oh-btn oh-btn-primary">机会地图</a>
+          <a href={url('atlas/')} class="oh-btn oh-btn-secondary">Atlas 专题图</a>
+          <a href={url('capabilities/')} class="oh-btn oh-btn-secondary">能力与方案</a>
+        </div>
       </div>
     </div>
   </section>

@@ -6,6 +6,7 @@ import logo from '../assets/oceanhub-logo-v2.png';
 import PWAController from '../components/PWAController.astro';
 import CollaborationModal from '../components/CollaborationModal.astro';
 import CollaborationEmailAction from '../components/CollaborationEmailAction.astro';
+import CommandPalette from '../components/CommandPalette.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import { DARK_THEME_COLOR, LIGHT_THEME_COLOR, THEME_STORAGE_KEY } from '../lib/theme';
 import { oceanhubBackend } from '../lib/oceanhubBackend';
@@ -43,6 +44,18 @@ const primaryNav = [
   active: normalizePath(item.href) === currentPath ||
     (currentPath === normalizePath(url()) && item.href === url('opportunity-map/'))
 }));
+const toolMenuLinks = [
+  { href: url('scope/'), label: '界定项目', desc: '从工程决策生成证据计划' },
+  { href: url('market/'), label: '公开市场', desc: '已审核公开海域公告' },
+  { href: url('jips/'), label: '拟议 JIP', desc: '联合工业研究倡议' },
+  { href: url('insights/'), label: '技术情报', desc: '监测与治理专题简报' },
+  { href: url('itt/'), label: 'ITT 周报', desc: '招标与机会周报' },
+  { href: url('partners/'), label: '伙伴能力证据', desc: '可核查的交付证据' },
+  { href: url('references/'), label: '工程标准', desc: 'ISO / DNV / IHO 索引' },
+  { href: url('overview/'), label: '方法总览', desc: '证据链工作流说明' },
+  { href: url('about/'), label: '关于 OceanHub', desc: '理念与运作模型' },
+  { href: url('manage/'), label: '数据工作台', desc: '内部图层与 ITT 管理' }
+];
 const canonical = canonicalPath === undefined
   ? new URL(Astro.url.pathname, Astro.site)
   : new URL(`${base}${canonicalPath.replace(/^\/+/, '')}`, Astro.site);
@@ -126,15 +139,15 @@ const accountConfig = {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   </head>
   <body class="min-h-screen">
-    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <a href="#main-content" class="skip-link">跳至主内容</a>
 
-    <nav id="main-nav" class="site-nav fixed top-0 z-50 h-14 w-full border-b backdrop-blur-md transition-[box-shadow] duration-150" aria-label="Primary navigation">
-      <div class="mx-auto flex h-full max-w-7xl items-center gap-3 px-5 sm:px-8">
-        <a href={url()} class="mr-auto flex shrink-0 items-center" aria-label="OceanHub home">
+    <nav id="main-nav" class="site-nav fixed top-0 z-50 h-14 w-full border-b backdrop-blur-md transition-[box-shadow] duration-150" aria-label="主导航">
+      <div class:list={['flex h-full items-center gap-3', fullBleed ? 'w-full px-4 sm:px-5' : 'mx-auto max-w-7xl px-5 sm:px-8']}>
+        <a href={url()} class="mr-auto flex shrink-0 items-center" aria-label="OceanHub 首页">
           <Image src={logo} alt="OceanHub" width={220} class="oceanhub-logo w-36 opacity-95 sm:w-40" />
         </a>
 
-        <div class="hidden min-w-0 items-center gap-3 lg:flex">
+        <div class="hidden min-w-0 items-center gap-2.5 lg:flex">
           <div class="flex h-14 items-stretch gap-5 border-r border-[var(--oh-border-subtle)] pr-4">
             {primaryNav.map((item) => (
               <a
@@ -149,15 +162,67 @@ const accountConfig = {
               >{item.label}</a>
             ))}
           </div>
+
+          <div class="relative">
+            <button
+              id="nav-tools-toggle"
+              type="button"
+              class="inline-flex h-10 items-center gap-1 rounded-[4px] px-2.5 text-[13px] font-medium text-[var(--oh-ink-secondary)] transition-colors hover:bg-[var(--oh-bg-elevated)] hover:text-[var(--oh-ink-primary)]"
+              aria-expanded="false"
+              aria-controls="nav-tools-menu"
+            >
+              <span>研究与工具</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            <div
+              id="nav-tools-menu"
+              hidden
+              class="oh-glass-panel absolute right-0 top-[calc(100%+8px)] z-50 grid w-[440px] grid-cols-2 gap-1 p-2 shadow-[var(--oh-shadow-lg)]"
+              role="menu"
+              aria-label="研究与工具"
+            >
+              {toolMenuLinks.map((entry) => (
+                <a
+                  href={entry.href}
+                  role="menuitem"
+                  class="rounded-[4px] px-3 py-2 transition-colors hover:bg-[var(--oh-bg-elevated)]"
+                >
+                  <span class="block text-[13px] font-medium text-[var(--oh-ink-primary)]">{entry.label}</span>
+                  <span class="mt-0.5 block text-[12px] text-[var(--oh-ink-muted)]">{entry.desc}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-cmd-open
+            class="inline-flex h-10 items-center gap-2 rounded-[4px] border border-[var(--oh-border-strong)] bg-[var(--oh-bg-surface)] px-2.5 text-[12px] text-[var(--oh-ink-secondary)] transition-colors hover:border-[var(--oh-accent-market)] hover:text-[var(--oh-ink-primary)]"
+            aria-label="打开全局检索（Ctrl+K 或 Command+K）"
+            title="全局检索（⌘K）"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <span class="hidden xl:inline">检索</span>
+            <kbd class="font-mono text-[10px] text-[var(--oh-ink-muted)]">⌘K</kbd>
+          </button>
+
           <ThemeToggle />
         </div>
 
         <div data-oceanhub-account-slot class="shrink-0"></div>
         <button
+          type="button"
+          data-cmd-open
+          class="grid h-10 w-10 place-items-center rounded-[4px] border border-[var(--oh-border-strong)] bg-[var(--oh-bg-surface)] text-[var(--oh-ink-primary)] lg:hidden"
+          aria-label="打开全局检索"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        </button>
+        <button
           id="mobile-menu-toggle"
           type="button"
-          class="mobile-menu-toggle group grid h-10 w-10 place-items-center rounded-[6px] border border-[var(--oh-border-strong)] bg-[var(--oh-bg-surface)] text-[var(--oh-ink-primary)] transition-colors duration-150 hover:bg-[var(--oh-bg-elevated)] lg:hidden"
-          aria-label="Open navigation menu"
+          class="mobile-menu-toggle group grid h-10 w-10 place-items-center rounded-[4px] border border-[var(--oh-border-strong)] bg-[var(--oh-bg-surface)] text-[var(--oh-ink-primary)] transition-colors duration-150 hover:bg-[var(--oh-bg-elevated)] lg:hidden"
+          aria-label="打开导航菜单"
           aria-controls="mobile-drawer"
           aria-expanded="false"
         >
@@ -201,6 +266,7 @@ const accountConfig = {
     <PWAController base={base} />
     <CollaborationModal />
     <CollaborationEmailAction />
+    <CommandPalette />
 
     <footer class="site-footer border-t py-10 text-[var(--oh-ink-secondary)]" hidden={fullBleed}>
       <div class="mx-auto max-w-7xl px-6 sm:px-8">
@@ -208,7 +274,7 @@ const accountConfig = {
           <div class="md:col-span-6">
             <Image src={logo} alt="OceanHub" width={220} class="oceanhub-logo w-36 opacity-90" />
             <p class="mt-4 max-w-xl text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
-              Offshore decision intelligence that connects engineering questions to traceable evidence, delivery capabilities and collaboration pathways.
+              面向海洋工程与能源项目的决策情报平台：将工程问题追溯至可核查的证据计划、专业能力与协作路径。
             </p>
           </div>
           <div class="md:col-span-3">
@@ -236,7 +302,7 @@ const accountConfig = {
         </div>
         <div class="mt-8 flex flex-col gap-2 border-t border-[var(--oh-border-subtle)] pt-5 text-xs text-[var(--oh-ink-muted)] sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {new Date().getFullYear()} OceanHub.</p>
-          <p>Green Offshore Technology Alliance is a forming collaboration initiative.</p>
+          <p>绿色海洋技术联盟为筹建中的协作倡议，具体合作以正式确认为准。</p>
         </div>
       </div>
     </footer>
@@ -263,12 +329,12 @@ const accountConfig = {
 
       function updateThemeControls(theme: 'light' | 'dark') {
         const target = theme === 'dark' ? 'light' : 'dark';
-        const targetLabel = target === 'light' ? 'Light' : 'Dark';
+        const targetLabel = target === 'light' ? '浅色主题（图志·浅滩）' : '深色主题（墨海）';
         themeToggles.forEach((button) => {
-          button.setAttribute('aria-label', `Switch to ${target} theme`);
-          button.setAttribute('title', `Switch to ${target} theme`);
+          button.setAttribute('aria-label', `切换至${targetLabel}`);
+          button.setAttribute('title', `切换至${targetLabel}`);
           const label = button.querySelector<HTMLElement>('[data-theme-toggle-label]');
-          if (label) label.textContent = `${targetLabel} theme`;
+          if (label) label.textContent = targetLabel;
         });
       }
 
@@ -323,6 +389,23 @@ const accountConfig = {
         nav?.classList.toggle('nav-elevated', window.scrollY > 24);
       }, { passive: true });
 
+      const toolsToggle = document.getElementById('nav-tools-toggle');
+      const toolsMenu = document.getElementById('nav-tools-menu');
+      function setToolsMenu(open: boolean) {
+        if (!toolsToggle || !toolsMenu) return;
+        toolsMenu.hidden = !open;
+        toolsToggle.setAttribute('aria-expanded', String(open));
+      }
+      toolsToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setToolsMenu(toolsMenu?.hidden ?? true);
+      });
+      document.addEventListener('click', (e) => {
+        if (toolsMenu && !toolsMenu.hidden && !toolsMenu.contains(e.target as Node) && e.target !== toolsToggle) {
+          setToolsMenu(false);
+        }
+      });
+
       const menuToggle = document.getElementById('mobile-menu-toggle');
       const mobileDrawer = document.getElementById('mobile-drawer');
 
@@ -331,14 +414,24 @@ const accountConfig = {
         mobileDrawer.classList.toggle('hidden', !open);
         mobileDrawer.setAttribute('aria-hidden', String(!open));
         menuToggle.setAttribute('aria-expanded', String(open));
-        menuToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+        menuToggle.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
       }
 
       menuToggle?.addEventListener('click', () => setMenu(menuToggle.getAttribute('aria-expanded') !== 'true'));
       document.querySelectorAll('.mobile-nav-link').forEach((link) => link.addEventListener('click', () => setMenu(false)));
       document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') setMenu(false);
+        if (event.key === 'Escape') {
+          setMenu(false);
+          setToolsMenu(false);
+        }
       });
+
+      // Fallback: ensure no below-fold reveal element remains invisible after fast scroll
+      if (!reduceMotion && revealItems.length > 0) {
+        window.setTimeout(() => {
+          revealItems.forEach((item) => item.classList.add('active'));
+        }, 1200);
+      }
     </script>
   </body>
 </html>

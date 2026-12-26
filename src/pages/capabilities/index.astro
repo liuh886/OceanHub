@@ -7,6 +7,7 @@ import DeliveryOfferings from '../../components/capabilities/DeliveryOfferings.a
 import LifecycleMatrix from '../../components/capabilities/LifecycleMatrix.astro';
 import DeliverablesProof from '../../components/capabilities/DeliverablesProof.astro';
 import { capabilities } from '../../data/capabilities';
+import { capabilityLabelsZh, lifecycleStageLabelsZh } from '../../data/capabilityLabelsZh';
 import { convergenceCapabilityTopics } from '../../data/convergenceTopics';
 import { resolveEngineeringReferences } from '../../data/engineeringReferences';
 import { proposedJips } from '../../data/proposedJips';
@@ -65,14 +66,17 @@ for (const jip of proposedJips) {
 
 const capabilityViews = capabilities.map((capability) => {
   const entry = usage.get(capability.id)!;
+  const labelZh = capabilityLabelsZh[capability.id] ?? capability.label;
   return {
     ...capability,
+    labelZh,
     caseCount: entry.caseIds.size,
     jipCount: entry.jipIds.size,
     evidenceCount: entry.evidenceCount,
     references: resolveEngineeringReferences([...entry.referenceIds]),
     searchText: [
       capability.id,
+      labelZh,
       capability.label,
       capability.summary,
       ...capability.methodExamples,
@@ -310,7 +314,8 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
                   <div class="flex-1 pb-6">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h3 class="oh-card-title text-[var(--oh-ink-primary)]">{capability.label}</h3>
+                        <h3 class="oh-card-title text-[var(--oh-ink-primary)]">{capability.labelZh}</h3>
+                        <p class="mt-0.5 font-mono text-[11px] text-[var(--oh-ink-muted)]" lang="en">{capability.label}</p>
                       </div>
                       <div class="flex shrink-0 gap-2 text-xs text-[var(--oh-ink-secondary)]">
                         <span class="oh-badge whitespace-nowrap rounded-[4px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-2.5 py-1">{capability.caseCount} 案例</span>
@@ -331,7 +336,7 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
                     </div>
 
                     <div class="mt-5 border-t border-[var(--oh-border-subtle)] pt-4">
-                      <p class="text-xs leading-relaxed text-[var(--oh-ink-muted)]">适用阶段：{capability.lifecycleStages.join(' · ')}</p>
+                      <p class="text-xs leading-relaxed text-[var(--oh-ink-muted)]">适用阶段：{capability.lifecycleStages.map((s) => lifecycleStageLabelsZh[s] ?? s).join(' · ')}</p>
                       {capability.references.length > 0 && <p class="mt-1.5 text-xs leading-relaxed text-[var(--oh-ink-muted)]">参考标准：{capability.references.slice(0, 5).map((reference) => reference.code).join(' · ')}{capability.references.length > 5 ? ' · …' : ''}</p>}
                     </div>
                   </div>

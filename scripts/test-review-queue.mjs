@@ -107,22 +107,22 @@ await page.route('**/functions/v1/oceanhub-review', async (route) => {
 
 try {
   await page.goto(reviewUrl, { waitUntil: 'networkidle' });
-  await page.getByRole('heading', { name: 'Review capability evidence, assertion by assertion.' }).waitFor();
+  await page.getByRole('heading', { name: '逐项 Review 能力证据申报。' }).waitFor();
   assert(await page.locator('#review-password').count() === 0, 'Review retained its independent password form.');
-  await page.getByRole('button', { name: 'Open shared account' }).click();
+  await page.getByRole('button', { name: '打开共享账号' }).click();
   assert(await page.evaluate(() => window.__mockOceanHubAccount.opened) === 1, 'Review sign-in did not open the shared account shell.');
   await page.evaluate(() => window.__mockOceanHubAccount.setSession({ access_token: 'test-review-token', user: { id: 'admin-user', email: 'liuh886@gmail.com' } }));
 
   await page.getByText('liuh886@gmail.com · Owner · 最高权限', { exact: true }).waitFor();
   await page.getByText('Reference project A — integrated storage characterization', { exact: true }).waitFor();
   const instrumentation = page.locator('[data-review-assertion$=":slb:instrumentation-control"]');
-  assert((await instrumentation.locator('p').filter({ hasText: /^Supported$/ }).count()) === 1, 'Existing reviewed assertion did not render its supported state precisely once.');
+  assert((await instrumentation.locator('p').filter({ hasText: /^予以支持$/ }).count()) === 1, 'Existing reviewed assertion did not render its supported state precisely once.');
   const appText = await page.locator('#review-app').textContent();
   assert(!/\bstar rating\b/i.test(appText ?? ''), 'Supplier score language leaked into the reviewer workspace.');
   assert(!/\boverall score\b/i.test(appText ?? ''), 'Aggregate quality scoring leaked into the reviewer workspace.');
 
   const reservoir = page.locator('[data-review-assertion$=":slb:reservoir-characterization"]');
-  await reservoir.getByRole('button', { name: 'Start review' }).click();
+  await reservoir.getByRole('button', { name: '开始 Review' }).click();
   await reservoir.locator('.review-outcome').waitFor();
   assert(started, 'Reviewer did not persist the under-review transition.');
 
@@ -130,16 +130,16 @@ try {
   currentToken = 'refreshed-review-token';
   await page.evaluate(() => { window.__mockOceanHubAccount.session.access_token = 'refreshed-review-token'; });
   await reservoir.locator('.review-note').fill('Strong storage characterization evidence; geographic scope needs clarification.');
-  await reservoir.getByRole('button', { name: 'Complete review' }).click();
-  await reservoir.getByRole('button', { name: 'Update review' }).waitFor();
-  assert((await reservoir.locator('p').filter({ hasText: /^Partially supported$/ }).count()) === 1, 'Completed assertion did not render the partially-supported state precisely once.');
+  await reservoir.getByRole('button', { name: '完成 Review' }).click();
+  await reservoir.getByRole('button', { name: '更新 Review' }).waitFor();
+  assert((await reservoir.locator('p').filter({ hasText: /^部分支持$/ }).count()) === 1, 'Completed assertion did not render the partially-supported state precisely once.');
 
   assert(reviewed, 'Reviewer did not persist the final reviewed state.');
   assert(completedPayload?.outcome === 'partially-supported', 'Reviewer outcome was not serialized correctly.');
   assert(completedPayload?.note === 'Strong storage characterization evidence; geographic scope needs clarification.', 'Reviewer rationale was not serialized correctly.');
 
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await page.getByRole('heading', { name: 'Reviewer sign in' }).waitFor();
+  await page.getByRole('button', { name: '退出登录' }).click();
+  await page.getByRole('heading', { name: 'Reviewer 登录' }).waitFor();
   assert(await page.evaluate(() => sessionStorage.getItem('oceanhub-review-access-token')) === null, 'Reviewer JWT remained in session storage after sign-out.');
   assert(await page.locator('[data-review-response]').count() === 0, 'Private review records remained in the DOM after shared sign-out.');
 

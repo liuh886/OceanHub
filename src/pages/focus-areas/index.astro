@@ -16,61 +16,62 @@ const metaMap: Record<string, {
 }> = {
   ccus: {
     icon: 'cloud-upload',
-    badge: 'Carbon storage & MRV',
-    depthHorizon: '800m – 3,200m Sub-seabed',
-    techTags: ['4D DAS Seismic', 'Plume Imaging', 'Caprock Integrity']
+    badge: '碳封存与 MRV',
+    depthHorizon: '海床以下 800m – 3,200m',
+    techTags: ['4D DAS 地震', '羽流成像', '盖层完整性']
   },
   'marine-ecology': {
     icon: 'leaf',
-    badge: 'Environmental intelligence',
-    depthHorizon: 'Full Water Column & Benthos',
-    techTags: ['PAM Acoustics', 'eDNA Sequencing', 'Habitat Baseline']
+    badge: '环境情报',
+    depthHorizon: '全水柱与底栖带',
+    techTags: ['PAM 声学', 'eDNA 测序', '栖息地基线']
   },
   'offshore-energy': {
     icon: 'wind',
-    badge: 'Site characterisation',
-    depthHorizon: '0m – 120m Seabed Penetration',
-    techTags: ['Deep CPTu In-Situ', 'UHR 3D Seismic', 'Foundation Ground Model']
+    badge: '场址表征',
+    depthHorizon: '海床贯入 0m – 120m',
+    techTags: ['深贯入 CPTu 原位测试', 'UHR 3D 地震', '基础地基模型']
   },
   'offshore-infrastructure': {
     icon: 'anchor',
-    badge: 'Asset & route integrity',
-    depthHorizon: 'Seabed Surface & Trench Horizon',
-    techTags: ['Autonomous USV', 'Sub-bottom Profiler', 'Free-span / Scour']
+    badge: '资产与路由完整性',
+    depthHorizon: '海床表层与管沟层',
+    techTags: ['自主 USV', '浅地层剖面仪', '悬跨 / 冲刷']
   }
 };
 ---
 
 <Layout
-  title="Offshore Focus Areas | OceanHub"
-  description="Explore OceanHub multidisciplinary focus areas across offshore CCUS, renewable energy, marine infrastructure, and ecological monitoring."
+  lang="zh-CN"
+  title="重点问题域 | OceanHub"
+  description="探索 OceanHub 在海上 CCS、可再生能源、海洋基础设施与生态监测等跨学科重点问题域中的证据路径与专业能力。"
 >
   <section class="py-20 md:py-32">
     <div class="max-w-7xl mx-auto px-6 sm:px-8">
       <!-- Header -->
-      <div class="mx-auto mb-16 max-w-3xl reveal oh-masthead">
+      <div class="mx-auto mb-14 max-w-3xl reveal oh-masthead md:mb-16">
         <p class="oh-eyebrow flex items-center gap-2">
-          <Icon name="layers" size={14} /> OFFSHORE PROBLEM SPACES
+          <Icon name="layers" size={14} /> 海上工程问题域
         </p>
-        <h1 class="oh-title mt-2">Four connected focus areas</h1>
+        <h1 class="oh-title mt-2 [text-wrap:balance]">四个彼此关联的核心问题域</h1>
         <p class="text-lg md:text-2xl text-[var(--oh-ink-secondary)] font-light leading-relaxed">
-          Each domain frames a critical offshore decision, identifies the multidisciplinary evidence required, and links specialized technical capability.
+          每个问题域界定一项关键海上工程决策，明确所需的多学科证据，并连接对应的专业技术能力。
         </p>
       </div>
 
       <!-- Focus Areas Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 lg:gap-10">
         {sortedFocusAreas.map((area, index) => {
           const meta = metaMap[area.id] || {
             icon: 'anchor',
-            badge: 'Offshore',
-            depthHorizon: 'Sub-surface & Seabed',
-            techTags: ['Marine Survey']
+            badge: '海上工程',
+            depthHorizon: '海床与浅层',
+            techTags: ['海洋调查']
           };
           return (
             <a
               href={url(`focus-areas/${area.id}/`)}
-              class="oh-panel hover:border-[var(--oh-border-strong)] transition-colors p-8 md:p-12 flex flex-col justify-between group relative overflow-hidden reveal"
+              class="rounded-[8px] border border-[var(--oh-border-subtle)] transition-colors p-8 md:p-10 flex flex-col justify-between group relative hover:border-[var(--oh-border-strong)] hover:bg-[var(--oh-bg-elevated)] reveal"
               style={`transition-delay: ${index * 100}ms;`}
             >
               <div>
@@ -86,10 +87,10 @@ const metaMap: Record<string, {
                   <span>{meta.depthHorizon}</span>
                 </div>
 
-                <h2 class="text-2xl md:text-3xl font-semibold text-[var(--oh-ink-primary)] mb-4 tracking-tight group-hover:text-[var(--oh-accent-market)] transition-colors font-display">
+                <h2 class="text-2xl md:text-3xl font-semibold text-[var(--oh-ink-primary)] mb-4 tracking-tight group-hover:text-[var(--oh-accent-market)] transition-colors font-display [text-wrap:balance]">
                   {area.data.title}
                 </h2>
-                
+
                 <p class="text-[var(--oh-ink-secondary)] mb-8 font-light leading-relaxed text-sm md:text-base">
                   {area.data.description}
                 </p>
@@ -104,7 +105,7 @@ const metaMap: Record<string, {
 
               <div class="pt-6 border-t border-[var(--oh-border-subtle)] flex items-center justify-between">
                 <span class="text-xs font-medium text-[var(--oh-accent-market)]">
-                  View problem & evidence approach
+                  查看问题域与证据路径
                 </span>
                 <Icon name="arrow-right" size={16} class="oh-icon-link" />
               </div>

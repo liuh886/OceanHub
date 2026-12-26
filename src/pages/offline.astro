@@ -6,29 +6,30 @@ const base = import.meta.env.BASE_URL;
 const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
 ---
 
-<Layout title="Offline | OceanHub" description="OceanHub is currently offline. Previously opened pages may still be available from local cache.">
+<Layout title="离线状态 | OceanHub" description="OceanHub 当前处于离线模式，此前打开的页面可能仍可从本地缓存读取。" lang="zh-CN">
   <section class="flex min-h-[78vh] items-center justify-center px-6 py-16">
     <div class="oh-panel mx-auto w-full max-w-2xl p-8 text-center md:p-12">
       <div class="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-[8px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] text-[var(--oh-accent-market)]" aria-hidden="true">
         <Icon name="cloud" size={22} />
       </div>
 
-      <div class="oh-status-badge mb-5" data-tone="warn">Network unavailable</div>
+      <div class="oh-status-badge mb-5" data-tone="warn">网络不可用</div>
 
-      <h1 class="oh-title mb-4 text-[var(--oh-ink-primary)]">OceanHub is offline</h1>
-      <p class="mb-8 text-sm leading-relaxed text-[var(--oh-ink-secondary)] md:text-base">Pages opened previously may remain available on this device. Reconnect to load routes or assets that have not yet been cached.</p>
+      <h1 class="oh-title mb-4 text-[var(--oh-ink-primary)]">当前处于离线模式</h1>
+      <p class="mb-8 text-sm leading-relaxed text-[var(--oh-ink-secondary)] md:text-base">此前打开的页面可能仍保存在本设备上。重新联网后即可加载尚未缓存的路由与资源。</p>
 
       <div class="flex flex-col items-center justify-center gap-3 sm:flex-row">
         <button id="retry-connection-btn" type="button" class="oh-btn oh-btn-primary w-full sm:w-auto">
           <Icon name="refresh" size={14} />
-          <span>Try again</span>
+          <span>重试连接</span>
         </button>
-        <a href={url()} class="oh-btn oh-btn-secondary w-full sm:w-auto">Open home</a>
+        <a href={url('briefcase/')} class="oh-btn oh-btn-secondary w-full sm:w-auto">离线公文包</a>
+        <a href={url()} class="oh-btn oh-btn-secondary w-full sm:w-auto">返回首页</a>
       </div>
 
       <div id="connection-status-pill" class="mt-8 flex items-center justify-center gap-2 font-mono text-xs text-[var(--oh-ink-muted)]" role="status" aria-live="polite">
         <span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--oh-ink-muted);" aria-hidden="true"></span>
-        <span>Waiting for a network connection.</span>
+        <span>等待网络连接。</span>
       </div>
     </div>
   </section>
@@ -39,10 +40,10 @@ const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
 
     function checkConnection() {
       if (navigator.onLine) {
-        if (statusPill) statusPill.innerHTML = '<span style="display:inline-block;width:7px;height:7px;transform:rotate(45deg);background:var(--oh-accent-vessel);" aria-hidden="true"></span><span style="color:var(--oh-accent-vessel);">Connection restored. Returning home…</span>';
+        if (statusPill) statusPill.innerHTML = '<span style="display:inline-block;width:7px;height:7px;transform:rotate(45deg);background:var(--oh-accent-vessel);" aria-hidden="true"></span><span style="color:var(--oh-accent-vessel);">连接已恢复，即将返回首页…</span>';
         window.setTimeout(() => { window.location.href = base; }, 500);
       } else if (statusPill) {
-        statusPill.innerHTML = '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--oh-accent-warn);" aria-hidden="true"></span><span style="color:var(--oh-accent-warn);">Still offline. Previously opened pages may remain available.</span>';
+        statusPill.innerHTML = '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--oh-accent-warn);" aria-hidden="true"></span><span style="color:var(--oh-accent-warn);">仍处于离线状态，此前打开的页面可能仍可访问。</span>';
       }
     }
 

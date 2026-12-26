@@ -10,36 +10,37 @@ const payload = {
 ---
 
 <Layout
-  title="EOI Status | OceanHub"
-  description="Track supplier responses and capability review outcomes for a private OceanHub EOI request."
+  title="EOI 状态 | OceanHub"
+  description="查看 OceanHub 私密 EOI 请求的供应商响应与能力评审结果。"
+  lang="zh-CN"
 >
   <section class="mx-auto max-w-6xl px-6 pb-16 pt-12 sm:px-8 md:pt-16">
     <div class="oh-masthead max-w-3xl">
-      <p class="oh-eyebrow">BUYER TRACKING</p>
-      <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]">Track evidence and review, not a supplier score.</h1>
-      <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)] sm:text-base">This private link shows which suppliers responded, which capabilities they claimed, and the review outcome of each assertion. Supplier evidence detail and contact information are never exposed here.</p>
+      <p class="oh-eyebrow">采购方跟踪</p>
+      <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]">跟踪证据与评审，而非供应商评分。</h1>
+      <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)] sm:text-base">此私密链接展示已响应的供应商、其申报的能力，以及各项申报的评审结果。此处不展示供应商证据详情与联系信息。</p>
     </div>
 
-    <div id="status-loading" class="oh-state-block mt-10">Loading tracked EOI…</div>
+    <div id="status-loading" class="oh-state-block mt-10">正在加载 EOI 跟踪信息…</div>
     <div id="status-error" class="oh-panel mt-10 hidden p-6 text-sm leading-relaxed text-[var(--oh-ink-primary)]" style="border-color: var(--oh-accent-warn); background: color-mix(in srgb, var(--oh-accent-warn) 8%, var(--oh-bg-surface));"></div>
     <div id="status-app" class="mt-10 hidden">
       <div class="oh-panel p-6 sm:p-8">
         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <div><p class="font-mono text-xs text-[var(--oh-ink-muted)]">Request ID</p><p id="status-request-id" class="mt-2 break-all font-mono text-xs text-[var(--oh-ink-primary)]"></p></div>
-          <div><p class="font-mono text-xs text-[var(--oh-ink-muted)]">Lifecycle</p><p id="status-stage" class="mt-2 text-sm font-semibold text-[var(--oh-ink-primary)]"></p></div>
-          <div><p class="font-mono text-xs text-[var(--oh-ink-muted)]">Decision focus</p><p id="status-focus" class="mt-2 text-sm font-semibold text-[var(--oh-ink-primary)]"></p></div>
-          <div><p class="font-mono text-xs text-[var(--oh-ink-muted)]">Created</p><p id="status-created" class="mt-2 text-sm text-[var(--oh-ink-secondary)]"></p></div>
+          <div><p class="font-mono text-xs text-[var(--oh-ink-muted)]">请求编号</p><p id="status-request-id" class="mt-2 break-all font-mono text-xs text-[var(--oh-ink-primary)]"></p></div>
+          <div><p class="font-mono text-xs text-[var(--oh-ink-muted)]">生命周期</p><p id="status-stage" class="mt-2 text-sm font-semibold text-[var(--oh-ink-primary)]"></p></div>
+          <div><p class="font-mono text-xs text-[var(--oh-ink-muted)]">决策重点</p><p id="status-focus" class="mt-2 text-sm font-semibold text-[var(--oh-ink-primary)]"></p></div>
+          <div><p class="font-mono text-xs text-[var(--oh-ink-muted)]">创建时间</p><p id="status-created" class="mt-2 text-sm text-[var(--oh-ink-secondary)]"></p></div>
         </div>
-        <div class="mt-6 border-t border-[var(--oh-border-subtle)] pt-6"><p class="font-mono text-xs text-[var(--oh-ink-muted)]">Project / region</p><p id="status-project" class="mt-2 text-sm leading-relaxed text-[var(--oh-ink-secondary)]"></p></div>
+        <div class="mt-6 border-t border-[var(--oh-border-subtle)] pt-6"><p class="font-mono text-xs text-[var(--oh-ink-muted)]">项目 / 区域</p><p id="status-project" class="mt-2 text-sm leading-relaxed text-[var(--oh-ink-secondary)]"></p></div>
       </div>
 
       <div class="mt-8">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p class="font-mono text-xs text-[var(--oh-accent-vessel)]">Reviewed shortlist</p>
-            <h2 class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">Supplier response and capability states</h2>
+            <p class="font-mono text-xs text-[var(--oh-accent-vessel)]">已评审名单</p>
+            <h2 class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">供应商响应与能力状态</h2>
           </div>
-          <button id="refresh-status" type="button" class="oh-btn oh-btn-secondary">Refresh</button>
+          <button id="refresh-status" type="button" class="oh-btn oh-btn-secondary">刷新</button>
         </div>
         <div id="status-providers" class="mt-6 space-y-5"></div>
       </div>
@@ -91,29 +92,29 @@ const payload = {
   const fmt = (value: string | null | undefined) => value ? new Date(value).toLocaleString() : '—';
 
   function capabilityState(capabilityId: string, provider: ProviderStatus) {
-    if (provider.responseState === 'awaiting-response') return { label: 'Awaiting supplier response', tone: '' };
-    if (provider.notClaimedCapabilityIds.includes(capabilityId)) return { label: 'Not claimed by supplier', tone: '' };
+    if (provider.responseState === 'awaiting-response') return { label: '等待供应商响应', tone: '' };
+    if (provider.notClaimedCapabilityIds.includes(capabilityId)) return { label: '供应商未申报', tone: '' };
     const assertion = provider.assertions.find((item) => item.capability_id === capabilityId);
-    if (!assertion) return { label: 'Response incomplete', tone: 'warn' };
-    if (assertion.review_state === 'evidence-submitted') return { label: 'Evidence submitted · review pending', tone: 'market' };
-    if (assertion.review_state === 'under-review') return { label: 'Under review', tone: 'warn' };
-    if (assertion.review_outcome === 'supported') return { label: 'Supported', tone: 'vessel' };
-    if (assertion.review_outcome === 'partially-supported') return { label: 'Partially supported', tone: 'warn' };
-    return { label: 'Insufficient evidence', tone: 'risk' };
+    if (!assertion) return { label: '响应不完整', tone: 'warn' };
+    if (assertion.review_state === 'evidence-submitted') return { label: '已提交证据 · 待评审', tone: 'market' };
+    if (assertion.review_state === 'under-review') return { label: '评审中', tone: 'warn' };
+    if (assertion.review_outcome === 'supported') return { label: '予以支持', tone: 'vessel' };
+    if (assertion.review_outcome === 'partially-supported') return { label: '部分支持', tone: 'warn' };
+    return { label: '证据不足', tone: 'risk' };
   }
 
   function providerState(provider: ProviderStatus) {
-    if (provider.responseState === 'awaiting-response') return { label: 'Awaiting response', tone: '' };
+    if (provider.responseState === 'awaiting-response') return { label: '等待响应', tone: '' };
     const claimed = provider.assertions;
-    if (claimed.some((item) => item.review_state === 'under-review')) return { label: 'Under review', tone: 'warn' };
-    if (claimed.length && claimed.every((item) => item.review_state === 'reviewed')) return { label: 'Review complete', tone: 'vessel' };
-    return { label: 'Evidence received · review pending', tone: 'market' };
+    if (claimed.some((item) => item.review_state === 'under-review')) return { label: '评审中', tone: 'warn' };
+    if (claimed.length && claimed.every((item) => item.review_state === 'reviewed')) return { label: '评审完成', tone: 'vessel' };
+    return { label: '已收到证据 · 待评审', tone: 'market' };
   }
 
   async function loadStatus() {
     if (!requestId || !buyerToken || !data.intakeUrl) {
       loading?.classList.add('hidden');
-      if (errorBox) { errorBox.textContent = 'This tracking link is incomplete. Use the private buyer status link generated with the EOI.'; errorBox.classList.remove('hidden'); }
+      if (errorBox) { errorBox.textContent = '此跟踪链接不完整。请使用随 EOI 生成的采购方私密状态链接。'; errorBox.classList.remove('hidden'); }
       return;
     }
     refresh && (refresh.disabled = true);
@@ -123,7 +124,7 @@ const payload = {
         body: JSON.stringify({ action: 'request_status', requestId, buyerToken })
       });
       const result = await response.json() as StatusResult;
-      if (!response.ok || !result.requestId || !result.providers) throw new Error(result.error || 'Could not load tracked EOI.');
+      if (!response.ok || !result.requestId || !result.providers) throw new Error(result.error || '无法加载 EOI 跟踪信息。');
 
       loading?.classList.add('hidden');
       errorBox?.classList.add('hidden');
@@ -140,9 +141,9 @@ const payload = {
         <article class="oh-panel p-6" data-status-provider="${esc(provider.providerId)}">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div><h3 class="text-base font-semibold text-[var(--oh-ink-primary)]">${esc(provider.providerName)}</h3><p class="mt-1 font-mono text-xs text-[var(--oh-ink-muted)]">${esc(provider.providerId)}</p></div>
-            <div class="flex flex-col items-start gap-1.5 sm:items-end"><span class="oh-status-badge"${pState.tone ? ` data-tone="${pState.tone}"` : ''}>${esc(pState.label)}</span><p class="text-xs text-[var(--oh-ink-muted)]">${provider.submittedAt ? `Submitted ${esc(fmt(provider.submittedAt))}` : 'No response received'}</p></div>
+            <div class="flex flex-col items-start gap-1.5 sm:items-end"><span class="oh-status-badge"${pState.tone ? ` data-tone="${pState.tone}"` : ''}>${esc(pState.label)}</span><p class="text-xs text-[var(--oh-ink-muted)]">${provider.submittedAt ? `提交于 ${esc(fmt(provider.submittedAt))}` : '未收到响应'}</p></div>
           </div>
-          <div class="mt-5 divide-y divide-[var(--oh-border-subtle)] border-y border-[var(--oh-border-subtle)]">
+          <div class="mt-5 divide-y divide-[var(--oh-border-subtle)] rounded-[8px] bg-[var(--oh-bg-elevated)] px-4">
             ${provider.requestedCapabilityIds.map((capabilityId) => {
               const state = capabilityState(capabilityId, provider);
               return `<div class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"><span class="text-xs text-[var(--oh-ink-secondary)]">${esc(data.capabilities[capabilityId] || capabilityId)} <span class="font-mono text-xs text-[var(--oh-ink-muted)]">${esc(capabilityId)}</span></span><span class="oh-status-badge"${state.tone ? ` data-tone="${state.tone}"` : ''}>${esc(state.label)}</span></div>`;
@@ -153,7 +154,7 @@ const payload = {
     } catch (error) {
       loading?.classList.add('hidden');
       app?.classList.add('hidden');
-      if (errorBox) { errorBox.textContent = error instanceof Error ? error.message : 'Could not load tracked EOI.'; errorBox.classList.remove('hidden'); }
+      if (errorBox) { errorBox.textContent = error instanceof Error ? error.message : '无法加载 EOI 跟踪信息。'; errorBox.classList.remove('hidden'); }
     } finally {
       refresh && (refresh.disabled = false);
     }

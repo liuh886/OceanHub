@@ -11,7 +11,7 @@ import Layout from '../../layouts/Layout.astro';
   <section class="mx-auto max-w-7xl px-6 py-8 text-[var(--oh-ink-primary)] sm:px-8 md:py-10" id="market-preview">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="oh-masthead max-w-3xl">
-        <p class="oh-eyebrow">MARKET INTELLIGENCE</p>
+        <p class="oh-eyebrow">公开市场情报</p>
         <h1 class="oh-title mt-1.5 text-[var(--oh-ink-primary)]">公开市场</h1>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -34,7 +34,7 @@ import Layout from '../../layouts/Layout.astro';
     </p>
 
     <div class="mt-4 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.15fr_.85fr]">
-      <div id="public-market-map" class="h-[420px] lg:h-auto lg:min-h-[420px] overflow-hidden rounded-[8px] border border-[var(--oh-border-subtle)]" style="background:var(--oh-map-water)" role="application" aria-label="公开市场事件地图"></div>
+      <div id="public-market-map" class="relative h-[420px] lg:h-auto lg:min-h-[420px] overflow-hidden rounded-[8px] border border-[var(--oh-border-subtle)]" style="background:var(--oh-map-water)" role="application" aria-label="公开市场事件地图"></div>
       <div class="market-panel oh-panel flex flex-col p-4 sm:p-5">
         <div class="flex items-center justify-between gap-3">
           <h2 class="text-[18px] font-semibold text-[var(--oh-ink-primary)]">事件列表</h2>
@@ -54,15 +54,67 @@ import Layout from '../../layouts/Layout.astro';
   <style>
     #market-notice[data-source='error'] {
       border: 1px solid color-mix(in srgb, var(--oh-accent-risk) 45%, var(--oh-border-subtle));
-      border-radius: 6px;
+      border-radius: 8px;
       background: color-mix(in srgb, var(--oh-accent-risk) 8%, var(--oh-bg-elevated));
       padding: 0.5rem 0.75rem;
       color: var(--oh-accent-risk);
     }
 
+    #public-market-list :global([data-event-id]) {
+      border-radius: 8px;
+    }
+
     #public-market-list :global([data-event-id][data-selected='true']) {
       border-color: var(--oh-accent-market);
       background: var(--oh-bg-elevated);
+    }
+
+    :global(#market-notice time),
+    :global(#public-market-list time),
+    :global(#public-market-detail time) {
+      font-variant-numeric: tabular-nums;
+    }
+
+    :global(#public-market-map .maplibregl-canvas-container) {
+      transition: opacity 320ms ease;
+    }
+
+    :global(#public-market-map[data-map-loading='true'] .maplibregl-canvas-container) {
+      opacity: 0.4;
+    }
+
+    :global(#public-market-map .map-overlay-note) {
+      position: absolute;
+      z-index: 4;
+      pointer-events: none;
+      padding: 8px 10px;
+      border: 1px solid var(--oh-panel-border);
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--oh-panel-bg) 88%, transparent);
+      color: var(--oh-ink-secondary);
+      box-shadow: 0 2px 12px var(--theme-shadow);
+      backdrop-filter: blur(8px);
+      font-size: 12px;
+      line-height: 1.55;
+      animation: oh-map-overlay-in 260ms ease both;
+    }
+
+    :global(#public-market-map .map-overlay-region) {
+      top: 12px;
+      left: 12px;
+      max-width: min(320px, calc(100% - 72px));
+    }
+
+    :global(#public-market-map .map-overlay-loading) {
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+
+    @keyframes oh-map-overlay-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
     :global(#public-market-map .maplibregl-ctrl-group) {
@@ -169,6 +221,49 @@ import Layout from '../../layouts/Layout.astro';
   const escapeHtml = (value: string) =>
     value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] ?? char));
 
+  const ISO_TIMESTAMP_RE = /(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))/g;
+  const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+  function formatUtcTimestamp(iso: string): string {
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return iso;
+    const date = new Date(ms);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
+  }
+
+  /** Escapes text and renders raw ISO timestamps as readable <time> elements. */
+  function formatTextWithTimestamps(value: string): string {
+    return escapeHtml(value).replace(ISO_TIMESTAMP_RE, (iso) =>
+      `<time datetime="${iso}" class="font-mono">${formatUtcTimestamp(iso)}</time>`
+    );
+  }
+
+  function formatDateLabel(value: string | null, fallback: string): string {
+    if (!value) return escapeHtml(fallback);
+    const trimmed = value.trim();
+    if (ISO_DATE_RE.test(trimmed)) return `<time datetime="${trimmed}">${trimmed}</time>`;
+    return formatTextWithTimestamps(trimmed);
+  }
+
+  const REGION_ONLY_NOTE = '当前筛选结果均为区域级公告，暂无精确经纬度点位';
+
+  function createMapOverlay(className: string, text: string): HTMLDivElement {
+    const overlay = document.createElement('div');
+    overlay.className = `map-overlay-note ${className}`;
+    overlay.textContent = text;
+    return overlay;
+  }
+
+  function syncRegionOverlay(show: boolean): void {
+    const existing = mapNode.querySelector<HTMLElement>('.map-overlay-region');
+    if (show) {
+      if (!existing) mapNode.append(createMapOverlay('map-overlay-region', REGION_ONLY_NOTE));
+    } else {
+      existing?.remove();
+    }
+  }
+
   function topicLinks(event: PublicMarketEvent): string {
     return event.relatedTopicIds
       .map((id) => publicTopicLinks[id])
@@ -195,12 +290,15 @@ import Layout from '../../layouts/Layout.astro';
   }
 
   function eventCard(event: PublicMarketEvent): string {
-    const date = event.occurredOn ?? '日期未知';
+    const date = formatDateLabel(event.occurredOn, '日期未知');
     const selectedAttr = event.eventId === selectedEventId ? ' data-selected="true"' : '';
-    return `<button type="button" class="oh-panel block w-full p-3 text-left transition-colors hover:border-[var(--oh-border-strong)]"${selectedAttr} data-event-id="${escapeHtml(event.eventId)}" data-region="${escapeHtml(event.region)}" data-source="${escapeHtml(event.sourceName)}" data-precision="${escapeHtml(event.geometryPrecision)}" data-dated="${event.isUndated ? 'undated' : 'dated'}" data-classification="${escapeHtml(event.classification)}">
-      <span class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--oh-ink-secondary)]"><span class="font-mono">${escapeHtml(date)} · ${escapeHtml(event.region)}</span>${regionBadge(event)}</span>
-      <span class="mt-1.5 block text-[14px] font-medium leading-relaxed text-[var(--oh-ink-primary)]">${escapeHtml(event.publicSummary.slice(0, 110))}${event.publicSummary.length > 110 ? '…' : ''}</span>
-      <span class="mt-1.5 block border-t border-[var(--oh-border-subtle)] pt-1.5 text-xs text-[var(--oh-ink-muted)]">来源证据：${escapeHtml(event.sourceName)}</span>
+    return `<button type="button" class="oh-panel block w-full rounded-[8px] p-3 text-left transition-colors hover:border-[var(--oh-border-strong)] sm:p-4"${selectedAttr} data-event-id="${escapeHtml(event.eventId)}" data-region="${escapeHtml(event.region)}" data-source="${escapeHtml(event.sourceName)}" data-precision="${escapeHtml(event.geometryPrecision)}" data-dated="${event.isUndated ? 'undated' : 'dated'}" data-classification="${escapeHtml(event.classification)}">
+      <span class="flex flex-wrap items-center justify-between gap-2">
+        <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--oh-ink-secondary)]"><span class="font-mono">${date}</span><span aria-hidden="true" class="text-[var(--oh-border-strong)]">·</span><span>${escapeHtml(event.region)}</span></span>
+        ${regionBadge(event)}
+      </span>
+      <span class="mt-2 block break-words text-[14px] font-medium leading-[1.65] text-[var(--oh-ink-primary)]">${formatTextWithTimestamps(event.publicSummary)}</span>
+      <span class="mt-2 block border-t border-[var(--oh-border-subtle)] pt-2 text-xs text-[var(--oh-ink-muted)]">来源证据：${escapeHtml(event.sourceName)}</span>
     </button>`;
   }
 
@@ -217,13 +315,13 @@ import Layout from '../../layouts/Layout.astro';
       : '无精确点位（不补造）';
     detail.innerHTML = `<div class="flex flex-wrap items-start justify-between gap-3">
       <div><p class="text-xs font-medium text-[var(--oh-accent-market)]">${sampleMode ? '合成样例 · 非真实事件' : '公开市场事件'}</p>
-      <h2 class="mt-1 text-[19px] font-semibold leading-snug text-[var(--oh-ink-primary)]">${escapeHtml(event.publicSummary)}</h2></div>
+      <h2 class="mt-1 text-[19px] font-semibold leading-snug text-[var(--oh-ink-primary)]">${formatTextWithTimestamps(event.publicSummary)}</h2></div>
       <button type="button" id="public-market-close" class="oh-btn oh-btn-secondary">收起</button>
     </div>
     <div class="mt-3">${regionBadge(event)}</div>
     <dl class="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-      <div><dt class="text-xs text-[var(--oh-ink-muted)]">发生日期 / 精度</dt><dd class="font-mono text-[var(--oh-ink-primary)]">${escapeHtml(event.occurredOn ?? '未知')} · ${escapeHtml(event.occurredDatePrecision)}</dd></div>
-      <div><dt class="text-xs text-[var(--oh-ink-muted)]">发布 / 核验</dt><dd class="font-mono text-[var(--oh-ink-primary)]">${escapeHtml(event.publishedOn ?? '未标注')} / ${escapeHtml(event.verifiedOn ?? '未标注')}</dd></div>
+      <div><dt class="text-xs text-[var(--oh-ink-muted)]">发生日期 / 精度</dt><dd class="font-mono text-[var(--oh-ink-primary)]">${formatDateLabel(event.occurredOn, '未知')} · ${escapeHtml(event.occurredDatePrecision)}</dd></div>
+      <div><dt class="text-xs text-[var(--oh-ink-muted)]">发布 / 核验</dt><dd class="font-mono text-[var(--oh-ink-primary)]">${formatDateLabel(event.publishedOn, '未标注')} / ${formatDateLabel(event.verifiedOn, '未标注')}</dd></div>
       <div><dt class="text-xs text-[var(--oh-ink-muted)]">区域 / 国家</dt><dd class="text-[var(--oh-ink-primary)]">${escapeHtml(event.region)} · ${escapeHtml(event.countryCode ?? '未标注')}</dd></div>
       <div><dt class="text-xs text-[var(--oh-ink-muted)]">位置</dt><dd class="font-mono text-[var(--oh-ink-primary)]">${escapeHtml(coords)} · ${escapeHtml(event.geometryPrecision)}</dd></div>
     </dl>
@@ -292,7 +390,7 @@ import Layout from '../../layouts/Layout.astro';
       detail.hidden = true;
     }
     count.textContent = String(ordered.length);
-    notice.textContent = noticeText;
+    notice.innerHTML = formatTextWithTimestamps(noticeText);
     notice.dataset.source = sampleMode ? 'sample' : 'live';
     list.innerHTML = [
       split.located.length ? `<p class="text-xs font-medium text-[var(--oh-ink-secondary)]">已定位 · ${split.located.length}</p>${split.located.map(eventCard).join('')}` : '',
@@ -313,7 +411,7 @@ import Layout from '../../layouts/Layout.astro';
         ? '合成样例集为空。'
         : '当前没有已审核并获准公开的市场事件。请等待来源许可与编辑审核；页面不会静默切换为样例数据。';
     }
-    renderMap(split.located);
+    renderMap(split.located, ordered.length > 0);
   }
 
   filterIds.forEach((id) => {
@@ -345,6 +443,7 @@ import Layout from '../../layouts/Layout.astro';
     clickBoundMap = null;
     styleLoaded = false;
     lastBoundsKey = '';
+    delete mapNode.dataset.mapLoading;
   }
 
   function frameMapEvents(targetMap: maplibregl.Map, events: PublicMarketEvent[]): void {
@@ -420,9 +519,9 @@ import Layout from '../../layouts/Layout.astro';
     }
   }
 
-  function renderMap(events: PublicMarketEvent[]): void {
+  function renderMap(events: PublicMarketEvent[], hasAnyEvents: boolean): void {
     currentMapEvents = events;
-    if (!events.length) {
+    if (!hasAnyEvents) {
       destroyMap();
       mapNode.innerHTML = '<div class="flex h-full items-center justify-center p-6 text-sm text-[var(--oh-ink-secondary)]">当前没有可绘制的已定位公开事件（无定位数据时不会生成虚构点位）。</div>';
       return;
@@ -433,6 +532,7 @@ import Layout from '../../layouts/Layout.astro';
       .sort()
       .join('|');
     if (map) {
+      syncRegionOverlay(!events.length);
       if (styleLoaded) syncMarketEventLayer(map, currentMapEvents);
       if (locatedKey !== lastBoundsKey) {
         lastBoundsKey = locatedKey;
@@ -442,14 +542,23 @@ import Layout from '../../layouts/Layout.astro';
       return;
     }
     mapNode.innerHTML = '';
+    syncRegionOverlay(!events.length);
+    const loadingNote = createMapOverlay('map-overlay-loading', '底图加载中…');
+    loadingNote.setAttribute('aria-hidden', 'true');
+    mapNode.append(loadingNote);
+    const markMapReady = () => {
+      delete mapNode.dataset.mapLoading;
+      loadingNote.remove();
+    };
+    mapNode.dataset.mapLoading = 'true';
     maplibregl.setWorkerUrl(maplibreWorkerUrl);
     let usedFallback = false;
     styleLoaded = false;
     const activeMap = new maplibregl.Map({
       container: mapNode,
       style: getBasemapStyle(resolveTheme()),
-      center: [events[0].lon ?? 0, events[0].lat ?? 0],
-      zoom: 4,
+      center: events.length ? [events[0].lon ?? 0, events[0].lat ?? 0] : [10, 50],
+      zoom: events.length ? 4 : 3,
       attributionControl: false
     });
     map = activeMap;
@@ -472,6 +581,7 @@ import Layout from '../../layouts/Layout.astro';
       if (map !== activeMap) return;
       clearFallbackTimer();
       styleLoaded = true;
+      markMapReady();
       if (!usedFallback) {
         harmonizeCartoBasemap(activeMap, resolveTheme(), { insertOfflineLand: true });
       }
@@ -479,6 +589,7 @@ import Layout from '../../layouts/Layout.astro';
     });
     activeMap.on('load', () => {
       if (map !== activeMap) return;
+      markMapReady();
       activeMap.resize();
     });
     activeMap.on('error', () => {
@@ -514,7 +625,7 @@ import Layout from '../../layouts/Layout.astro';
       currentMapEvents = [];
       selectedEventId = null;
       detail.hidden = true;
-      notice.textContent = '公开市场数据暂时无法读取；未自动替换为演示数据，请稍后重试。';
+      notice.innerHTML = formatTextWithTimestamps('公开市场数据暂时无法读取；未自动替换为演示数据，请稍后重试。');
       notice.dataset.source = 'error';
       list.replaceChildren();
       empty.hidden = false;

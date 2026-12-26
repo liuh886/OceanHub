@@ -11,17 +11,30 @@ import {
 const base = import.meta.env.BASE_URL;
 const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
 
+const stateLabelsZh: Record<PartnerCapabilityReviewState, string> = {
+  'self-declared': '自我声明',
+  'evidence-submitted': '已提交证据',
+  'under-review': '审阅中',
+  reviewed: '已审阅'
+};
+
 const stateDescriptions: Record<PartnerCapabilityReviewState, string> = {
-  'self-declared': 'The organization has selected a canonical capability, but no supporting evidence packet has been submitted.',
-  'evidence-submitted': 'Capability-specific evidence has been submitted and is waiting for review.',
-  'under-review': 'The assertion and submitted evidence are being checked against the defined capability scope.',
-  reviewed: 'A review has been completed and carries an explicit outcome, reviewer provenance and review date.'
+  'self-declared': '机构已选定标准能力条目，但尚未提交支持性证据包。',
+  'evidence-submitted': '已提交针对该能力的证据材料，等待审阅。',
+  'under-review': '正在依据既定的能力范围核对声明内容与所提交的证据。',
+  reviewed: '审阅已完成，并附明确的审阅结论、审阅方来源与审阅日期。'
+};
+
+const outcomeLabelsZh: Record<PartnerCapabilityReviewOutcome, string> = {
+  supported: '支持',
+  'partially-supported': '部分支持',
+  insufficient: '证据不足'
 };
 
 const outcomeDescriptions: Record<PartnerCapabilityReviewOutcome, string> = {
-  supported: 'Submitted evidence materially supports the defined capability assertion under the recorded review scope.',
-  'partially-supported': 'Evidence supports part of the claimed scope, but important limits or gaps remain.',
-  insufficient: 'The submitted material does not yet support the capability assertion to the required review standard.'
+  supported: '在记录所载审阅范围内，提交的证据实质性地支持该能力声明。',
+  'partially-supported': '证据支持所声明范围中的一部分，但仍存在重要限制或缺口。',
+  insufficient: '所提交材料尚不足以按要求的审阅标准支撑该能力声明。'
 };
 
 const outcomeBorders: Record<PartnerCapabilityReviewOutcome, string> = {
@@ -29,18 +42,74 @@ const outcomeBorders: Record<PartnerCapabilityReviewOutcome, string> = {
   'partially-supported': 'border-l-[var(--oh-accent-warn)]',
   insufficient: 'border-l-[var(--oh-accent-risk)]'
 };
+
+const evidenceTypeZh: Record<string, string> = {
+  certification: '认证证书',
+  certificate: '资质证书',
+  'classification-certificate': '船级社证书',
+  'classification-approval': '船级社认可',
+  classification: '船级社认可',
+  'test-report': '测试报告',
+  'audit-report': '审核报告',
+  'third-party-audit': '第三方审核报告',
+  'validation-report': '验证报告',
+  'case-study': '项目案例',
+  'technical-documentation': '技术文档',
+  'technical-specification': '技术规格书',
+  'sample-data': '样本数据',
+  'reference-letter': '客户证明函',
+  declaration: '自我声明',
+  'compliance-statement': '合规声明',
+  license: '许可证明',
+  publication: '公开出版物',
+  demonstration: '现场演示'
+};
+
+const evidenceTypeTerms: Array<[RegExp, string]> = [
+  [/third[- ]party/gi, '第三方'],
+  [/independent/gi, '独立'],
+  [/classification/gi, '船级社'],
+  [/certificat\w*/gi, '证书'],
+  [/accredit\w*/gi, '认可'],
+  [/audit\w*/gi, '审核'],
+  [/validat\w*|verif\w*/gi, '验证'],
+  [/test\w*/gi, '测试'],
+  [/report\w*/gi, '报告'],
+  [/technical/gi, '技术'],
+  [/specification\w*/gi, '规格书'],
+  [/document\w*/gi, '文档'],
+  [/case[- ]?stud\w*/gi, '案例'],
+  [/reference letter/gi, '证明函'],
+  [/declaration|statement/gi, '声明'],
+  [/sample/gi, '样本'],
+  [/dataset|data/gi, '数据'],
+  [/licen[cs]e/gi, '许可'],
+  [/publication|paper/gi, '出版物'],
+  [/demonstration|demo/gi, '演示'],
+  [/compliance/gi, '合规'],
+  [/standard/gi, '标准'],
+  [/and/gi, '与']
+];
+
+const localizeEvidenceType = (type: string, label: string) => {
+  const known = evidenceTypeZh[type.toLowerCase()];
+  if (known) return known;
+  let zh = label;
+  for (const [pattern, replacement] of evidenceTypeTerms) zh = zh.replace(pattern, replacement);
+  return zh.replace(/\s+/g, ' ').trim();
+};
 ---
 
-<Layout title="Partner Capability Evidence | OceanHub" description="How OceanHub structures partner capability assertions, evidence packets and explicit review outcomes without supplier ranking or blanket endorsement.">
+<Layout title="伙伴能力证据 | OceanHub" description="OceanHub 如何组织伙伴能力声明、证据包与明确的审阅结论，不对供应商进行排名或概括性背书。">
   <section class="border-b border-[var(--oh-border-subtle)] py-14 md:py-20">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="oh-masthead max-w-3xl">
-        <p class="oh-eyebrow">PARTNER CAPABILITY EVIDENCE</p>
-        <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]">Capability claims should be reviewable, not promotional.</h1>
-        <p class="mt-4 text-base leading-relaxed text-[var(--oh-ink-secondary)]">OceanHub treats every partner capability as a discrete assertion: one canonical capability, the evidence offered to support it, and an explicit review state. The system does not turn organization-level marketing claims into scores or blanket endorsements.</p>
+        <p class="oh-eyebrow">伙伴能力证据</p>
+        <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]">能力声明应当可核查，而非停留在宣传口号。</h1>
+        <p class="mt-4 text-base leading-relaxed text-[var(--oh-ink-secondary)]">OceanHub 将每一项伙伴能力视为独立声明：一个标准能力条目、支持该条目的证据，以及明确的审阅状态。系统不会将机构层面的营销表述转化为评分或笼统背书。</p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <button type="button" data-open-collaboration="partner" class="oh-btn oh-btn-primary">Present capability evidence</button>
-          <a href={url('capabilities/')} class="oh-btn oh-btn-secondary">Browse Capability Registry</a>
+          <button type="button" data-open-collaboration="partner" class="oh-btn oh-btn-primary">提交能力证据</button>
+          <a href={url('capabilities/')} class="oh-btn oh-btn-secondary">浏览能力目录</a>
         </div>
       </div>
     </div>
@@ -49,14 +118,14 @@ const outcomeBorders: Record<PartnerCapabilityReviewOutcome, string> = {
   <section class="border-b border-[var(--oh-border-subtle)] py-12 md:py-16">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="max-w-3xl">
-        <span class="oh-status-badge" data-tone="market">Review workflow</span>
-        <h2 class="oh-section-title mt-4 text-[var(--oh-ink-primary)]">Separate what is claimed from what has been reviewed.</h2>
+        <span class="oh-status-badge" data-tone="market">审阅工作流</span>
+        <h2 class="oh-section-title mt-4 text-[var(--oh-ink-primary)]">区分「已声明」与「已审阅」。</h2>
       </div>
       <ol class="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-4">
         {(Object.entries(partnerReviewStateLabels) as Array<[PartnerCapabilityReviewState, string]>).map(([state, label], index) => (
           <li data-review-state={state} class="oh-panel p-5">
             <span class="font-mono text-xs font-medium text-[var(--oh-accent-market)]">0{index + 1}</span>
-            <h3 class="oh-card-title mt-3 text-[var(--oh-ink-primary)]">{label}</h3>
+            <h3 class="oh-card-title mt-3 text-[var(--oh-ink-primary)]">{stateLabelsZh[state]}（{label}）</h3>
             <p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{stateDescriptions[state]}</p>
           </li>
         ))}
@@ -67,14 +136,14 @@ const outcomeBorders: Record<PartnerCapabilityReviewOutcome, string> = {
   <section class="border-b border-[var(--oh-border-subtle)] py-12 md:py-16">
     <div class="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-6 sm:px-8 lg:grid-cols-12 lg:gap-14">
       <div class="lg:col-span-5">
-        <span class="oh-status-badge" data-tone="vessel">Review outcome</span>
-        <h2 class="oh-section-title mt-4 text-[var(--oh-ink-primary)]">An outcome applies to one capability assertion.</h2>
-        <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">A reviewed outcome does not imply that every service offered by the organization has been assessed. Scope, reviewer and review date remain part of the record.</p>
+        <span class="oh-status-badge" data-tone="vessel">审阅结论</span>
+        <h2 class="oh-section-title mt-4 text-[var(--oh-ink-primary)]">结论仅适用于单项能力声明。</h2>
+        <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">已审阅的结论并不意味着该机构提供的全部服务均已通过评估。适用范围、审阅方与审阅日期均作为记录的一部分保留。</p>
       </div>
       <div class="space-y-3 lg:col-span-7">
         {(Object.entries(partnerReviewOutcomeLabels) as Array<[PartnerCapabilityReviewOutcome, string]>).map(([outcome, label]) => (
           <article data-review-outcome={outcome} class={`oh-panel border-l-2 ${outcomeBorders[outcome]} p-5`}>
-            <h3 class="oh-card-title text-[var(--oh-ink-primary)]">{label}</h3>
+            <h3 class="oh-card-title text-[var(--oh-ink-primary)]">{outcomeLabelsZh[outcome]}（{label}）</h3>
             <p class="mt-1.5 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{outcomeDescriptions[outcome]}</p>
           </article>
         ))}
@@ -85,15 +154,16 @@ const outcomeBorders: Record<PartnerCapabilityReviewOutcome, string> = {
   <section class="border-b border-[var(--oh-border-subtle)] py-12 md:py-16">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="max-w-3xl">
-        <span class="oh-status-badge" data-tone="market">Evidence packet</span>
-        <h2 class="oh-section-title mt-4 text-[var(--oh-ink-primary)]">Use the strongest artifact for the capability being claimed.</h2>
-        <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">The first intake asks for one primary evidence item per capability. Additional material can be requested during review.</p>
+        <span class="oh-status-badge" data-tone="market">证据包类型</span>
+        <h2 class="oh-section-title mt-4 text-[var(--oh-ink-primary)]">针对所声明的能力，选用最有力的证明材料。</h2>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">首次提交时，每项能力只需提供一份主要证据材料；审阅过程中可按需补充。</p>
       </div>
       <div class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {Object.entries(partnerEvidenceTypeLabels).map(([type, label]) => (
           <div data-evidence-type={type} class="oh-panel p-4">
             <p class="font-mono text-xs text-[var(--oh-ink-muted)]">{type}</p>
-            <p class="mt-2 text-sm font-semibold text-[var(--oh-ink-primary)]">{label}</p>
+            <p class="mt-2 text-sm font-semibold text-[var(--oh-ink-primary)]">{localizeEvidenceType(type, label)}</p>
+            <p class="mt-1 text-xs text-[var(--oh-ink-muted)]">{label}</p>
           </div>
         ))}
       </div>
@@ -104,14 +174,14 @@ const outcomeBorders: Record<PartnerCapabilityReviewOutcome, string> = {
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="oh-panel grid grid-cols-1 gap-8 p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
         <div class="lg:col-span-5">
-          <span class="oh-status-badge">Profile boundary</span>
-          <h2 class="oh-section-title mt-3 text-[var(--oh-ink-primary)]">No public supplier directory before reviewed evidence exists.</h2>
+          <span class="oh-status-badge">档案边界</span>
+          <h2 class="oh-section-title mt-3 text-[var(--oh-ink-primary)]">在已有经审阅证据之前，不设公开供应商名录。</h2>
         </div>
         <div class="lg:col-span-7">
-          <p class="text-sm leading-relaxed text-[var(--oh-ink-secondary)]">A future partner profile can expose organization identity, canonical capability assertions, operating regions, evidence freshness and review provenance. OceanHub will not create public capability profiles from registration alone.</p>
+          <p class="text-sm leading-relaxed text-[var(--oh-ink-secondary)]">未来的伙伴档案可展示机构身份、标准能力声明、运营区域、证据时效与审阅来源。OceanHub 不会仅凭注册信息生成公开能力档案。</p>
           <div class="mt-6 flex flex-wrap gap-3">
-            <button type="button" data-open-collaboration="partner" class="oh-btn oh-btn-primary">Prepare an evidence packet</button>
-            <a href={url('jips/')} class="oh-btn oh-btn-secondary">See proposed JIPs</a>
+            <button type="button" data-open-collaboration="partner" class="oh-btn oh-btn-primary">准备证据包</button>
+            <a href={url('jips/')} class="oh-btn oh-btn-secondary">查看拟议 JIP</a>
           </div>
         </div>
       </div>

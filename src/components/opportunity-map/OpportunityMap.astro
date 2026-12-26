@@ -645,8 +645,10 @@ const familyLegend = [
     min-height: 0;
     flex: 1;
     overflow-y: auto;
-    padding: 1rem 1rem 1.5rem;
+    padding: 1rem 1rem 2.25rem;
     scrollbar-gutter: stable;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
   }
 
   .om-rail-section {
@@ -1447,18 +1449,20 @@ const familyLegend = [
   }
 
   :global(.om-shell .maplibregl-ctrl-attrib) {
-    background: color-mix(in srgb, var(--oh-bg-surface) 82%, transparent) !important;
-    color: var(--oh-ink-muted) !important;
+    border: 1px solid var(--oh-border-subtle) !important;
+    background: color-mix(in srgb, var(--oh-bg-surface) 90%, transparent) !important;
+    color: var(--oh-ink-secondary) !important;
     font-family: var(--oh-font-mono);
     font-size: 11px;
+    backdrop-filter: blur(8px);
   }
 
   :global(.om-shell .maplibregl-ctrl-attrib a) {
-    color: var(--oh-ink-muted) !important;
+    color: var(--oh-ink-secondary) !important;
   }
 
-  :global(.om-shell .maplibregl-ctrl-attrib-button) {
-    filter: none;
+  :global(html[data-theme='dark'] .om-shell .maplibregl-ctrl-attrib-button) {
+    filter: invert(0.85);
   }
 
   /* Mobile ---------------------------------------------------------------- */

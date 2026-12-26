@@ -38,11 +38,11 @@ html[data-theme='light'] {
   --oh-space-4: 16px;
   --oh-space-6: 24px;
   --oh-space-8: 32px;
-  --oh-radius-badge: 3px;
+  --oh-radius-badge: 4px;
   --oh-radius-control: 4px;
-  --oh-radius-card: 6px;
-  --oh-radius-modal: 8px;
-  --oh-motion: 160ms cubic-bezier(0.22, 0.61, 0.21, 1);
+  --oh-radius-card: 8px;
+  --oh-radius-modal: 12px;
+  --oh-motion: 180ms cubic-bezier(0.22, 1, 0.36, 1);
 
   --oh-font-serif: 'Atlas Serif SC', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', serif;
   --oh-font-sans: 'Inter', 'IBM Plex Sans', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
@@ -115,19 +115,21 @@ html[data-theme] body {
 .oh-serif { font-family: var(--oh-font-serif); letter-spacing: 0.01em; }
 .oh-title {
   font-family: var(--oh-font-serif);
-  font-size: clamp(26px, 3.2vw, 34px);
+  font-size: clamp(28px, 3.6vw, 42px);
   font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.24;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
   color: var(--oh-ink-primary);
+  text-wrap: balance;
 }
 .oh-section-title {
   font-family: var(--oh-font-serif);
-  font-size: 20px;
+  font-size: clamp(20px, 2vw, 24px);
   font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.32;
+  letter-spacing: 0;
+  line-height: 1.3;
   color: var(--oh-ink-primary);
+  text-wrap: balance;
 }
 .oh-card-title { font-size: 15px; font-weight: 600; line-height: 1.4; }
 .oh-body { font-size: 14px; line-height: 1.65; }
@@ -322,11 +324,13 @@ html[data-theme='light'] #collaboration-modal { background: rgba(27, 36, 48, 0.4
 /* Make sure primary heading elements across editorial pages adopt the Atlas serif hierarchy */
 main h1:not(.om-map-title) {
   font-family: var(--oh-font-serif);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
 }
 main h2:not(.om-panel-plain-heading) {
   font-family: var(--oh-font-serif);
   letter-spacing: 0.005em;
+  text-wrap: balance;
 }
 
 ::selection {

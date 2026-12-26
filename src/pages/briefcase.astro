@@ -28,48 +28,48 @@ const catalogue = [
 ];
 ---
 
-<Layout title="Offline Briefcase | OceanHub" description="Manage OceanHub focus areas and marine intelligence saved deliberately for offline access.">
+<Layout title="离线资料箱 | OceanHub" description="管理已明确选择离线保存的 OceanHub 重点领域与海洋情报页面。" lang="zh-CN">
   <section class="mx-auto max-w-6xl px-6 py-12 md:py-16">
     <header class="oh-masthead mb-10 max-w-3xl">
-      <p class="oh-eyebrow mb-2 flex items-center gap-2"><Icon name="briefcase" size={14} /> OFFLINE BRIEFCASE</p>
-      <h1 class="oh-title mb-4 text-[var(--oh-ink-primary)]">Your saved marine intelligence</h1>
+      <p class="oh-eyebrow mb-2 flex items-center gap-2"><Icon name="briefcase" size={14} /> 离线资料箱</p>
+      <h1 class="oh-title mb-4 text-[var(--oh-ink-primary)]">已保存的海洋情报</h1>
       <p class="text-sm leading-relaxed text-[var(--oh-ink-secondary)] sm:text-base">
-        OceanHub only downloads the pages you explicitly save. Use this view to confirm local availability, update changed material, or remove stored copies.
+        OceanHub 仅下载您明确选择保存的页面。可在此确认本地缓存状态、更新变更内容，或移除已存储的副本。
       </p>
     </header>
 
     <div class="oh-panel mb-8 p-6 md:p-8">
       <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
-          <p class="mb-2 font-mono text-xs text-[var(--oh-accent-market)]">Device storage</p>
-          <p id="briefcase-summary" class="oh-section-title text-[var(--oh-ink-primary)]">Checking saved content…</p>
-          <p id="briefcase-message" class="mt-2 text-sm text-[var(--oh-ink-secondary)]" aria-live="polite">Verifying local cache availability.</p>
+          <p class="mb-2 font-mono text-xs text-[var(--oh-accent-market)]">设备存储</p>
+          <p id="briefcase-summary" class="oh-section-title text-[var(--oh-ink-primary)]">正在核查已保存内容…</p>
+          <p id="briefcase-message" class="mt-2 text-sm text-[var(--oh-ink-secondary)]" aria-live="polite">正在验证本地缓存可用性。</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <button id="briefcase-export-md" type="button" class="oh-btn oh-btn-secondary hidden">
             <Icon name="download" size={14} />
-            <span>Export Dossier (.md)</span>
+            <span>导出资料汇编 (.md)</span>
           </button>
           <button id="briefcase-print" type="button" class="oh-btn oh-btn-secondary hidden">
             <Icon name="print" size={14} />
-            <span>Print Summary</span>
+            <span>打印摘要</span>
           </button>
           <button id="briefcase-clear" type="button" class="oh-btn hidden" style="border-color: var(--oh-accent-risk); color: var(--oh-accent-risk);">
-            Clear all
+            全部清除
           </button>
         </div>
       </div>
     </div>
 
     <div id="briefcase-empty" class="oh-state-block hidden p-10 text-center md:p-14">
-      <div class="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-[8px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] text-[var(--oh-accent-market)]">
+      <div class="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-[8px] bg-[var(--oh-bg-elevated)] text-[var(--oh-accent-market)]">
         <Icon name="bookmark" size={22} />
       </div>
-      <h2 class="oh-section-title mb-3 text-[var(--oh-ink-primary)]">Nothing saved yet</h2>
-      <p class="mx-auto mb-7 max-w-xl text-sm text-[var(--oh-ink-secondary)]">Open a Focus Area or Marine Intelligence note and choose “Save offline”. Saved pages will appear here with their real cache status.</p>
+      <h2 class="oh-section-title mb-3 text-[var(--oh-ink-primary)]">尚未保存任何内容</h2>
+      <p class="mx-auto mb-7 max-w-xl text-sm text-[var(--oh-ink-secondary)]">打开重点领域或海洋情报页面，选择「离线保存」。保存的页面将在此显示真实缓存状态。</p>
       <div class="flex flex-wrap justify-center gap-3">
-        <a href={`${base}focus-areas/`} class="oh-btn oh-btn-primary">Browse Focus Areas</a>
-        <a href={`${base}insights/`} class="oh-btn oh-btn-secondary">Browse Intelligence</a>
+        <a href={`${base}focus-areas/`} class="oh-btn oh-btn-primary">浏览重点领域</a>
+        <a href={`${base}insights/`} class="oh-btn oh-btn-secondary">浏览海洋情报</a>
       </div>
     </div>
 
@@ -127,16 +127,16 @@ const catalogue = [
     }
 
     async function sendWorkerMessage(payload: Record<string, unknown>): Promise<WorkerReply> {
-      if (!('serviceWorker' in navigator)) return { ok: false, error: 'Offline caching is not supported by this browser.' };
+      if (!('serviceWorker' in navigator)) return { ok: false, error: '当前浏览器不支持离线缓存。' };
 
       try {
         const registration = await navigator.serviceWorker.ready;
         const worker = registration.active ?? navigator.serviceWorker.controller;
-        if (!worker) return { ok: false, error: 'OceanHub offline support is not ready.' };
+        if (!worker) return { ok: false, error: 'OceanHub 离线支持尚未就绪。' };
 
         return await new Promise((resolve) => {
           const channel = new MessageChannel();
-          const timeout = window.setTimeout(() => resolve({ ok: false, error: 'The cache request timed out.' }), 15000);
+          const timeout = window.setTimeout(() => resolve({ ok: false, error: '缓存请求超时。' }), 15000);
           channel.port1.onmessage = (event: MessageEvent<WorkerReply>) => {
             window.clearTimeout(timeout);
             resolve(event.data);
@@ -144,7 +144,7 @@ const catalogue = [
           worker.postMessage(payload, [channel.port2]);
         });
       } catch {
-        return { ok: false, error: 'OceanHub offline support is unavailable.' };
+        return { ok: false, error: 'OceanHub 离线支持不可用。' };
       }
     }
 
@@ -161,18 +161,18 @@ const catalogue = [
 
       const savedItems = readSavedContent().sort((a, b) => b.savedAt.localeCompare(a.savedAt));
       list.replaceChildren();
-      summary.textContent = `${savedItems.length} saved item${savedItems.length === 1 ? '' : 's'}`;
+      summary.textContent = `已保存 ${savedItems.length} 项`;
       clearButton.classList.toggle('hidden', savedItems.length === 0);
       if (exportMdButton) exportMdButton.classList.toggle('hidden', savedItems.length === 0);
       if (printButton) printButton.classList.toggle('hidden', savedItems.length === 0);
       empty.classList.toggle('hidden', savedItems.length !== 0);
 
       if (savedItems.length === 0) {
-        message.textContent = 'Pages are only stored after you explicitly choose “Save offline”.';
+        message.textContent = '仅当您明确选择「离线保存」后，页面才会存储到本机。';
         return;
       }
 
-      message.textContent = 'Checking whether each saved page is fully available on this device.';
+      message.textContent = '正在核查各已保存页面在本机是否完整可用。';
       let availableCount = 0;
 
       for (const saved of savedItems) {
@@ -191,16 +191,16 @@ const catalogue = [
         const badges = document.createElement('div');
         badges.className = 'mb-4 flex flex-wrap items-center gap-2';
         badges.append(
-          createTextElement('span', 'oh-status-badge', saved.type === 'focus-area' ? 'Focus Area' : saved.type === 'jip' ? 'JIP Initiative' : 'Intelligence'),
+          createTextElement('span', 'oh-status-badge', saved.type === 'focus-area' ? '重点领域' : saved.type === 'jip' ? 'JIP 计划' : '海洋情报'),
           createTextElement(
             'span',
             'oh-status-badge',
-            available ? 'Available offline' : 'Download incomplete',
+            available ? '可离线访问' : '下载不完整',
             available ? 'vessel' : 'warn'
           )
         );
         if (updateAvailable) {
-          badges.append(createTextElement('span', 'oh-status-badge', 'Update available', 'market'));
+          badges.append(createTextElement('span', 'oh-status-badge', '有更新', 'market'));
         }
 
         const title = createTextElement('h2', 'oh-section-title mb-2 text-[var(--oh-ink-primary)]', saved.title);
@@ -208,7 +208,7 @@ const catalogue = [
         const meta = createTextElement(
           'p',
           'font-mono text-xs text-[var(--oh-ink-muted)]',
-          `Saved on ${new Date(saved.savedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}`
+          `保存于 ${new Date(saved.savedAt).toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' })}`
         );
         top.append(badges, title, desc, meta);
 
@@ -218,25 +218,25 @@ const catalogue = [
         const openLink = document.createElement('a');
         openLink.href = currentRoute;
         openLink.className = 'oh-btn oh-btn-primary';
-        openLink.textContent = 'Open Page →';
+        openLink.textContent = '打开页面 →';
         actions.append(openLink);
 
         if (updateAvailable) {
           const updateButton = document.createElement('button');
           updateButton.type = 'button';
           updateButton.className = 'oh-btn oh-btn-secondary';
-          updateButton.textContent = 'Update Copy';
+          updateButton.textContent = '更新副本';
           updateButton.addEventListener('click', async () => {
             updateButton.disabled = true;
             const reply = await sendWorkerMessage({ type: 'CACHE_CONTENT', url: currentRoute });
             if (reply.ok) {
               const updatedList = readSavedContent().map((item) => (item.id === saved.id ? { ...item, version: current!.version } : item));
               writeSavedContent(updatedList);
-              message.textContent = `${saved.title} was updated on this device.`;
+              message.textContent = `已在本机更新《${saved.title}》。`;
               await renderBriefcase();
             } else {
               updateButton.disabled = false;
-              message.textContent = reply.error ?? 'The saved page could not be updated.';
+              message.textContent = reply.error ?? '无法更新已保存页面。';
             }
           });
           actions.append(updateButton);
@@ -245,17 +245,17 @@ const catalogue = [
         const removeButton = document.createElement('button');
         removeButton.type = 'button';
         removeButton.className = 'oh-btn oh-btn-ghost';
-        removeButton.textContent = 'Remove';
+        removeButton.textContent = '移除';
         removeButton.addEventListener('click', async () => {
           removeButton.disabled = true;
           const reply = await sendWorkerMessage({ type: 'REMOVE_CONTENT', url: currentRoute });
           if (reply.ok) {
             writeSavedContent(readSavedContent().filter((item) => item.id !== saved.id));
-            message.textContent = `${saved.title} was removed from this device.`;
+            message.textContent = `已从本机移除《${saved.title}》。`;
             await renderBriefcase();
           } else {
             removeButton.disabled = false;
-            message.textContent = reply.error ?? 'The saved page could not be removed.';
+            message.textContent = reply.error ?? '无法移除已保存页面。';
           }
         });
         actions.append(removeButton);
@@ -264,7 +264,7 @@ const catalogue = [
         list.append(card);
       }
 
-      message.textContent = `${availableCount} of ${savedItems.length} saved item${savedItems.length === 1 ? ' is' : 's are'} fully available offline.`;
+      message.textContent = `已保存 ${savedItems.length} 项，其中 ${availableCount} 项可完整离线访问。`;
     }
 
     // Export as Markdown Dossier
@@ -307,11 +307,11 @@ const catalogue = [
         const reply = await sendWorkerMessage({ type: 'CLEAR_CONTENT' });
         if (reply.ok) {
           localStorage.removeItem(STORAGE_KEY);
-          statusMessage.textContent = 'All deliberately saved OceanHub content was removed from this device.';
+          statusMessage.textContent = '已移除本机保存的全部 OceanHub 内容。';
           await renderBriefcase();
         } else {
           clearControl.disabled = false;
-          statusMessage.textContent = reply.error ?? 'Saved content could not be cleared.';
+          statusMessage.textContent = reply.error ?? '无法清除已保存内容。';
         }
       });
     }

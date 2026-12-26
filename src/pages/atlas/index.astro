@@ -20,6 +20,8 @@ const maps = [
     description:
       '用 NOAA ETOPO1 1′ 水深生成离线水深栅格，并从水深像元提取 0–5 m 极浅滩涂带；叠加丹麦 TZ 项目区块与欧洲候选扩展区，支持图层开关，可直接缩小查看丹麦集群或放大到欧洲尺幅。',
     image: 'europe-atlas/tz.jpg',
+    code: 'TZ',
+    plate: 'ETOPO1 · 0–5 m',
     tags: ['ETOPO1 水深', '极浅水带多边形', '项目分类填充', '可缩放']
   },
   {
@@ -31,6 +33,8 @@ const maps = [
     description:
       '以 IHFC 全球热流数据库的欧洲样点本地插值表面为底，叠加 Natural Earth 国界、示意沉积盆地、分类项目符号与引线标注。热流表面与项目点位均可独立开关。',
     image: 'europe-atlas/geothermal.jpg',
+    code: 'GEO',
+    plate: 'IHFC 热流',
     tags: ['离线热流栅格', '分类符号点', '引线标注', '公开数据']
   },
   {
@@ -42,6 +46,8 @@ const maps = [
     description:
       '同一套图层配方组合自然地理底图、示意含油气盆地、主干管廊折线、分类点符号（油气田 / 储气库 / 3D 区块）与引线标注；图例内可直接开关每个专题图层。',
     image: 'europe-atlas/cee-ukraine.jpg',
+    code: 'CEE',
+    plate: '盆地 / 管廊 / 点位',
     tags: ['面 / 线 / 点叠加', '分类图例开关', '示意几何', '报告 PNG 同源']
   }
 ];
@@ -60,9 +66,9 @@ if (!featured) throw new Error('Featured Atlas map is missing.');
       <div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
         <div class="reveal oh-masthead lg:col-span-5">
           <p class="oh-eyebrow mb-3 flex items-center gap-2">
-            <Icon name="layers" size={14} /> ATLAS · 专题图集
+            <Icon name="layers" size={14} /> 专题图集 · ATLAS
           </p>
-          <h1 class="oh-title text-[var(--oh-ink-primary)]">欧洲哪里分布着 0–5 米极浅水带？</h1>
+          <h1 class="oh-title atlas-hero-title text-[var(--oh-ink-primary)]">欧洲哪里分布着<br class="hidden sm:block" /><span class="whitespace-nowrap">0–5 米</span>极浅水带？</h1>
           <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)] md:text-base">
             先看问题与地图，再读每张图的一句话结论。方法、数据来源、许可与使用边界放在专题索引之后，方便查阅但不挡住读图。
           </p>
@@ -86,7 +92,7 @@ if (!featured) throw new Error('Featured Atlas map is missing.');
         >
           <a
             href={url(`europe-atlas/${featured.slug}/`)}
-            class="group block aspect-[16/9] overflow-hidden bg-[var(--oh-map-water)]"
+            class="atlas-plate group relative block aspect-[16/9] overflow-hidden bg-[var(--oh-map-water)]"
             aria-label={`打开交互地图：${featured.title}`}
           >
             <img
@@ -95,8 +101,12 @@ if (!featured) throw new Error('Featured Atlas map is missing.');
               width="1200"
               height="675"
               loading="eager"
-              class="atlas-preview-img h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              class="atlas-preview-img h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
             />
+            <span class="atlas-plate-badge" aria-hidden="true">
+              <span class="atlas-plate-code">{featured.code}</span>
+              <span class="atlas-plate-meta">{featured.plate} · {featured.tags.length} 图层</span>
+            </span>
           </a>
           <div class="p-6 md:p-8">
             <p class="oh-badge font-mono text-[var(--oh-accent-vessel)]">{featured.badge}</p>
@@ -148,7 +158,7 @@ if (!featured) throw new Error('Featured Atlas map is missing.');
           >
             <a
               href={url(`europe-atlas/${map.slug}/`)}
-              class="group block aspect-[16/9] overflow-hidden bg-[var(--oh-map-water)]"
+              class="atlas-plate group relative block aspect-[16/9] overflow-hidden bg-[var(--oh-map-water)]"
               aria-label={`打开交互地图：${map.title}`}
             >
               <img
@@ -157,8 +167,12 @@ if (!featured) throw new Error('Featured Atlas map is missing.');
                 width="1200"
                 height="675"
                 loading="lazy"
-                class="atlas-preview-img h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                class="atlas-preview-img h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
               />
+              <span class="atlas-plate-badge" aria-hidden="true">
+                <span class="atlas-plate-code">{map.code}</span>
+                <span class="atlas-plate-meta">{map.plate} · {map.tags.length} 图层</span>
+              </span>
             </a>
             <div class="flex flex-1 flex-col p-6 md:p-7">
               <div class="flex-1 pb-5">
@@ -288,6 +302,52 @@ if (!featured) throw new Error('Featured Atlas map is missing.');
 </Layout>
 
 <style>
-  .atlas-preview-img { border-bottom: 1px solid var(--oh-border-subtle); }
+  .atlas-hero-title { text-wrap: balance; }
+  .atlas-plate { isolation: isolate; }
+  .atlas-plate::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 34%;
+    background: linear-gradient(0deg, color-mix(in srgb, var(--oh-bg-surface) 62%, transparent), transparent);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .atlas-plate::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oh-border-strong) 55%, transparent);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .atlas-plate-badge {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    border: 1px solid color-mix(in srgb, var(--oh-border-strong) 45%, transparent);
+    border-radius: 4px;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--oh-bg-surface) 92%, transparent),
+      color-mix(in srgb, var(--oh-bg-elevated) 70%, transparent)
+    );
+    backdrop-filter: blur(4px);
+    padding: 0.35rem 0.65rem;
+    font-family: var(--oh-font-mono), monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+    color: var(--oh-ink-secondary);
+  }
+  .atlas-plate-code {
+    color: var(--oh-ink-primary);
+    font-weight: 600;
+  }
+  .atlas-plate-meta { opacity: 0.85; }
   html[data-theme='dark'] .atlas-preview-img { filter: brightness(0.9); }
 </style>

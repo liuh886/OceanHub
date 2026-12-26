@@ -1,28 +1,80 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { engineeringReferences } from '../../data/engineeringReferences';
+
+const referenceStatusLabels: Record<string, string> = {
+  current: '现行',
+  'current-revision-pending': '现行版待复核（current revision pending）',
+  draft: '草案',
+  superseded: '已替代',
+  withdrawn: '已撤销'
+};
+
+const referenceKindLabels: Record<string, string> = {
+  standard: '标准',
+  'recommended practice': '推荐做法',
+  guidance: '指南',
+  guide: '指南',
+  'international reference': '国际参考文件'
+};
+
+const statusLabel = (status: string) => referenceStatusLabels[status] ?? status.replaceAll('-', ' ');
+const kindLabel = (kind: string) => referenceKindLabels[kind.toLowerCase()] ?? kind;
+const searchText = (reference: (typeof engineeringReferences)[number]) => [
+  reference.code,
+  reference.issuer,
+  reference.kind,
+  reference.title,
+  reference.scopeSummary,
+  ...(reference.applicabilityNotes ?? [])
+].join(' ').toLowerCase();
 ---
 
-<Layout title="Engineering Reference Library | OceanHub" description="Standards, recommended practices and guidance used by OceanHub evidence plans.">
+<Layout title="工程标准与规范参考 | OceanHub" description="OceanHub 证据计划所依据的标准、推荐做法与指南。">
   <section class="border-b border-[var(--oh-border-subtle)] py-14 md:py-20">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="oh-masthead max-w-3xl">
-        <p class="oh-eyebrow">ENGINEERING REFERENCE LIBRARY</p>
-        <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]">The references behind the evidence plan.</h1>
-        <p class="mt-4 text-base leading-relaxed text-[var(--oh-ink-secondary)]">Canonical standards, recommended practices, guidance and international reference documents used by OceanHub cases and JIP scopes.</p>
-        <p class="mt-5 rounded-r-[6px] border-l-2 border-[var(--oh-accent-market)] bg-[var(--oh-bg-elevated)] px-4 py-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">Metadata and applicability only. OceanHub does not reproduce copyrighted standards. Verify the required controlled edition before project use.</p>
+        <p class="oh-eyebrow">工程标准参考库</p>
+        <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]">支撑证据计划的标准与规范体系。</h1>
+        <p class="mt-4 text-base leading-relaxed text-[var(--oh-ink-secondary)]">OceanHub 案例与 JIP 范围所引用的标准、推荐做法、指南及国际参考文件。</p>
+        <p class="mt-5 rounded-r-[8px] border-l-2 border-[var(--oh-accent-market)] bg-[var(--oh-bg-elevated)] px-4 py-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">仅提供元数据与适用范围说明。OceanHub 不转载受版权保护的标准文本；项目使用前请核对所需的受控版本。</p>
       </div>
     </div>
   </section>
 
   <section class="py-12 md:py-16">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
+      <div class="oh-panel mb-6 p-5">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <label class="flex flex-1 flex-col gap-2 lg:max-w-xl">
+            <span class="text-xs font-semibold text-[var(--oh-ink-primary)]">检索参考文件</span>
+            <input
+              type="search"
+              data-reference-search
+              placeholder="按规范编号、发布机构、标题或适用范围搜索…"
+              class="w-full rounded-[4px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-3 py-2 text-sm text-[var(--oh-ink-primary)] placeholder:text-[var(--oh-ink-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--oh-accent-market)]"
+            />
+          </label>
+          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="按状态筛选">
+            <button type="button" data-reference-filter="all" aria-pressed="true" class="rounded-[4px] border border-[var(--oh-border-subtle)] px-3 py-2 text-xs font-medium text-[var(--oh-ink-secondary)]">全部</button>
+            <button type="button" data-reference-filter="current" aria-pressed="false" class="rounded-[4px] border border-[var(--oh-border-subtle)] px-3 py-2 text-xs font-medium text-[var(--oh-ink-secondary)]">现行</button>
+            <button type="button" data-reference-filter="current-revision-pending" aria-pressed="false" class="rounded-[4px] border border-[var(--oh-border-subtle)] px-3 py-2 text-xs font-medium text-[var(--oh-ink-secondary)]">修订待核</button>
+          </div>
+        </div>
+        <p data-reference-count class="mt-4 text-xs text-[var(--oh-ink-muted)]" aria-live="polite">显示 {engineeringReferences.length} / {engineeringReferences.length} 条参考文件</p>
+      </div>
+
       <div class="oh-panel divide-y divide-[var(--oh-border-subtle)] overflow-hidden">
         {engineeringReferences.map((reference) => (
-          <article data-engineering-reference={reference.id} class="grid gap-4 px-5 py-5 sm:px-6 lg:grid-cols-[13rem_1fr_14rem] lg:items-start">
+          <article
+            data-engineering-reference={reference.id}
+            data-status={reference.status}
+            data-search-text={searchText(reference)}
+            class="grid gap-4 px-5 py-5 sm:px-6 lg:grid-cols-[13rem_1fr_17rem] lg:items-start"
+          >
             <div>
               <a href={reference.officialUrl} target="_blank" rel="noopener noreferrer" class="font-mono text-sm font-semibold text-[var(--oh-accent-market)] hover:underline">{reference.code} ↗</a>
-              <p class="mt-1.5 text-xs text-[var(--oh-ink-muted)]">{reference.issuer} · {reference.kind}</p>
+              <p class="mt-1.5 text-xs text-[var(--oh-ink-muted)]">{reference.issuer} · {kindLabel(reference.kind)}</p>
             </div>
             <div>
               <h2 class="oh-card-title text-[var(--oh-ink-primary)]">{reference.title}</h2>
@@ -31,11 +83,60 @@ import { engineeringReferences } from '../../data/engineeringReferences';
             </div>
             <div class="lg:text-right">
               <p class="text-xs font-semibold text-[var(--oh-ink-primary)]">{reference.edition}</p>
-              <span class="oh-status-badge mt-2" data-tone={reference.status === 'current-revision-pending' ? 'warn' : 'vessel'}>{reference.status.replaceAll('-', ' ')}</span>
+              <span class="oh-status-badge mt-2" data-tone={reference.status === 'current-revision-pending' ? 'warn' : 'vessel'}>{statusLabel(reference.status)}</span>
             </div>
           </article>
         ))}
       </div>
+      <p data-reference-empty hidden class="mt-4 text-sm text-[var(--oh-ink-muted)]">没有匹配的参考文件，请调整搜索词或筛选条件。</p>
     </div>
   </section>
 </Layout>
+
+<style>
+  [data-reference-filter][aria-pressed='true'] {
+    border-color: var(--oh-accent-market);
+    background: var(--oh-bg-elevated);
+    color: var(--oh-ink-primary);
+  }
+  [data-reference-filter]:hover {
+    border-color: var(--oh-accent-market);
+    color: var(--oh-ink-primary);
+  }
+</style>
+
+<script>
+  const searchInput = document.querySelector<HTMLInputElement>('[data-reference-search]');
+  const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-reference-filter]'));
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-engineering-reference]'));
+  const countEl = document.querySelector<HTMLElement>('[data-reference-count]');
+  const emptyEl = document.querySelector<HTMLElement>('[data-reference-empty]');
+  let activeFilter = 'all';
+
+  const applyFilters = () => {
+    const query = (searchInput?.value ?? '').trim().toLowerCase();
+    let visible = 0;
+    for (const item of items) {
+      const status = item.dataset.status ?? '';
+      const matchesStatus = activeFilter === 'all'
+        || (activeFilter === 'current-revision-pending'
+          ? status === 'current-revision-pending'
+          : status !== 'current-revision-pending');
+      const matchesQuery = !query || (item.dataset.searchText ?? '').includes(query);
+      const show = matchesStatus && matchesQuery;
+      item.style.display = show ? '' : 'none';
+      if (show) visible += 1;
+    }
+    if (countEl) countEl.textContent = `显示 ${visible} / ${items.length} 条参考文件`;
+    if (emptyEl) emptyEl.hidden = visible > 0;
+  };
+
+  searchInput?.addEventListener('input', applyFilters);
+  for (const button of filterButtons) {
+    button.addEventListener('click', () => {
+      activeFilter = button.dataset.referenceFilter ?? 'all';
+      for (const other of filterButtons) other.setAttribute('aria-pressed', String(other === button));
+      applyFilters();
+    });
+  }
+</script>

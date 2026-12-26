@@ -10,34 +10,34 @@ const example = getEvidencePlan({ projectArchetype: 'offshore-ccs', lifecycleSta
 const jipViews = proposedJips.map((jip) => ({ ...jip, capabilities: resolveCapabilities(jip.capabilityIds) }));
 ---
 
-<Layout title="OceanHub | Offshore Decision Intelligence" description="OceanHub turns offshore project decisions into traceable evidence plans, capability needs and collaboration paths grounded in real engineering precedents.">
+<Layout lang="zh-CN" title="方法总览 | OceanHub" description="OceanHub 将海上工程决策转化为可追溯的证据计划、能力需求与协作路径，并以真实工程先例为依据。">
   <section class="border-b border-[var(--oh-border-subtle)] py-16 md:py-24">
     <div class="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-6 sm:px-8 lg:grid-cols-12 lg:gap-14">
       <div class="reveal oh-masthead lg:col-span-7">
-        <p class="oh-eyebrow">OFFSHORE DECISION INTELLIGENCE</p>
-        <h1 class="oh-title mt-3 max-w-4xl text-[var(--oh-ink-primary)]">Turn offshore uncertainty into an evidence plan.</h1>
-        <p class="mt-5 max-w-2xl text-base leading-relaxed text-[var(--oh-ink-secondary)]">OceanHub translates a project decision into the uncertainties to resolve, evidence to collect, capabilities to assemble, engineering references to apply and precedents that support the plan.</p>
+        <p class="oh-eyebrow">海洋工程决策情报</p>
+        <h1 class="oh-title mt-3 max-w-4xl text-[var(--oh-ink-primary)] [text-wrap:balance]">将海上工程不确定性，<br class="hidden sm:block" />转化为可追溯的证据计划。</h1>
+        <p class="mt-5 max-w-2xl text-base leading-relaxed text-[var(--oh-ink-secondary)]">OceanHub 将项目决策拆解为待消除的不确定性、需采集的证据、需组建的能力、应引用的工程标准，以及支撑该计划的先例来源。</p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <a href={url('scope/')} class="oh-btn oh-btn-primary">Scope a Project</a>
-          <button type="button" data-open-collaboration="partner" class="oh-btn oh-btn-secondary">Join as a Partner</button>
+          <a href={url('scope/')} class="oh-btn oh-btn-primary">界定项目</a>
+          <button type="button" data-open-collaboration="partner" class="oh-btn oh-btn-secondary">作为伙伴加入</button>
         </div>
-        <p class="mt-5 max-w-2xl text-xs leading-relaxed text-[var(--oh-ink-muted)]">Interactive project archetypes are exposed only when OceanHub has multiple source-backed evidence combinations for that domain. Current sourcing slices span offshore CCS, offshore wind and subsea infrastructure.</p>
+        <p class="mt-5 max-w-2xl text-xs leading-relaxed text-[var(--oh-ink-muted)]">仅当某一领域具备多个有据可查的证据组合时，才会开放交互式项目原型。当前数据切片覆盖海上 CCS、海上风电与海底基础设施。</p>
       </div>
 
       <div class="reveal lg:col-span-5" style="transition-delay: 80ms;">
-        <div class="oh-panel overflow-hidden">
+        <div class="oh-panel overflow-hidden rounded-[8px]">
           <div class="oh-panel-header flex items-center justify-between gap-3 bg-[var(--oh-bg-elevated)]">
-            <span class="font-mono text-xs font-medium text-[var(--oh-accent-market)]">Example · Offshore CCS · Pre-FEED</span>
+            <span class="font-mono text-xs font-medium text-[var(--oh-accent-market)]">示例 · 海上 CCS · Pre-FEED</span>
           </div>
           <div class="p-6">
             <p class="oh-section-title text-[var(--oh-ink-primary)]">{example?.decision}</p>
             <dl class="mt-6 space-y-4">
-              <div><dt class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">Uncertainty</dt><dd class="mt-1 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{example?.requirement.uncertainty}</dd></div>
-              <div><dt class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">Evidence</dt><dd class="mt-1 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{example?.requirement.evidenceNeeded}</dd></div>
-              <div><dt class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">Capability</dt><dd class="mt-1 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{example?.capabilities.slice(0, 3).map((capability) => capability.label).join(' · ')}</dd></div>
+              <div><dt class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">不确定性</dt><dd class="mt-1 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{example?.requirement.uncertainty}</dd></div>
+              <div><dt class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">核心证据</dt><dd class="mt-1 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{example?.requirement.evidenceNeeded}</dd></div>
+              <div><dt class="font-mono text-xs font-medium text-[var(--oh-ink-muted)]">所需能力</dt><dd class="mt-1 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{example?.capabilities.slice(0, 3).map((capability) => capability.label).join(' · ')}</dd></div>
             </dl>
             <div class="mt-6 border-t border-[var(--oh-border-subtle)] pt-4">
-              <a href={url('scope/')} class="inline-flex text-[13px] font-semibold text-[var(--oh-accent-market)] hover:underline">Open the evidence plan →</a>
+              <a href={url('scope/')} class="inline-flex text-[13px] font-semibold text-[var(--oh-accent-market)] hover:underline">打开完整证据计划 →</a>
             </div>
           </div>
         </div>
@@ -48,17 +48,17 @@ const jipViews = proposedJips.map((jip) => ({ ...jip, capabilities: resolveCapab
   <section class="border-b border-[var(--oh-border-subtle)] py-14 md:py-20">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="reveal max-w-3xl">
-        <span class="oh-status-badge" data-tone="market">How it works</span>
-        <h2 class="mt-4 text-[22px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--oh-ink-primary)]">Start from the decision. Trace the evidence chain.</h2>
+        <span class="oh-status-badge" data-tone="market">工作流程</span>
+        <h2 class="mt-4 text-[22px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--oh-ink-primary)] [text-wrap:balance]">从决策出发，逐级追溯证据链。</h2>
       </div>
-      <ol class="oh-panel reveal mt-8 divide-y divide-[var(--oh-border-subtle)] overflow-hidden">
+      <ol class="reveal mt-8 divide-y divide-[var(--oh-border-subtle)] rounded-[8px] bg-[var(--oh-bg-elevated)]">
         {[
-          ['01', 'Decision', example?.decision],
-          ['02', 'Uncertainty', example?.requirement.uncertainty],
-          ['03', 'Evidence', example?.requirement.evidenceNeeded],
-          ['04', 'Capability', example?.capabilities.map((capability) => capability.label).join(' · ')],
-          ['05', 'References', example?.references.map((reference) => reference.code).join(' · ')],
-          ['06', 'Precedent', example?.sources.map((source) => source.publisher).join(' · ')]
+          ['01', '决策', example?.decision],
+          ['02', '不确定性', example?.requirement.uncertainty],
+          ['03', '证据', example?.requirement.evidenceNeeded],
+          ['04', '能力', example?.capabilities.map((capability) => capability.label).join(' · ')],
+          ['05', '标准参考', example?.references.map((reference) => reference.code).join(' · ')],
+          ['06', '先例来源', example?.sources.map((source) => source.publisher).join(' · ')]
         ].map(([number, label, detail]) => (
           <li class="grid grid-cols-[2.5rem_1fr] gap-4 px-5 py-4 sm:grid-cols-[3.5rem_9rem_1fr] sm:gap-6 sm:px-6 sm:py-5"><span class="font-mono text-xs font-medium text-[var(--oh-accent-market)]">{number}</span><strong class="text-sm font-semibold text-[var(--oh-ink-primary)]">{label}</strong><span class="col-start-2 text-sm leading-relaxed text-[var(--oh-ink-secondary)] sm:col-start-3">{detail}</span></li>
         ))}
@@ -69,13 +69,13 @@ const jipViews = proposedJips.map((jip) => ({ ...jip, capabilities: resolveCapab
   <section class="border-b border-[var(--oh-border-subtle)] py-14 md:py-20">
     <div class="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-6 sm:px-8 lg:grid-cols-12 lg:gap-14">
       <div class="reveal lg:col-span-5">
-        <span class="oh-status-badge" data-tone="market">Traceable by design</span>
-        <h2 class="mt-4 text-[22px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--oh-ink-primary)]">No confidence theatre.</h2>
-        <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">Every recommendation links delivery capabilities, engineering rationale, references and project or regulator provenance. When evidence is insufficient, the gap is shown explicitly.</p>
-        <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2"><a href={url('capabilities/')} class="text-[13px] font-semibold text-[var(--oh-accent-market)] hover:underline">Browse capabilities →</a><a href={url('references/')} class="text-[13px] font-semibold text-[var(--oh-accent-market)] hover:underline">Engineering references →</a></div>
+        <span class="oh-status-badge" data-tone="market">天生可追溯</span>
+        <h2 class="mt-4 text-[22px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--oh-ink-primary)] [text-wrap:balance]">不做虚假的确定性包装。</h2>
+        <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">每项建议均关联交付能力、工程依据、标准参考与项目或监管机构的来源出处；证据不足时，缺口将被明确标示。</p>
+        <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2"><a href={url('capabilities/')} class="text-[13px] font-semibold text-[var(--oh-accent-market)] hover:underline">浏览能力 →</a><a href={url('references/')} class="text-[13px] font-semibold text-[var(--oh-accent-market)] hover:underline">工程标准参考 →</a></div>
       </div>
       <div class="reveal lg:col-span-7">
-        <div class="oh-panel divide-y divide-[var(--oh-border-subtle)] overflow-hidden">
+        <div class="oh-panel divide-y divide-[var(--oh-border-subtle)] overflow-hidden rounded-[8px]">
           {example?.sources.map((source) => (
             <a href={source.url} target="_blank" rel="noopener noreferrer" class="grid gap-2 px-5 py-4 transition-colors hover:bg-[var(--oh-bg-elevated)] sm:grid-cols-[10rem_1fr_auto] sm:items-center sm:gap-5 sm:px-6">
               <span class="font-mono text-xs text-[var(--oh-ink-muted)]">{source.sourceType} · {source.publishedYear}</span><span class="text-sm font-semibold text-[var(--oh-ink-primary)]">{source.title}</span><span class="shrink-0 text-xs text-[var(--oh-ink-muted)]">{source.publisher} ↗</span>
@@ -89,16 +89,16 @@ const jipViews = proposedJips.map((jip) => ({ ...jip, capabilities: resolveCapab
   <section id="alliance" class="scroll-mt-24 py-14 md:py-20">
     <div class="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-6 sm:px-8 lg:grid-cols-12 lg:gap-14">
       <div class="reveal lg:col-span-5">
-        <span class="oh-status-badge" data-tone="vessel">Green Offshore Technology Alliance</span>
-        <h2 class="mt-4 text-[22px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--oh-ink-primary)]">Build the capability network around real offshore problems.</h2>
-        <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">Proposed JIPs turn shared evidence and capability gaps into concrete workstreams and partner calls.</p>
-        <div class="mt-7 flex flex-wrap gap-3"><a href={url('jips/')} class="oh-btn oh-btn-primary">Explore proposed JIPs</a><button type="button" data-open-collaboration="partner" class="oh-btn oh-btn-secondary">Join the network</button></div>
-        <p class="mt-4 text-xs leading-relaxed text-[var(--oh-ink-muted)]">Alliance and JIP scopes are forming initiatives unless a partner commitment is explicitly stated.</p>
+        <span class="oh-status-badge" data-tone="vessel">绿色海洋技术联盟</span>
+        <h2 class="mt-4 text-[22px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--oh-ink-primary)] [text-wrap:balance]">围绕真实海洋工程问题构建能力网络。</h2>
+        <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">拟议 JIP 将共享证据与能力缺口转化为具体工作流与伙伴召集。</p>
+        <div class="mt-7 flex flex-wrap gap-3"><a href={url('jips/')} class="oh-btn oh-btn-primary">浏览拟议 JIP</a><button type="button" data-open-collaboration="partner" class="oh-btn oh-btn-secondary">加入能力网络</button></div>
+        <p class="mt-4 text-xs leading-relaxed text-[var(--oh-ink-muted)]">除明确标注伙伴承诺外，联盟与 JIP 范围均属筹备中的倡议。</p>
       </div>
       <div class="lg:col-span-7">
-        <div class="oh-panel divide-y divide-[var(--oh-border-subtle)] overflow-hidden">
+        <div class="oh-panel divide-y divide-[var(--oh-border-subtle)] overflow-hidden rounded-[8px]">
           {jipViews.map((jip) => (
-            <a href={url(`jips/#${jip.id}`)} class="block px-5 py-4 transition-colors hover:bg-[var(--oh-bg-elevated)] sm:px-6"><div class="flex flex-wrap items-center gap-2"><span class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">{jip.number}</span><span class="oh-status-badge" data-tone="vessel">{jip.status}</span></div><h3 class="oh-card-title mt-2.5 text-[var(--oh-ink-primary)]">{jip.title}</h3><p class="mt-1.5 text-xs leading-relaxed text-[var(--oh-ink-muted)]">Capabilities: {jip.capabilities.slice(0, 4).map((capability) => capability.label).join(' · ')}</p></a>
+            <a href={url(`jips/#${jip.id}`)} class="block px-5 py-4 transition-colors hover:bg-[var(--oh-bg-elevated)] sm:px-6"><div class="flex flex-wrap items-center gap-2"><span class="font-mono text-xs font-medium text-[var(--oh-accent-vessel)]">{jip.number}</span><span class="oh-status-badge" data-tone="vessel">{jip.status}</span></div><h3 class="oh-card-title mt-2.5 text-[var(--oh-ink-primary)]">{jip.title}</h3><p class="mt-1.5 text-xs leading-relaxed text-[var(--oh-ink-muted)]">所需能力：{jip.capabilities.slice(0, 4).map((capability) => capability.label).join(' · ')}</p></a>
           ))}
         </div>
       </div>

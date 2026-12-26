@@ -22,49 +22,125 @@ const citation = `${entry.data.author} (${entry.data.publishDate.getFullYear()})
 ---
 
 <Layout title={`${entry.data.title} | OceanHub Intelligence`} description={entry.data.description}>
+  <div id="reading-progress" aria-hidden="true"></div>
+
   <article class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-24">
-    <header class="mb-14 reveal">
-      <a href={url('insights/')} class="text-xs font-mono font-bold uppercase tracking-widest text-cyan-400 hover:text-cyan-300">← Engineering Intelligence</a>
+    <header class="reveal mb-14">
+      <a href={url('insights/')} class="oh-eyebrow inline-flex items-center gap-2 transition-opacity hover:opacity-75">← Engineering Intelligence</a>
       <div class="mt-8 flex flex-wrap items-center gap-3">
-        <span class="hud-badge text-[11px]">TECHNICAL BRIEF</span>
-        {entry.data.tags.map((tag) => <span class="evidence-chip">{tag}</span>)}
-        <span class="ml-auto text-xs font-mono text-slate-500">{readTimeMinutes} min read</span>
+        <span class="oh-status-badge" data-tone="market">TECHNICAL BRIEF</span>
+        {entry.data.tags.map((tag) => <span class="oh-status-badge">{tag}</span>)}
+        <span class="ml-auto font-mono text-xs text-[var(--oh-ink-muted)]">{readTimeMinutes} min read</span>
       </div>
-      <h1 class="mt-6 font-display text-4xl font-black leading-tight text-white sm:text-6xl">{entry.data.title}</h1>
-      <div class="mt-7 flex flex-wrap gap-4 border-y border-white/10 py-4 text-xs font-mono text-slate-400">
-        <strong class="text-slate-200">{entry.data.author}</strong><span>•</span><time datetime={entry.data.publishDate.toISOString()}>{published}</time><span>•</span><span>OceanHub technical note</span>
+      <h1 class="font-display mt-6 text-4xl font-bold leading-tight text-[var(--oh-ink-primary)] sm:text-5xl" style="text-wrap: balance;">{entry.data.title}</h1>
+      <div class="mt-7 flex flex-wrap gap-4 border-y border-[var(--oh-border-subtle)] py-4 font-mono text-xs text-[var(--oh-ink-muted)]">
+        <strong class="font-semibold text-[var(--oh-ink-primary)]">{entry.data.author}</strong><span>•</span><time datetime={entry.data.publishDate.toISOString()}>{published}</time><span>•</span><span>OceanHub technical note</span>
       </div>
       <div class="mt-7"><OfflineSaveButton contentId={`insight:${entry.id}`} title={entry.data.title} description={entry.data.description} route={`insights/${entry.id}`} contentType="insight" version={version} /></div>
     </header>
 
-    <section class="reveal mb-12 rounded-2xl border border-cyan-500/20 bg-cyan-950/20 p-6 sm:p-8">
-      <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-300">Executive synopsis</p>
-      <p class="mt-3 text-base leading-relaxed text-slate-300">{entry.data.description}</p>
+    <section class="oh-panel reveal mb-12 p-6 sm:p-8" style="border-left: 2px solid var(--oh-accent-market);">
+      <p class="oh-eyebrow">Executive synopsis</p>
+      <p class="mt-3 text-base leading-relaxed text-[var(--oh-ink-secondary)]">{entry.data.description}</p>
     </section>
 
-    <div class="prose prose-invert prose-cyan max-w-none reveal"><Content /></div>
+    <div class="prose reveal max-w-[70ch]"><Content /></div>
 
-    <section class="reveal mt-16 rounded-2xl border border-white/10 bg-black/30 p-6">
-      <p class="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Suggested citation</p>
-      <p class="mt-2 text-xs leading-relaxed text-slate-300">{citation}</p>
+    <section class="oh-panel reveal mt-16 p-6">
+      <p class="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--oh-ink-muted)]">Suggested citation</p>
+      <p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{citation}</p>
     </section>
 
-    <div class="reveal mt-16 flex flex-col gap-5 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
-      <a href={url('insights/')} class="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400 hover:text-cyan-300">← Return to Engineering Intelligence</a>
-      <button type="button" data-open-collaboration="partner" class="rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-5 py-3 text-xs font-bold text-cyan-200 hover:bg-cyan-500/15">Discuss evidence or capability fit</button>
+    <div class="reveal mt-16 flex flex-col gap-5 border-t border-[var(--oh-border-subtle)] pt-8 sm:flex-row sm:items-center sm:justify-between">
+      <a href={url('insights/')} class="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--oh-accent-market)] transition-colors hover:text-[var(--oh-ink-primary)]">← Return to Engineering Intelligence</a>
+      <button type="button" data-open-collaboration="partner" class="oh-btn oh-btn-secondary">Discuss evidence or capability fit</button>
     </div>
   </article>
 </Layout>
 
+<script>
+  const progressBar = document.getElementById('reading-progress');
+  if (progressBar) {
+    const updateProgress = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? window.scrollY / scrollable : 0;
+      progressBar.style.width = `${Math.min(100, Math.max(0, ratio * 100))}%`;
+    };
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress);
+  }
+</script>
+
 <style is:global>
   @reference "../../styles/global.css";
-  .prose h2 { @apply mt-14 mb-6 border-b border-white/10 pb-4 font-display text-2xl font-black text-white md:text-4xl; }
-  .prose h3 { @apply mt-10 mb-4 font-display text-xl font-bold text-cyan-300 md:text-2xl; }
-  .prose p { @apply mb-6 text-base font-light leading-relaxed text-slate-300 md:text-lg; }
-  .prose ul, .prose ol { @apply mb-8 ml-6 space-y-3 text-base text-slate-300 md:text-lg; }
-  .prose strong { @apply font-semibold text-white; }
-  .prose blockquote { @apply my-8 rounded-r-2xl border-l-2 border-cyan-400 bg-cyan-950/30 py-4 pl-6 italic text-slate-200; }
-  .prose table { @apply my-8 w-full border-collapse border border-white/10 text-left text-sm; }
-  .prose th { @apply border border-white/10 bg-cyan-950/50 p-3 font-mono font-bold text-cyan-300; }
-  .prose td { @apply border border-white/10 p-3 font-light text-slate-300; }
+  #reading-progress {
+    position: fixed;
+    top: 56px;
+    left: 0;
+    z-index: 40;
+    height: 2px;
+    width: 0;
+    background: var(--oh-accent-market);
+    pointer-events: none;
+    transition: width 80ms linear;
+  }
+  .prose { color: var(--oh-ink-secondary); }
+  .prose h2 {
+    @apply font-display text-2xl md:text-3xl;
+    color: var(--oh-ink-primary);
+    font-weight: 700;
+    margin-top: 3.5rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--oh-border-subtle);
+    text-wrap: balance;
+  }
+  .prose h3 {
+    @apply font-display text-xl md:text-2xl;
+    color: var(--oh-ink-primary);
+    font-weight: 600;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    text-wrap: balance;
+  }
+  .prose p { margin-bottom: 1.5rem; font-size: 1rem; line-height: 1.75; }
+  .prose ul { @apply list-disc list-outside; margin-left: 1.5rem; margin-bottom: 2rem; }
+  .prose ol { @apply list-decimal list-outside; margin-left: 1.5rem; margin-bottom: 2rem; }
+  .prose li { padding-left: 0.25rem; }
+  .prose li::marker { color: var(--oh-accent-market); }
+  .prose strong { color: var(--oh-ink-primary); font-weight: 600; }
+  .prose a { color: var(--oh-accent-market); text-decoration: underline; text-underline-offset: 3px; }
+  .prose blockquote {
+    border-left: 2px solid var(--oh-accent-market);
+    background: var(--oh-bg-elevated);
+    border-radius: 0 8px 8px 0;
+    color: var(--oh-ink-primary);
+    font-style: italic;
+    padding: 0.75rem 1.5rem;
+    margin: 2rem 0;
+  }
+  .prose code {
+    background: var(--oh-bg-elevated);
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 4px;
+    padding: 0.1rem 0.35rem;
+    font-size: 0.875em;
+  }
+  .prose hr { border: 0; border-top: 1px solid var(--oh-border-subtle); margin: 2.5rem 0; }
+  .prose table { width: 100%; border-collapse: collapse; margin: 2rem 0; font-size: 0.875rem; text-align: left; }
+  .prose th {
+    background: var(--oh-bg-elevated);
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 4px 4px 0 0;
+    color: var(--oh-ink-primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 600;
+    padding: 0.75rem;
+  }
+  .prose td {
+    border: 1px solid var(--oh-border-subtle);
+    color: var(--oh-ink-secondary);
+    padding: 0.75rem;
+  }
 </style>

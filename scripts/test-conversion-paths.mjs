@@ -55,7 +55,7 @@ try {
   const partnersHref = await page.locator('footer').getByRole('link', { name: '伙伴能力证据' }).getAttribute('href');
   assert(partnersHref?.endsWith('/partners/'), 'Footer Partner Capability Evidence link does not route to the capability evidence surface.');
 
-  const partnerTrigger = page.getByRole('button', { name: 'Join as a Partner' });
+  const partnerTrigger = page.getByRole('button', { name: '作为伙伴加入' });
   await partnerTrigger.focus();
   await partnerTrigger.click();
   await page.getByRole('heading', { name: 'Present capability evidence' }).waitFor();
@@ -141,14 +141,14 @@ try {
   await page.getByRole('button', { name: 'Close collaboration form' }).click();
 
   await page.goto(route('partners/'), { waitUntil: 'networkidle' });
-  await page.getByRole('heading', { name: 'Capability claims should be reviewable, not promotional.' }).waitFor();
+  await page.getByRole('heading', { name: '能力声明应当可核查，而非停留在宣传口号。' }).waitFor();
   assert((await page.locator('[data-review-state]').count()) === 4, 'Partner review surface does not expose the four workflow states.');
   assert((await page.locator('[data-review-outcome]').count()) === 3, 'Partner review surface does not expose the three explicit review outcomes.');
   assert((await page.locator('[data-evidence-type]').count()) === 8, 'Partner review surface does not expose the canonical evidence types.');
   const partnersText = await page.locator('main').textContent();
   assert(!/\b\d{1,3}%\b/.test(partnersText || ''), 'Partner review surface introduced a numeric supplier score.');
   assert(!partnersText?.includes('Verified Partner'), 'Partner review surface introduced a blanket verification badge.');
-  await page.getByRole('button', { name: 'Present capability evidence' }).click();
+  await page.getByRole('button', { name: '提交能力证据' }).click();
   await page.getByRole('heading', { name: 'Present capability evidence' }).waitFor();
   await page.getByRole('button', { name: 'Close collaboration form' }).click();
 
