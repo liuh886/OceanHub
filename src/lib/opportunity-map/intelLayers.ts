@@ -8,6 +8,15 @@
  * driven by declarative GeoJSON sources.
  */
 import type { LayerSpecification } from 'maplibre-gl';
+import type { MapTheme } from './mapStyle';
+
+// Kept local so Node 24 direct TS execution (`test-intel-map.mjs`) needs no bundler resolution.
+const INTEL_ICON_IDS = {
+  vesselArrow: 'om-intel-vessel-arrow',
+  vesselStandby: 'om-intel-vessel-standby',
+  fleetZone: 'om-intel-fleet-zone',
+  eventPin: 'om-intel-event-pin'
+} as const;
 
 export interface CompanyEvent {
   event_id: string;
@@ -592,25 +601,6 @@ export function isIntelLayerId(layerId: string | undefined): boolean {
   return Boolean(layerId) && (INTEL_LAYER_ID_LIST as readonly string[]).includes(layerId!);
 }
 
-// Generic palette only; tracked company names stay in the private intel bundle.
-// Colors are assigned deterministically from each runtime company string.
-const COMPANY_PALETTE = [
-  '#22d3ee',
-  '#34d399',
-  '#f472b6',
-  '#818cf8',
-  '#fbbf24',
-  '#fb7185',
-  '#a3e635',
-  '#c084fc',
-  '#f97316',
-  '#e879f9',
-  '#2dd4bf',
-  '#facc15',
-  '#fb923c',
-  '#60a5fa'
-];
-
 export const EVENT_TYPE_LABELS: Record<string, string> = {
   contract_award: '合同授标',
   multi_client: '多用户资料',
@@ -637,10 +627,14 @@ export const OPPORTUNITY_TYPE_LABELS: Record<string, string> = {
   tender: '招标'
 };
 
+// Restrained semantic colors (Visual Grammar 2.0):
+//   Market opportunities carry priority hue; vessels, fleet activity zones and
+//   corporate events are distinguished by geometry (chevron / square / diamond)
+//   and stay calm slate/teal unless focused.
 export const PRIORITY_COLORS: Record<string, string> = {
-  P0: '#ef4444',
-  P1: '#f59e0b',
-  P2: '#38bdf8'
+  P0: '#F59E0B',
+  P1: '#0EA5E9',
+  P2: '#64748B'
 };
 
 export const VESSEL_ROLE_LABELS: Record<string, string> = {
@@ -666,35 +660,177 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-export function companyColor(company: string): string {
-  const value = text(company);
-  if (!value) return '#94a3b8';
-  let hash = 0;
-  for (const char of value) hash = (Math.imul(hash, 31) + (char.codePointAt(0) ?? 0)) >>> 0;
-  return COMPANY_PALETTE[hash % COMPANY_PALETTE.length];
+export function companyColor(_company: string): string {
+  // Rainbow 14-company hashing removed in Visual Grammar 2.0 to avoid confetti maps.
+  return '#0F6A5B';
 }
 
-function companyMatchExpression(companies: string[]): unknown[] {
-  const entries: unknown[] = ['match', ['get', 'company']];
-  for (const company of [...new Set(companies.map(text).filter(Boolean))].sort()) {
-    entries.push(company, companyColor(company));
-  }
-  entries.push('#94a3b8');
-  return entries;
-}
+export function createIntelLayerSpecs(
+  _bundle?: IntelMapBundle | null,
+  theme: MapTheme = 'light',
+  focusedCompany?: string | null
+): LayerSpecification[] {
+  const isLight = theme === 'light';
+  const vesselColor = isLight ? '#0F6A5B' : '#38D2C6';
+  const standbyColor = isLight ? '#B45309' : '#ECC45E';
+  const trackColor = isLight ? '#0B5E68' : '#38D2C6';
+  const contextColor = isLight ? '#485866' : '#94A3B8';
+  const focusColor = isLight ? '#0B5E68' : '#4DA3FF';
+  const benchmarkColor = isLight ? '#B45309' : '#ECC45E';
+  const haloColor = isLight ? '#FFFFFF' : '#06101B';
+  const focus = text(focusedCompany ?? '');
 
-function bundleCompanies(bundle: IntelMapBundle | null | undefined): string[] {
-  const companies = new Set<string>();
-  for (const event of bundle?.layer_company_events ?? []) {
-    if (text(event.company)) companies.add(text(event.company));
-  }
-  for (const activity of bundle?.layer_fleet_activity ?? []) {
-    if (text(activity.company)) companies.add(text(activity.company));
-  }
-  for (const vessel of bundle?.fleet_tracks_30d?.vessels ?? []) {
-    if (text(vessel.company)) companies.add(text(vessel.company));
-  }
-  return [...companies];
+  const matchFocusOpacity = (base: number, dim: number) =>
+    focus
+      ? (['case', ['==', ['get', 'company'], focus], 1, dim] as never)
+      : base;
+
+  const matchFocusColor = (base: string) =>
+    focus
+      ? (['case', ['==', ['get', 'company'], focus], focusColor, base] as never)
+      : base;
+
+  return [
+    {
+      id: INTEL_LAYER_IDS.aisTracks,
+      type: 'line',
+      source: INTEL_SOURCE_IDS.aisTracks,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': matchFocusColor(trackColor),
+        'line-width': focus ? (['case', ['==', ['get', 'company'], focus], 2.4, 1.1] as never) : 1.4,
+        'line-opacity': matchFocusOpacity(0.55, 0.14)
+      },
+      filter: ['!=', ['get', 'activity_status'], 'suspected_standby'] as never
+    },
+    {
+      id: INTEL_LAYER_IDS.aisStandbyTracks,
+      type: 'line',
+      source: INTEL_SOURCE_IDS.aisTracks,
+      filter: ['==', ['get', 'activity_status'], 'suspected_standby'] as never,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': standbyColor,
+        'line-width': 1.2,
+        'line-opacity': matchFocusOpacity(0.45, 0.12),
+        'line-dasharray': [2, 3]
+      }
+    },
+    {
+      id: INTEL_LAYER_IDS.market,
+      type: 'circle',
+      source: INTEL_SOURCE_IDS.market,
+      paint: {
+        'circle-color': [
+          'match',
+          ['get', 'priority'],
+          'P0',
+          PRIORITY_COLORS.P0,
+          'P1',
+          PRIORITY_COLORS.P1,
+          'P2',
+          PRIORITY_COLORS.P2,
+          '#64748B'
+        ] as never,
+        'circle-radius': 6,
+        'circle-opacity': 0.94,
+        'circle-stroke-color': haloColor,
+        'circle-stroke-width': 1.5
+      }
+    },
+    {
+      id: INTEL_LAYER_IDS.fleetActivity,
+      type: 'symbol',
+      source: INTEL_SOURCE_IDS.fleetActivity,
+      layout: {
+        'icon-image': INTEL_ICON_IDS.fleetZone,
+        'icon-size': 0.44,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true
+      },
+      paint: {
+        'icon-color': matchFocusColor(contextColor),
+        'icon-opacity': matchFocusOpacity(0.76, 0.16),
+        'icon-halo-color': haloColor,
+        'icon-halo-width': 0.8
+      }
+    },
+    {
+      id: INTEL_LAYER_IDS.companyEvents,
+      type: 'symbol',
+      source: INTEL_SOURCE_IDS.companyEvents,
+      layout: {
+        'icon-image': INTEL_ICON_IDS.eventPin,
+        'icon-size': [
+          'case',
+          ['==', ['get', 'is_self_benchmark'], 1], 0.56,
+          ['==', ['get', 'is_tier2_tracker'], 1], 0.34,
+          0.42
+        ] as never,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true
+      },
+      paint: {
+        'icon-color': focus
+          ? ([
+              'case',
+              ['==', ['get', 'company'], focus], focusColor,
+              ['==', ['get', 'is_self_benchmark'], 1], benchmarkColor,
+              contextColor
+            ] as never)
+          : ([
+              'case',
+              ['==', ['get', 'is_self_benchmark'], 1], benchmarkColor,
+              contextColor
+            ] as never),
+        'icon-opacity': matchFocusOpacity(0.78, 0.16),
+        'icon-halo-color': haloColor,
+        'icon-halo-width': 0.9
+      }
+    },
+    {
+      id: INTEL_LAYER_IDS.aisLatest,
+      type: 'symbol',
+      source: INTEL_SOURCE_IDS.aisLatest,
+      layout: {
+        'icon-image': [
+          'case',
+          ['==', ['get', 'activity_status'], 'suspected_standby'], INTEL_ICON_IDS.vesselStandby,
+          INTEL_ICON_IDS.vesselArrow
+        ] as never,
+        'icon-size': [
+          'case',
+          ['==', ['get', 'activity_status'], 'suspected_standby'], 0.46,
+          0.52
+        ] as never,
+        'icon-rotate': [
+          'case',
+          ['==', ['get', 'activity_status'], 'suspected_standby'], 0,
+          ['coalesce', ['to-number', ['get', 'cog']], 0]
+        ] as never,
+        'icon-rotation-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true
+      },
+      paint: {
+        'icon-color': focus
+          ? ([
+              'case',
+              ['==', ['get', 'company'], focus], focusColor,
+              ['==', ['get', 'activity_status'], 'suspected_standby'], standbyColor,
+              vesselColor
+            ] as never)
+          : ([
+              'case',
+              ['==', ['get', 'activity_status'], 'suspected_standby'], standbyColor,
+              vesselColor
+            ] as never),
+        'icon-opacity': matchFocusOpacity(0.95, 0.18),
+        'icon-halo-color': haloColor,
+        'icon-halo-width': 1
+      }
+    }
+  ];
 }
 
 function featureCollection(features: unknown[]): { type: 'FeatureCollection'; features: unknown[] } {
@@ -931,110 +1067,4 @@ export function intelBundleCounts(bundle: IntelMapBundle | null) {
     windowDays,
     standbyThresholdDays
   };
-}
-
-export function createIntelLayerSpecs(bundle?: IntelMapBundle | null): LayerSpecification[] {
-  const companyColorExpr = companyMatchExpression(bundleCompanies(bundle));
-  return [
-    {
-      id: INTEL_LAYER_IDS.aisTracks,
-      type: 'line',
-      source: INTEL_SOURCE_IDS.aisTracks,
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-color': companyColorExpr as never,
-        'line-width': 1.6,
-        'line-opacity': 0.72
-      },
-      filter: ['!=', ['get', 'activity_status'], 'suspected_standby'] as never
-    },
-    {
-      id: INTEL_LAYER_IDS.aisStandbyTracks,
-      type: 'line',
-      source: INTEL_SOURCE_IDS.aisTracks,
-      filter: ['==', ['get', 'activity_status'], 'suspected_standby'] as never,
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-color': '#f59e0b',
-        'line-width': 1.3,
-        'line-opacity': 0.45,
-        'line-dasharray': [2, 2]
-      }
-    },
-    {
-      id: INTEL_LAYER_IDS.market,
-      type: 'circle',
-      source: INTEL_SOURCE_IDS.market,
-      paint: {
-        'circle-color': [
-          'match',
-          ['get', 'priority'],
-          'P0',
-          PRIORITY_COLORS.P0,
-          'P1',
-          PRIORITY_COLORS.P1,
-          'P2',
-          PRIORITY_COLORS.P2,
-          '#a78bfa'
-        ] as never,
-        'circle-radius': 6,
-        'circle-opacity': 0.92,
-        'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': 1.2
-      }
-    },
-    {
-      id: INTEL_LAYER_IDS.fleetActivity,
-      type: 'circle',
-      source: INTEL_SOURCE_IDS.fleetActivity,
-      paint: {
-        'circle-color': companyColorExpr as never,
-        'circle-radius': 5,
-        'circle-opacity': 0.55,
-        'circle-stroke-color': '#0f172a',
-        'circle-stroke-width': 1
-      }
-    },
-    {
-      id: INTEL_LAYER_IDS.companyEvents,
-      type: 'circle',
-      source: INTEL_SOURCE_IDS.companyEvents,
-      paint: {
-        'circle-color': companyColorExpr as never,
-        'circle-radius': [
-          'case',
-          ['==', ['get', 'is_self_benchmark'], 1], 8,
-          ['==', ['get', 'is_tier2_tracker'], 1], 3.5,
-          4.5
-        ] as never,
-        'circle-opacity': 0.92,
-        'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': 1.2
-      }
-    },
-    {
-      id: INTEL_LAYER_IDS.aisLatest,
-      type: 'circle',
-      source: INTEL_SOURCE_IDS.aisLatest,
-      paint: {
-        'circle-color': companyColorExpr as never,
-        'circle-radius': [
-          'case',
-          ['==', ['get', 'activity_status'], 'suspected_standby'], 6.5,
-          4.5
-        ] as never,
-        'circle-opacity': 1,
-        'circle-stroke-color': [
-          'case',
-          ['==', ['get', 'activity_status'], 'suspected_standby'], '#f59e0b',
-          '#0f172a'
-        ] as never,
-        'circle-stroke-width': [
-          'case',
-          ['==', ['get', 'activity_status'], 'suspected_standby'], 2.5,
-          1.5
-        ] as never
-      }
-    }
-  ];
 }

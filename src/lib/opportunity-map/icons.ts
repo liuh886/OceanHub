@@ -122,3 +122,97 @@ export function createFamilyIconImages(): FamilyIconImage[] {
     return { id: FAMILY_ICON_IDS[family], family, image };
   });
 }
+
+export const INTEL_ICON_IDS = {
+  vesselArrow: 'om-intel-vessel-arrow',
+  vesselStandby: 'om-intel-vessel-standby',
+  fleetZone: 'om-intel-fleet-zone',
+  eventPin: 'om-intel-event-pin'
+} as const;
+
+export interface IntelIconImage {
+  id: string;
+  image: ImageData;
+}
+
+function drawIntelIcon(context: CanvasRenderingContext2D, id: string): void {
+  const c = ICON_SIZE / 2;
+  context.clearRect(0, 0, ICON_SIZE, ICON_SIZE);
+  context.fillStyle = '#ffffff';
+  context.strokeStyle = '#ffffff';
+  context.lineJoin = 'round';
+  context.lineCap = 'round';
+
+  switch (id) {
+    case INTEL_ICON_IDS.vesselArrow: {
+      // North-pointing vessel heading chevron (rotated by COG in MapLibre).
+      context.beginPath();
+      context.moveTo(c, 3);
+      context.lineTo(ICON_SIZE - 6, ICON_SIZE - 5);
+      context.lineTo(c, ICON_SIZE - 11);
+      context.lineTo(6, ICON_SIZE - 5);
+      context.closePath();
+      context.fill();
+      break;
+    }
+    case INTEL_ICON_IDS.vesselStandby: {
+      // Hollow rounded diamond with inner anchor dot for standby vessels.
+      context.lineWidth = 3.2;
+      context.beginPath();
+      context.moveTo(c, 5);
+      context.lineTo(ICON_SIZE - 5, c);
+      context.lineTo(c, ICON_SIZE - 5);
+      context.lineTo(5, c);
+      context.closePath();
+      context.stroke();
+      context.beginPath();
+      context.arc(c, c, 3.2, 0, Math.PI * 2);
+      context.fill();
+      break;
+    }
+    case INTEL_ICON_IDS.fleetZone: {
+      // Hollow square bracket frame representing a fleet activity area/report.
+      context.lineWidth = 3.4;
+      context.strokeRect(6, 6, ICON_SIZE - 12, ICON_SIZE - 12);
+      break;
+    }
+    case INTEL_ICON_IDS.eventPin: {
+      // Light hollow diamond outline for company news/events (calm context layer).
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(c, 6);
+      context.lineTo(ICON_SIZE - 6, c);
+      context.lineTo(c, ICON_SIZE - 6);
+      context.lineTo(6, c);
+      context.closePath();
+      context.stroke();
+      break;
+    }
+  }
+}
+
+/**
+ * Rasterizes SDF icons that separate vessels (heading chevron / standby diamond),
+ * fleet activity zones (hollow square) and corporate events (hollow diamond)
+ * by geometry instead of rainbow circle colors.
+ */
+export function createIntelIconImages(): IntelIconImage[] {
+  if (typeof document === 'undefined') return [];
+
+  const canvas = document.createElement('canvas');
+  canvas.width = ICON_SIZE;
+  canvas.height = ICON_SIZE;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  const fallback = context ? null : createFallbackImageData();
+
+  return Object.values(INTEL_ICON_IDS).map((id) => {
+    let image: ImageData;
+    if (context && !fallback) {
+      drawIntelIcon(context, id);
+      image = context.getImageData(0, 0, ICON_SIZE, ICON_SIZE);
+    } else {
+      image = fallback as ImageData;
+    }
+    return { id, image };
+  });
+}

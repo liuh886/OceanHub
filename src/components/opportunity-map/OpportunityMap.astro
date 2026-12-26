@@ -28,10 +28,10 @@ const stageLegend = (['core', 'active', 'emerging', 'watch', 'none'] as const).m
   color: MARKET_STAGE_COLORS[stage]
 }));
 const densityLegend = [
-  { label: '无机会', color: 'rgba(34, 211, 238, 0)' },
-  { label: '1–2', color: '#34d399' },
-  { label: '3–5', color: '#38bdf8' },
-  { label: '6+', color: '#22d3ee' }
+  { label: '无机会', color: 'rgba(11, 94, 104, 0)' },
+  { label: '1–2', color: '#7fb5bc' },
+  { label: '3–5', color: '#2c8391' },
+  { label: '6+', color: '#0b5e68' }
 ];
 const lifecycleLegend = DISPLAY_STATUS_ORDER.map((status) => ({
   label: LIFECYCLE_LABELS_ZH[status],
@@ -1372,15 +1372,40 @@ const familyLegend = [
     gap: 0.3rem 0.65rem;
   }
 
-  .om-legend-item {
+  :global(.om-legend-item) {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.35rem;
     font-size: 12px;
     color: var(--oh-ink-secondary);
   }
 
-  .om-swatch {
+  :global(.om-legend-focus-btn) {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-control);
+    background: var(--oh-bg-elevated);
+    padding: 0.15rem 0.5rem;
+    font-size: 12px;
+    color: var(--oh-ink-secondary);
+    cursor: pointer;
+    transition: border-color var(--oh-motion), color var(--oh-motion), background var(--oh-motion);
+  }
+
+  :global(.om-legend-focus-btn:hover) {
+    border-color: var(--oh-accent-market);
+    color: var(--oh-ink-primary);
+  }
+
+  :global(.om-legend-focus-btn.is-active) {
+    border-color: var(--oh-accent-market);
+    background: color-mix(in srgb, var(--oh-accent-market) 14%, var(--oh-bg-elevated));
+    color: var(--oh-ink-primary);
+    font-weight: 600;
+  }
+
+  :global(.om-swatch) {
     width: 0.55rem;
     height: 0.55rem;
     flex-shrink: 0;
@@ -1393,9 +1418,9 @@ const familyLegend = [
     background: var(--oh-ink-primary);
   }
 
-  .om-shape {
-    width: 0.7rem;
-    height: 0.7rem;
+  :global(.om-shape) {
+    width: 0.85rem;
+    height: 0.85rem;
     flex-shrink: 0;
     color: var(--oh-ink-primary);
   }

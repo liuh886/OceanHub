@@ -70,9 +70,9 @@ const TEXT_FONT = ['Montserrat SemiBold', 'Open Sans Bold', 'Noto Sans Regular']
 const SELECTED_FALLBACK = '__om_none__';
 
 const DENSITY_FILL_STOPS = {
-  low: '#34d399',
-  medium: '#38bdf8',
-  high: '#22d3ee'
+  low: '#7fb5bc',
+  medium: '#2c8391',
+  high: '#0b5e68'
 } as const;
 
 const ICON_SIZE_BY_TIER: Record<SizeTier, number> = {
@@ -454,9 +454,12 @@ export function createCountryLayers(theme: MapTheme): LayerSpecification[] {
   ];
 }
 
-/** Country bubble layers for records that only have country-level location. */
+/** Country bubble layers for records that only have country-level location.
+ * Styled as restrained Ink-Sea/Chart-Shoal outline badges instead of neon purple dots. */
 export function createBubbleLayers(theme: MapTheme): LayerSpecification[] {
-  const labelColor = theme === 'light' ? '#3b0764' : '#ffffff';
+  const fillColor = theme === 'light' ? '#EFEBE1' : '#13263B';
+  const strokeColor = theme === 'light' ? '#0B5E68' : '#38D2C6';
+  const labelColor = theme === 'light' ? '#1B2430' : '#E8F1F8';
 
   return [
     {
@@ -464,11 +467,11 @@ export function createBubbleLayers(theme: MapTheme): LayerSpecification[] {
       type: 'circle',
       source: BUBBLE_SOURCE_ID,
       paint: {
-        'circle-color': '#c084fc',
-        'circle-opacity': 0.88,
-        'circle-radius': expr(['step', ['get', 'count'], 10, 2, 14, 5, 19, 10, 24]),
-        'circle-stroke-color': theme === 'light' ? '#6b21a8' : '#e9d5ff',
-        'circle-stroke-width': 1.4
+        'circle-color': fillColor,
+        'circle-opacity': 0.92,
+        'circle-radius': expr(['step', ['get', 'count'], 10, 2, 13, 5, 17, 10, 22]),
+        'circle-stroke-color': strokeColor,
+        'circle-stroke-width': 1.6
       }
     },
     {
@@ -491,9 +494,10 @@ export function createBubbleLayers(theme: MapTheme): LayerSpecification[] {
 
 /** Cluster + point + selection layers for mappable opportunities. */
 export function createOpportunityLayers(theme: MapTheme): LayerSpecification[] {
-  const clusterColor = theme === 'light' ? '#0891b2' : '#22d3ee';
-  const clusterStroke = theme === 'light' ? '#155e75' : '#0e7490';
-  const selectedColor = theme === 'light' ? '#0e7490' : '#f8fafc';
+  const clusterColor = theme === 'light' ? '#0B5E68' : '#4DA3FF';
+  const clusterStroke = theme === 'light' ? '#FFFFFF' : '#06101B';
+  const clusterText = theme === 'light' ? '#FFFFFF' : '#06101B';
+  const selectedColor = theme === 'light' ? '#1B2430' : '#E8F1F8';
 
   return [
     {
@@ -503,10 +507,10 @@ export function createOpportunityLayers(theme: MapTheme): LayerSpecification[] {
       filter: filter(['has', 'point_count']),
       paint: {
         'circle-color': clusterColor,
-        'circle-opacity': 0.9,
-        'circle-radius': expr(['step', ['get', 'point_count'], 16, 10, 22, 50, 28]),
+        'circle-opacity': 0.92,
+        'circle-radius': expr(['step', ['get', 'point_count'], 15, 10, 20, 50, 26]),
         'circle-stroke-color': clusterStroke,
-        'circle-stroke-width': 1.5
+        'circle-stroke-width': 1.6
       }
     },
     {
@@ -522,7 +526,7 @@ export function createOpportunityLayers(theme: MapTheme): LayerSpecification[] {
         'text-ignore-placement': true
       },
       paint: {
-        'text-color': '#04121f'
+        'text-color': clusterText
       }
     },
     {

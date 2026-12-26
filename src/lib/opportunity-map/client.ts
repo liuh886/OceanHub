@@ -73,7 +73,6 @@ import {
   VESSEL_ROLE_LABELS,
   buildIntelBundleFromLayerFeatures,
   buildIntelFeatureCollections,
-  companyColor,
   createIntelLayerSpecs,
   defaultIntelBundleUrl,
   fetchIntelBundle,
@@ -94,7 +93,7 @@ import {
   type VesselTimelineRange
 } from './vesselTimeline';
 import { ui } from './i18n';
-import { createFamilyIconImages } from './icons';
+import { createFamilyIconImages, createIntelIconImages } from './icons';
 import { resolveTheme, type MapTheme } from './mapStyle';
 import { attachCartographicChrome } from './cartographicControls';
 import {
@@ -235,6 +234,7 @@ let intelBundle: IntelMapBundle | null = null;
 let intelVisibility = { fleet: true, market: true };
 
 let hoveredCountryId: string | number | null = null;
+let focusedIntelCompany: string | null = null;
 
 let controlsBound = false;
 let searchTimer: number | undefined;
@@ -386,6 +386,7 @@ function updateIntelUi(): void {
   const section = document.getElementById('om-intel-layers');
   if (!section) return;
   if (!intelBundle) {
+    focusedIntelCompany = null;
     section.hidden = true;
     const legend = document.getElementById('om-intel-legend');
     const items = document.getElementById('om-intel-legend-items');
@@ -420,31 +421,55 @@ function populateIntelLegend(): void {
   const note = document.getElementById('om-intel-legend-note');
   if (!legend || !items) return;
   legend.hidden = !intelBundle;
-  if (!intelBundle) return;
+  if (!intelBundle) {
+    focusedIntelCompany = null;
+    return;
+  }
   const companies = [
     ...new Set(
       [
         ...(intelBundle.layer_company_events ?? []).map((item) => item.company),
-        ...(intelBundle.layer_fleet_activity ?? []).map((item) => item.company)
+        ...(intelBundle.layer_fleet_activity ?? []).map((item) => item.company),
+        ...(intelBundle.fleet_tracks_30d?.vessels ?? []).map((item) => item.company)
       ].filter(Boolean)
     )
   ].sort();
-  const companySwatches = companies
-    .map(
-      (company) =>
-        `<span class="om-legend-item"><span class="om-swatch" style="background:${escapeHtml(companyColor(company))}"></span>${escapeHtml(company)}</span>`
-    )
-    .join('');
+
+  const geometrySwatches = [
+    `<span class="om-legend-item"><svg class="om-shape" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1.5 13.5,14 8,10.5 2.5,14" fill="var(--oh-accent-vessel)"/></svg>船舶航向（AIS）</span>`,
+    `<span class="om-legend-item"><svg class="om-shape" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,2 14,8 8,14 2,8" fill="none" stroke="var(--oh-accent-warn)" stroke-width="1.8"/><circle cx="8" cy="8" r="2" fill="var(--oh-accent-warn)"/></svg>疑似待泊船</span>`,
+    `<span class="om-legend-item"><svg class="om-shape" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" fill="none" stroke="var(--oh-ink-secondary)" stroke-width="1.8"/></svg>船队活动区</span>`,
+    `<span class="om-legend-item"><svg class="om-shape" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,2.5 13.5,8 8,13.5 2.5,8" fill="none" stroke="var(--oh-ink-secondary)" stroke-width="1.6"/></svg>公司动态事件</span>`
+  ].join('');
+
   const prioritySwatches = Object.entries(PRIORITY_COLORS)
     .map(
       ([priority, color]) =>
-        `<span class="om-legend-item"><span class="om-swatch" style="background:${color}"></span>市场机会 ${priority}</span>`
+        `<span class="om-legend-item"><span class="om-swatch" style="background:${color};width:0.55rem;height:0.55rem;border-radius:9999px;display:inline-block"></span>市场机会 ${priority}</span>`
     )
     .join('');
-  items.innerHTML = `${companySwatches}${prioritySwatches}`;
+
+  const companyChips = companies
+    .map((company) => {
+      const active = focusedIntelCompany === company;
+      return `<button type="button" class="om-legend-focus-btn${active ? ' is-active' : ''}" data-intel-focus="${escapeHtml(company)}" aria-pressed="${String(active)}">${escapeHtml(company)}</button>`;
+    })
+    .join('');
+
+  items.innerHTML = `${geometrySwatches}${prioritySwatches}${companyChips}`;
+  items.querySelectorAll<HTMLButtonElement>('[data-intel-focus]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.intelFocus ?? '';
+      focusedIntelCompany = focusedIntelCompany === target ? null : target;
+      applyIntelLayerStyle();
+      populateIntelLegend();
+    });
+  });
+
   if (note) {
-    note.textContent =
-      `实线 = AIS 近 30 天轨迹；圆点 = 最新船位 / 公司事件 / 活动海域；红橙蓝 = 市场机会 P0/P1/P2；橙色虚线与琥珀描边 = >${intelStandbyThresholdDays()} 天未更新，疑似 standby。`;
+    note.textContent = focusedIntelCompany
+      ? `已聚焦「${focusedIntelCompany}」相关航迹、船位、动态与事件；再次点击取消聚焦。`
+      : `以几何形态区分图层（箭头 = 航向船位 / 空心方框 = 船队活动 / 空心菱形 = 公司事件 / 实心圆点 = 市场机会）；点击公司名可单独高亮该公司。虚线与琥珀符号表示 >${intelStandbyThresholdDays()} 天未更新，疑似待泊。`;
   }
 }
 
@@ -464,6 +489,19 @@ function applyIntelVisibility(): void {
   }
 }
 
+function applyIntelLayerStyle(): void {
+  const map = mapRuntime.instance;
+  if (!map || !mapRuntime.styleReady || !intelBundle) return;
+  const specs = createIntelLayerSpecs(intelBundle, mapRuntime.theme, focusedIntelCompany);
+  for (const spec of specs) {
+    if (!map.getLayer(spec.id)) continue;
+    const paint = (spec as { paint?: Record<string, unknown> }).paint ?? {};
+    for (const [key, value] of Object.entries(paint)) {
+      map.setPaintProperty(spec.id, key, value as never);
+    }
+  }
+}
+
 function installIntelLayers(): void {
   const map = mapRuntime.instance;
   if (!map || !mapRuntime.styleReady || !intelBundle) return;
@@ -473,9 +511,10 @@ function installIntelLayers(): void {
     if (source?.setData) source.setData(data);
     else if (!source) map.addSource(sourceId, { type: 'geojson', data } as never);
   }
-  for (const layer of createIntelLayerSpecs(intelBundle)) {
+  for (const layer of createIntelLayerSpecs(intelBundle, mapRuntime.theme, focusedIntelCompany)) {
     if (!map.getLayer(layer.id)) map.addLayer(layer as never);
   }
+  applyIntelLayerStyle();
   applyIntelVisibility();
 }
 
@@ -1949,12 +1988,18 @@ function createMap(shell: HTMLElement, center: [number, number], zoom: number): 
         },
         { id: BUBBLE_SOURCE_ID, definition: { type: 'geojson', data: EMPTY_FEATURE_COLLECTION } }
       ],
-      images: () =>
-        createFamilyIconImages().map((icon) => ({
+      images: () => [
+        ...createFamilyIconImages().map((icon) => ({
           id: icon.id,
           image: icon.image,
           options: { sdf: true, pixelRatio: 1 }
         })),
+        ...createIntelIconImages().map((icon) => ({
+          id: icon.id,
+          image: icon.image,
+          options: { sdf: true, pixelRatio: 1 }
+        }))
+      ],
       layersForTheme: (theme: MapTheme) => [
         ...createCountryLayers(theme),
         ...createBubbleLayers(theme),

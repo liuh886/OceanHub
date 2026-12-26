@@ -65,16 +65,23 @@ export const LIFECYCLE_LABELS_ZH: Record<DisplayStatus, string> = {
   closing_soon: '临近截止'
 };
 
+/**
+ * 4-color semantic palette (Visual Grammar 2.0):
+ *  - Teal/Blue: active bid / tender windows
+ *  - Amber:     closing soon / urgent attention
+ *  - Sea-green: awarded
+ *  - Cool slate: watch, identified, closed, cancelled (recede into context)
+ */
 export const LIFECYCLE_COLORS: Record<DisplayStatus, string> = {
-  watch: '#7dd3fc',
-  identified: '#67e8f9',
-  tender: '#22d3ee',
-  bidding: '#38bdf8',
-  submitted: '#a78bfa',
-  awarded: '#34d399',
-  closed: '#94a3b8',
-  cancelled: '#fb7185',
-  closing_soon: '#fbbf24'
+  closing_soon: '#F59E0B',
+  tender: '#38BDF8',
+  bidding: '#60C5F1',
+  submitted: '#60C5F1',
+  awarded: '#34D399',
+  watch: '#98AAB9',
+  identified: '#A6B6C4',
+  closed: '#91A3B4',
+  cancelled: '#9EB0C0'
 };
 
 export const MARKET_STAGE_LABELS_ZH: Record<MarketStage, string> = {
@@ -85,19 +92,20 @@ export const MARKET_STAGE_LABELS_ZH: Record<MarketStage, string> = {
   none: '无数据'
 };
 
+/** Monochromatic oceanic teal/slate ramp so country fills stay airy and badges pass >=4.5:1 on dark surfaces. */
 export const MARKET_STAGE_COLORS: Record<MarketStage, string> = {
-  core: '#22d3ee',
-  active: '#38bdf8',
-  emerging: '#34d399',
-  watch: '#fbbf24',
-  none: '#475569'
+  core: '#4DB6C0',
+  active: '#6AB5C4',
+  emerging: '#82BFC9',
+  watch: '#9DB0BF',
+  none: '#8598A8'
 };
 
 export const MARKET_STAGE_FILL_OPACITY: Record<MarketStage, number> = {
-  core: 0.26,
-  active: 0.18,
-  emerging: 0.12,
-  watch: 0.08,
+  core: 0.20,
+  active: 0.13,
+  emerging: 0.08,
+  watch: 0.04,
   none: 0
 };
 
