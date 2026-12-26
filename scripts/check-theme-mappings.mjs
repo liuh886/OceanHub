@@ -2,7 +2,6 @@ import { readdir, readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const rootPath = fileURLToPath(new URL('../', import.meta.url));
 const sourceRootPath = fileURLToPath(new URL('../src/', import.meta.url));
 const theme = await readFile(fileURLToPath(new URL('../src/styles/theme.css', import.meta.url)), 'utf8');
 
@@ -10,32 +9,34 @@ if (theme.includes("[class*='")) {
   throw new Error('Light-theme utility mapping must use exact class-token selectors, not substring selectors.');
 }
 
+// 「墨海 × 图志·浅滩」 (Ink Sea × Chart Shoal) single source of truth.
 const OH_TOKENS = {
-  '--oh-bg-canvas': ['#0B141E', '#F6F9FB'],
-  '--oh-bg-surface': ['#111D2B', '#FFFFFF'],
-  '--oh-bg-elevated': ['#172638', '#EDF3F7'],
-  '--oh-map-water': ['#0E1C2A', '#EAF2F6'],
-  '--oh-border-subtle': ['#223447', '#D7E2EA'],
-  '--oh-border-strong': ['#354E68', '#B5C7D4'],
-  '--oh-ink-primary': ['#E6EEF5', '#142C40'],
-  '--oh-ink-secondary': ['#96ACBF', '#4A6275'],
-  '--oh-ink-muted': ['#8299AE', '#566D80'],
-  '--oh-accent-market': ['#5B9BFF', '#1559B7'],
-  '--oh-accent-vessel': ['#2EC4B6', '#00766E'],
-  '--oh-accent-risk': ['#F0715A', '#A33921'],
-  '--oh-accent-warn': ['#F59E0B', '#B45309']
+  '--oh-bg-canvas': ['#06101B', '#F4F1EA'],
+  '--oh-bg-surface': ['#0D1B2A', '#FFFFFF'],
+  '--oh-bg-elevated': ['#13263B', '#EFEBE1'],
+  '--oh-map-water': ['#0A1726', '#DCE8EF'],
+  '--oh-border-subtle': ['rgba(186, 224, 255, 0.14)', '#D5D0C3'],
+  '--oh-border-strong': ['rgba(186, 224, 255, 0.28)', '#B6AFA0'],
+  '--oh-ink-primary': ['#E8F1F8', '#1B2430'],
+  '--oh-ink-secondary': ['#A1B7CA', '#485866'],
+  '--oh-ink-muted': ['#8199AE', '#4E5F6B'],
+  '--oh-accent-market': ['#4DA3FF', '#0B5E68'],
+  '--oh-accent-vessel': ['#38D2C6', '#0F6A5B'],
+  '--oh-accent-risk': ['#F4897B', '#A33327'],
+  '--oh-accent-warn': ['#ECC45E', '#8A5D0A']
 };
 
-const darkBlock = theme.match(/:root,\s*html\[data-theme='dark'\]\s*\{([\s\S]*?)\n\}/)?.[1];
-const lightBlock = theme.match(/html\[data-theme='light'\]\s*\{([\s\S]*?)\n\}/)?.[1];
-if (!darkBlock || !lightBlock) throw new Error('Design system requires explicit dark and light --oh-* token blocks.');
+const escRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const lightBlock = theme.match(/:root,\s*html\[data-theme='light'\]\s*\{([\s\S]*?)\n\}/)?.[1];
+const darkBlock = theme.match(/html\[data-theme='dark'\]\s*\{([\s\S]*?)\n\}/)?.[1];
+if (!darkBlock || !lightBlock) throw new Error('Design system requires explicit light (:root default) and dark --oh-* token blocks.');
 if (/--oh-bg-canvas:\s*#000\b/i.test(darkBlock)) throw new Error('Dark canvas must not be pure black.');
 
 for (const [token, [darkValue, lightValue]] of Object.entries(OH_TOKENS)) {
-  if (!new RegExp(`${token}:\\s*${darkValue}\\s*;`).test(darkBlock)) {
+  if (!new RegExp(`${escRx(token)}:\\s*${escRx(darkValue)}\\s*;`).test(darkBlock)) {
     throw new Error(`Dark token ${token} must equal ${darkValue}.`);
   }
-  if (!new RegExp(`${token}:\\s*${lightValue}\\s*;`).test(lightBlock)) {
+  if (!new RegExp(`${escRx(token)}:\\s*${escRx(lightValue)}\\s*;`).test(lightBlock)) {
     throw new Error(`Light token ${token} must equal ${lightValue}.`);
   }
 }
@@ -43,7 +44,7 @@ for (const [token, [darkValue, lightValue]] of Object.entries(OH_TOKENS)) {
 const surfacePatterns = [
   /^bg-slate-(?:900|950)\//,
   /^bg-(?:cyan|emerald|blue|amber)-950\//,
-  /^bg-\[#0/i,
+  /^bg-\[#0/i
 ];
 const tokens = new Set();
 

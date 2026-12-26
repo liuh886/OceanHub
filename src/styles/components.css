@@ -1,5 +1,6 @@
-/* OceanHub shared UI primitives — Modern Cartographic Precision Terminal.
- * Uses --oh-* tokens exclusively; 8px grid, restrained radii, 1px hairlines.
+/* OceanHub shared UI primitives — 「墨海 × 图志」 (Ink Sea × Maritime Atlas)
+ * Architectural hairlines, vertical accent rail mastheads, frosted map glass,
+ * and 3x3 editorial dossier KPI grids.
  */
 @layer components {
   .oh-btn {
@@ -17,19 +18,22 @@
     font-weight: 600;
     line-height: 1.35;
     text-transform: none;
-    letter-spacing: 0;
-    transition: background var(--oh-motion), border-color var(--oh-motion), color var(--oh-motion);
+    letter-spacing: 0.01em;
+    transition: background var(--oh-motion), border-color var(--oh-motion), color var(--oh-motion), box-shadow var(--oh-motion);
   }
   .oh-btn:hover { background: var(--oh-bg-elevated); border-color: var(--oh-accent-market); }
   .oh-btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .oh-btn[hidden] { display: none !important; }
-  .oh-btn-primary { background: var(--oh-accent-market); border-color: var(--oh-accent-market); color: #FFFFFF; }
+  .oh-btn-primary {
+    background: var(--oh-accent-market);
+    border-color: var(--oh-accent-market);
+    color: var(--oh-on-accent);
+  }
   .oh-btn-primary:hover {
     background: color-mix(in srgb, var(--oh-accent-market) 88%, black);
     border-color: color-mix(in srgb, var(--oh-accent-market) 88%, black);
-    color: #FFFFFF;
+    color: var(--oh-on-accent);
   }
-  html[data-theme='dark'] .oh-btn-primary { color: var(--oh-bg-canvas); }
   html[data-theme='dark'] .oh-btn-primary:hover {
     background: color-mix(in srgb, var(--oh-accent-market) 88%, white);
     border-color: color-mix(in srgb, var(--oh-accent-market) 88%, white);
@@ -57,6 +61,79 @@
   .oh-textarea:focus { border-color: var(--oh-accent-market); outline: none; }
   .oh-input::placeholder,
   .oh-textarea::placeholder { color: var(--oh-ink-muted); }
+
+  /* Frosted cartographic glass chrome (for floating map HUD & overlays) */
+  .oh-glass-panel {
+    background: var(--oh-panel-bg);
+    border: 1px solid var(--oh-panel-border);
+    border-radius: var(--oh-radius-card);
+    box-shadow: var(--oh-shadow);
+    backdrop-filter: var(--oh-panel-blur);
+    -webkit-backdrop-filter: var(--oh-panel-blur);
+    color: var(--oh-ink-primary);
+  }
+
+  /* Storytelling-map signature masthead card with left vertical accent rail */
+  .oh-masthead {
+    position: relative;
+    border-left: 3px solid var(--oh-accent-market);
+    padding: 4px 0 4px 18px;
+  }
+  .oh-eyebrow {
+    font-family: var(--oh-font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--oh-accent-market);
+  }
+
+  /* Editorial dossier card & hairline KPI grid (coastal-city-card inspired) */
+  .oh-dossier {
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-card);
+    background: var(--oh-bg-surface);
+    box-shadow: var(--oh-shadow);
+    color: var(--oh-ink-primary);
+  }
+  .oh-dossier-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--oh-border-subtle);
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-control);
+    overflow: hidden;
+  }
+  .oh-dossier-cell {
+    background: var(--oh-bg-elevated);
+    padding: 10px 12px;
+  }
+  .oh-dossier-label {
+    font-size: 12px;
+    color: var(--oh-ink-muted);
+    line-height: 1.3;
+  }
+  .oh-dossier-value {
+    margin-top: 2px;
+    font-family: var(--oh-font-mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--oh-ink-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Architectural hairline card */
+  .oh-hairline-card {
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-card);
+    background: var(--oh-bg-surface);
+    transition: border-color var(--oh-motion), box-shadow var(--oh-motion), transform var(--oh-motion);
+  }
+  .oh-hairline-card:hover {
+    border-color: var(--oh-accent-market);
+    box-shadow: var(--oh-shadow);
+    transform: translateY(-1px);
+  }
 
   /* Status encodes shape + text + semantic dot, never colour alone. */
   .oh-status-badge {
@@ -101,8 +178,9 @@
   .oh-panel-header {
     padding: var(--oh-space-3) var(--oh-space-4);
     border-bottom: 1px solid var(--oh-border-subtle);
-    font-size: 15px;
-    font-weight: 600;
+    font-family: var(--oh-font-serif);
+    font-size: 16px;
+    font-weight: 700;
   }
   .oh-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
   .oh-table th {

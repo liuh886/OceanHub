@@ -67,9 +67,16 @@ const familyLegend = [
 ];
 ---
 
-<section id="opportunity-map" data-ready="false" class="om-shell" aria-label={ui.mapAria}>
+<section id="opportunity-map" data-ready="false" data-base={import.meta.env.BASE_URL} class="om-shell" aria-label={ui.mapAria}>
   <div id="om-map" class="om-map"></div>
   <div class="om-top-actions">
+    <button id="om-settings-open" type="button" aria-controls="om-settings-panel" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+      设置
+    </button>
     <button id="om-bd-open" type="button" aria-controls="om-bd-panel" aria-expanded="false">BD 视图</button>
     <button id="om-report-open" type="button" aria-controls="om-report" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -77,6 +84,76 @@ const familyLegend = [
       </svg>
       汇报视图
     </button>
+  </div>
+
+  <!-- Cartographic settings drawer (Storytelling-map inspired) -->
+  <aside id="om-settings-panel" class="om-settings-panel oh-glass-panel" aria-label="地图设置" hidden>
+    <div class="om-settings-head">
+      <div>
+        <p class="oh-eyebrow">MAP ATLAS</p>
+        <h2 class="om-panel-plain-heading text-[16px] font-bold">地图与海洋环境</h2>
+      </div>
+      <button id="om-settings-close" type="button" class="om-icon-button" aria-label="关闭地图设置">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+
+    <div class="om-settings-group">
+      <p class="om-label">投影方式</p>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" class="om-chip justify-center" data-om-proj="mercator" aria-pressed="true">墨卡托 2D</button>
+        <button type="button" class="om-chip justify-center" data-om-proj="globe" aria-pressed="false">三维地球 Globe</button>
+      </div>
+    </div>
+
+    <div class="om-settings-group">
+      <p class="om-label">底图风格</p>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button type="button" class="om-chip justify-center" data-om-preset="auto" aria-pressed="true">随主题</button>
+        <button type="button" class="om-chip justify-center" data-om-preset="shoal" aria-pressed="false">图志·浅滩</button>
+        <button type="button" class="om-chip justify-center" data-om-preset="ink-sea" aria-pressed="false">墨海</button>
+        <button type="button" class="om-chip justify-center" data-om-preset="blueprint" aria-pressed="false">蓝图</button>
+        <button type="button" class="om-chip justify-center" data-om-preset="mono" aria-pressed="false">素墨</button>
+      </div>
+    </div>
+
+    <div class="om-settings-group">
+      <p class="om-label">图面要素</p>
+      <label class="om-switch-row">
+        <span>海底地形（NOAA ETOPO1 0.1°）</span>
+        <input id="om-opt-bathy" type="checkbox" checked />
+      </label>
+      <label class="om-switch-row">
+        <span>经纬网（20°）</span>
+        <input id="om-opt-graticule" type="checkbox" />
+      </label>
+    </div>
+
+    <div class="om-settings-group">
+      <p class="om-label">海洋风流快照（按需加载）</p>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" class="om-chip justify-center" data-om-weather="off" aria-pressed="true">关闭</button>
+        <button type="button" class="om-chip justify-center" data-om-weather="wind-gfs" aria-pressed="false">GFS 10m 风场</button>
+        <button type="button" class="om-chip justify-center" data-om-weather="wind-ascat" aria-pressed="false">ASCAT 海面风</button>
+        <button type="button" class="om-chip justify-center" data-om-weather="currents" aria-pressed="false">表层地转流</button>
+      </div>
+      <p class="mt-2 text-[12px] leading-relaxed text-[var(--oh-ink-muted)]">
+        中国近海、北海、波斯湾支持区域高精度 LOD。快照仅作环境参考，非航海/作业安全预报。
+      </p>
+    </div>
+  </aside>
+
+  <!-- Live Windy-style ramp & cursor readout -->
+  <div id="om-weather-hud" class="om-weather-hud oh-glass-panel" hidden aria-live="polite">
+    <div class="flex items-center justify-between gap-3">
+      <strong id="om-weather-label" class="text-[12px] font-semibold"></strong>
+      <span id="om-weather-time" class="font-mono text-[11px] text-[var(--oh-ink-muted)]"></span>
+    </div>
+    <div id="om-weather-ramp" class="om-weather-ramp" aria-hidden="true"></div>
+    <div class="flex items-center justify-between gap-3 font-mono text-[11px] text-[var(--oh-ink-secondary)]">
+      <span id="om-weather-ticks"></span>
+      <span id="om-weather-probe">移动指针读取风速 / 流速</span>
+    </div>
   </div>
   <MapReport />
 
@@ -520,6 +597,22 @@ const familyLegend = [
 
   .om-rail-head {
     flex-shrink: 0;
+    border-left: 3px solid var(--oh-accent-market);
+  }
+  :global(.om-shell .maplibregl-ctrl-bottom-left) {
+    left: 332px;
+    bottom: 4.85rem;
+  }
+  :global(.om-shell .maplibregl-ctrl-bottom-right) {
+    bottom: 4.85rem;
+  }
+  :global(.om-shell .maplibregl-ctrl-scale) {
+    border-color: var(--oh-ink-muted) !important;
+    background: var(--oh-panel-bg) !important;
+    color: var(--oh-ink-primary) !important;
+    font-family: var(--oh-font-mono) !important;
+    font-size: 11px !important;
+    backdrop-filter: var(--oh-panel-blur);
   }
 
   .om-mode-badge {
@@ -1494,6 +1587,163 @@ const familyLegend = [
     .om-panel,
     .om-legend-title svg {
       transition: none;
+    }
+  }
+
+  /* =====================================================================
+     「墨海 × 图志」 Cartographic Chrome Upgrade (Storytelling-map DNA)
+     ===================================================================== */
+  .om-shell :global(.om-rail),
+  .om-shell :global(.om-panel),
+  .om-shell :global(.om-legend),
+  .om-shell :global(.om-bottom),
+  .om-shell :global(.om-tooltip),
+  .om-shell :global(.om-bd-panel) {
+    background: var(--oh-panel-bg) !important;
+    border-color: var(--oh-panel-border) !important;
+    box-shadow: var(--oh-shadow) !important;
+    backdrop-filter: var(--oh-panel-blur) !important;
+    -webkit-backdrop-filter: var(--oh-panel-blur) !important;
+  }
+
+  .om-top-actions > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--oh-panel-border);
+    border-radius: var(--oh-radius-control);
+    background: var(--oh-panel-bg);
+    color: var(--oh-ink-primary);
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: var(--oh-shadow);
+    backdrop-filter: var(--oh-panel-blur);
+    -webkit-backdrop-filter: var(--oh-panel-blur);
+    transition: border-color var(--oh-motion), background var(--oh-motion);
+  }
+  .om-top-actions > button:hover:not(:disabled) {
+    border-color: var(--oh-accent-market);
+    background: var(--oh-bg-surface);
+  }
+  .om-top-actions > button svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .om-settings-panel {
+    position: absolute;
+    top: 58px;
+    right: 60px;
+    z-index: 35;
+    width: min(320px, calc(100vw - 24px));
+    max-height: calc(100dvh - 150px);
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .om-settings-panel[hidden] { display: none !important; }
+  .om-settings-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--oh-border-subtle);
+    padding-bottom: 10px;
+  }
+  .om-settings-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .om-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 36px;
+    font-size: 12.5px;
+    color: var(--oh-ink-primary);
+    cursor: pointer;
+  }
+  .om-switch-row input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--oh-accent-market);
+  }
+
+  .om-weather-hud {
+    position: absolute;
+    left: 50%;
+    bottom: 6.9rem;
+    z-index: 22;
+    transform: translateX(-50%);
+    width: min(440px, calc(100vw - 28px));
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .om-weather-hud[hidden] { display: none !important; }
+  .om-weather-ramp {
+    height: 7px;
+    border-radius: 3px;
+    border: 1px solid var(--oh-border-subtle);
+  }
+
+  .om-panel-title,
+  .om-rail-head h1,
+  .om-rail-head h2,
+  .om-bd-head h2 {
+    font-family: var(--oh-font-serif) !important;
+    letter-spacing: 0.01em;
+  }
+  .om-stat-grid {
+    gap: 1px !important;
+    padding: 0 !important;
+    background: var(--oh-border-subtle) !important;
+    overflow: hidden;
+  }
+  .om-stat-grid > * {
+    background: var(--oh-bg-elevated);
+    padding: 0.55rem 0.65rem;
+  }
+  .om-stat-value {
+    font-family: var(--oh-font-mono) !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .om-chip[aria-pressed='true'] {
+    border-color: var(--oh-accent-market) !important;
+    background: color-mix(in srgb, var(--oh-accent-market) 14%, var(--oh-bg-surface)) !important;
+    color: var(--oh-ink-primary) !important;
+  }
+
+  @media (max-width: 900px) {
+    .om-top-actions {
+      top: 56px;
+      left: 10px;
+      right: auto;
+      gap: 6px;
+    }
+    .om-top-actions > button {
+      min-height: 36px;
+      padding: 0 10px;
+    }
+    .om-settings-panel {
+      top: 98px;
+      right: 10px;
+      width: calc(100vw - 20px);
+    }
+    .om-weather-hud {
+      bottom: 8.8rem;
+    }
+    :global(.om-shell .maplibregl-ctrl-bottom-left) {
+      left: 8px;
+      bottom: 5.5rem;
     }
   }
 </style>

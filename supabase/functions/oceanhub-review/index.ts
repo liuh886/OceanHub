@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.111.0';
 
 const allowedOrigins = new Set([
   'https://liuh886.github.io',
+  'https://oceanhub.zhihaol.eu.org',
   'http://localhost:4321',
   'http://127.0.0.1:4321'
 ]);

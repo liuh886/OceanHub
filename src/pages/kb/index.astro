@@ -1,0 +1,312 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="知识库 | OceanHub"
+  description="OceanHub 内部授权知识库：海洋工程场地调查（OSI）脱敏技术与市场底座、目录检索及 3D 船型与装备配置沙盘。"
+  lang="zh-CN"
+>
+  <section
+    id="kb-portal"
+    data-allow-local-mock="1"
+    class="kb-shell mx-auto max-w-6xl px-4 py-8 text-[var(--oh-ink-primary)] sm:px-6 md:py-12"
+  >
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="oh-masthead">
+        <p class="oh-eyebrow">INTERNAL KNOWLEDGE ATLAS</p>
+        <h1 class="oh-title mt-1.5 text-[var(--oh-ink-primary)]">知识库</h1>
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
+          仅限 OceanHub 内部授权成员访问。正文、工程图件与 3D 船型沙盘存于私有对象存储，经同源鉴权后按需读取，不写入本地离线缓存。
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="kb-login" type="button" class="oh-btn">登录 / 账户</button>
+        <button id="kb-refresh" type="button" class="oh-btn" hidden>刷新</button>
+        <a id="kb-open-sandbox" href="/kb/reader/sandbox-3d.html" data-astro-reload class="oh-btn" hidden>3D 沙盘</a>
+        <a id="kb-open-reader" href="/kb/reader/" data-astro-reload class="oh-btn oh-btn-primary" hidden>进入手册</a>
+      </div>
+    </header>
+
+    <div id="kb-state-wrap" class="oh-panel mt-6 p-5">
+      <p id="kb-state" role="status" aria-live="polite" class="text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
+        正在校验统一账号与内部授权…
+      </p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button id="kb-login-primary" type="button" class="oh-btn oh-btn-primary" hidden>使用统一账号登录</button>
+        <a id="kb-host-link" href="https://oceanhub.zhihaol.eu.org/kb/" class="oh-btn oh-btn-primary" hidden>
+          前往 oceanhub.zhihaol.eu.org/kb/
+        </a>
+      </div>
+    </div>
+
+    <article id="kb-card-wrap" class="kb-card mt-6" data-kb-private hidden>
+      <div class="kb-accent-bar" aria-hidden="true"></div>
+
+      <div class="kb-top">
+        <div class="kb-meta">
+          <span id="kb-version" class="kb-date">—</span>
+          <span id="kb-role-badge" class="kb-role-tag">—</span>
+        </div>
+        <span class="kb-scope-tag">脱敏授权版 · 规范外链</span>
+      </div>
+
+      <div class="mt-4">
+        <h2 id="kb-title" class="text-2xl font-semibold tracking-[-0.02em] text-[var(--oh-ink-primary)] sm:text-[26px]"></h2>
+        <p id="kb-subtitle" class="mt-1 font-mono text-xs text-[var(--oh-ink-muted)]"></p>
+        <p id="kb-summary" class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--oh-ink-secondary)]"></p>
+      </div>
+
+      <div id="kb-kpis" class="kb-kpis" role="list" aria-label="知识库体量"></div>
+
+      <div id="kb-routes" class="kb-routes" aria-label="常用章节与工具直达"></div>
+
+      <div class="kb-drawer-bar">
+        <button
+          id="kb-drawer-toggle"
+          type="button"
+          class="kb-drawer-toggle"
+          aria-expanded="false"
+          aria-controls="kb-drawer"
+        >
+          <span>章节目录</span>
+          <span id="kb-drawer-chevron" class="kb-chevron" aria-hidden="true">▾</span>
+        </button>
+        <span class="text-xs text-[var(--oh-ink-muted)]">含本地化 3D 船型与装备配置沙盘</span>
+      </div>
+
+      <div id="kb-drawer" class="kb-drawer" hidden>
+        <div id="kb-part-tabs" class="kb-part-tabs" role="tablist" aria-label="按篇筛选章节"></div>
+        <div id="kb-chapter-grid" class="kb-chapter-grid"></div>
+      </div>
+
+      <p id="kb-redaction-notice" class="mt-5 border-t border-[var(--oh-border-subtle)] pt-3 text-xs leading-relaxed text-[var(--oh-ink-muted)]"></p>
+    </article>
+
+    <div id="kb-print-notice" class="kb-print-notice hidden rounded-[8px] border border-[var(--oh-accent-warn)] p-6 text-sm text-[var(--oh-ink-primary)]">
+      内部授权知识库默认禁止打印或离线外发。请回到在线授权会话查阅。
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { initKbPortal } from '../../../scripts/kb-portal-client.mjs';
+  initKbPortal();
+</script>
+
+<style is:global>
+  .kb-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: var(--oh-radius-card);
+    background: var(--oh-bg-surface);
+    box-shadow: var(--oh-shadow);
+    padding: 1.5rem;
+  }
+  .kb-accent-bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: linear-gradient(180deg, var(--oh-accent-market), var(--oh-accent-vessel));
+  }
+  .kb-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .kb-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .kb-date {
+    font-family: var(--oh-font-mono), monospace;
+    font-size: 12px;
+    color: var(--oh-ink-secondary);
+  }
+  .kb-role-tag,
+  .kb-scope-tag {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    border: 1px solid var(--oh-border-subtle);
+    background: var(--oh-bg-elevated);
+    padding: 0.15rem 0.65rem;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--oh-ink-primary);
+  }
+  .kb-role-tag {
+    border-color: var(--oh-accent-market);
+    color: var(--oh-accent-market);
+  }
+  .kb-kpis {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem 0.55rem;
+    margin-top: 1.25rem;
+    font-size: 13px;
+  }
+  .kb-kpi {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3rem;
+  }
+  .kb-kpi-sep {
+    margin-right: 0.3rem;
+    color: var(--oh-ink-muted);
+  }
+  .kb-kpi-val {
+    font-family: var(--oh-font-mono), monospace;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--oh-ink-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .kb-kpi-lbl {
+    color: var(--oh-ink-secondary);
+  }
+  .kb-routes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+  .kb-route-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 999px;
+    background: var(--oh-bg-elevated);
+    padding: 0.4rem 0.85rem;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--oh-ink-primary);
+    transition: border-color 150ms ease, background 150ms ease;
+  }
+  .kb-route-pill:hover,
+  .kb-route-pill:focus-visible {
+    border-color: var(--oh-accent-market);
+    background: var(--oh-bg-surface);
+  }
+  .kb-route-arrow {
+    color: var(--oh-accent-market);
+  }
+  .kb-drawer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--oh-border-subtle);
+    padding-top: 1rem;
+  }
+  .kb-drawer-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border: 1px solid var(--oh-border-strong);
+    border-radius: 6px;
+    background: var(--oh-bg-elevated);
+    padding: 0.45rem 0.85rem;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--oh-ink-primary);
+    cursor: pointer;
+  }
+  .kb-chevron {
+    display: inline-block;
+    transition: transform 150ms ease;
+  }
+  .kb-chevron.is-open {
+    transform: rotate(180deg);
+  }
+  .kb-drawer {
+    margin-top: 1rem;
+  }
+  .kb-part-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .kb-part-tab {
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 6px;
+    background: transparent;
+    padding: 0.35rem 0.7rem;
+    font-size: 12px;
+    color: var(--oh-ink-secondary);
+    cursor: pointer;
+  }
+  .kb-part-tab.is-active,
+  .kb-part-tab:hover {
+    border-color: var(--oh-accent-market);
+    background: var(--oh-bg-elevated);
+    color: var(--oh-ink-primary);
+  }
+  .kb-chapter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  .kb-chapter-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    border: 1px solid var(--oh-border-subtle);
+    border-radius: 8px;
+    background: var(--oh-bg-elevated);
+    padding: 0.85rem 1rem;
+    transition: border-color 150ms ease, transform 150ms ease;
+  }
+  .kb-chapter-item:hover,
+  .kb-chapter-item:focus-visible {
+    border-color: var(--oh-accent-market);
+    transform: translateY(-1px);
+  }
+  .kb-chapter-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--oh-font-mono), monospace;
+    font-size: 11px;
+    color: var(--oh-ink-muted);
+  }
+  .kb-chapter-num {
+    color: var(--oh-accent-market);
+    font-weight: 600;
+  }
+  .kb-chapter-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--oh-ink-primary);
+  }
+  .kb-chapter-q {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--oh-ink-secondary);
+  }
+  .kb-print-notice {
+    display: none;
+  }
+  @media print {
+    [data-kb-private],
+    #main-nav,
+    .site-footer,
+    .skip-link,
+    #kb-state-wrap {
+      display: none !important;
+    }
+    .kb-print-notice {
+      display: block !important;
+    }
+  }
+</style>

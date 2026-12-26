@@ -95,7 +95,8 @@ import {
 } from './vesselTimeline';
 import { ui } from './i18n';
 import { createFamilyIconImages } from './icons';
-import { harmonizeCartoBasemap, resolveTheme, type MapTheme } from './mapStyle';
+import { resolveTheme, type MapTheme } from './mapStyle';
+import { attachCartographicChrome } from './cartographicControls';
 import {
   applyCountryAggregates,
   buildBaseCountryFeatures,
@@ -1685,10 +1686,8 @@ function applySelectionFilters(): void {
 function onStyleLoad(theme: MapTheme, info: { fallback: boolean }): void {
   const map = mapRuntime.instance;
   if (!map) return;
-  if (!info.fallback) {
-    const native = map.getNativeMap?.();
-    if (native) harmonizeCartoBasemap(native, theme, { insertOfflineLand: true });
-  }
+  const native = map.getNativeMap?.();
+  if (native) attachCartographicChrome(native, theme, info);
   installBusinessLayers();
   installIntelLayers();
 

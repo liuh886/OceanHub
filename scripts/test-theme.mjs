@@ -28,9 +28,9 @@ try {
   });
   await page.goto(overviewUrl, { waitUntil: 'networkidle' });
 
-  assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'First visit did not follow the OS light preference.');
-  assert(await page.evaluate(() => localStorage.getItem('oceanhub-theme')) === null, 'System-derived theme was incorrectly persisted as an explicit user choice.');
-  assert(await page.locator('meta[name="theme-color"]').getAttribute('content') === '#F6F9FB', 'Light theme did not update the browser theme-color.');
+  assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'First visit did not default to Chart Shoal light theme.');
+  assert(await page.evaluate(() => localStorage.getItem('oceanhub-theme')) === null, 'Default theme was incorrectly persisted as an explicit user choice.');
+  assert(await page.locator('meta[name="theme-color"]').getAttribute('content') === '#F4F1EA', 'Light theme did not update the browser theme-color.');
   assert(await page.evaluate(() => document.documentElement.dataset.themeStorageKey === 'oceanhub-theme'), 'Anti-FOUC theme storage key is missing.');
 
   const lightBody = await page.evaluate(() => {
@@ -38,9 +38,9 @@ try {
     return { backgroundColor: style.backgroundColor, backgroundImage: style.backgroundImage };
   });
   const lightHeading = await page.locator('h1').first().evaluate((element) => getComputedStyle(element).color);
-  assert(lightBody.backgroundColor === 'rgb(246, 249, 251)', `Light canvas color is incorrect: ${lightBody.backgroundColor}`);
+  assert(lightBody.backgroundColor === 'rgb(244, 241, 234)', `Light canvas color is incorrect: ${lightBody.backgroundColor}`);
   assert(lightBody.backgroundImage === 'none', `Light canvas must not rely on a background image: ${lightBody.backgroundImage}`);
-  assert(lightHeading === 'rgb(20, 44, 64)', `Light heading contrast is incorrect: ${lightHeading}`);
+  assert(lightHeading === 'rgb(27, 36, 48)', `Light heading contrast is incorrect: ${lightHeading}`);
   assert(await page.evaluate(() => getComputedStyle(document.body).fontVariantNumeric) === 'tabular-nums', 'Tabular numerals are not enabled.');
 
   const desktopToggle = page.locator('[data-theme-toggle][data-theme-variant="icon"]');
@@ -49,13 +49,13 @@ try {
 
   assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'Desktop theme toggle did not switch to dark.');
   assert(await page.evaluate(() => localStorage.getItem('oceanhub-theme')) === 'dark', 'Dark preference was not persisted.');
-  assert(await page.locator('meta[name="theme-color"]').getAttribute('content') === '#0B141E', 'Dark theme did not restore the browser theme-color.');
+  assert(await page.locator('meta[name="theme-color"]').getAttribute('content') === '#06101B', 'Dark theme did not restore the browser theme-color.');
   assert(await page.evaluate(() => window.__oceanhubThemeEvents.includes('dark')), 'Theme toggle did not dispatch oceanhub:theme-change.');
   const darkBody = await page.evaluate(() => {
     const style = getComputedStyle(document.body);
     return { backgroundColor: style.backgroundColor, backgroundImage: style.backgroundImage };
   });
-  assert(darkBody.backgroundColor === 'rgb(11, 20, 30)', `Dark canvas color is incorrect: ${darkBody.backgroundColor}`);
+  assert(darkBody.backgroundColor === 'rgb(6, 16, 27)', `Dark canvas color is incorrect: ${darkBody.backgroundColor}`);
   assert(darkBody.backgroundImage === 'none', `Dark canvas must not rely on a background image: ${darkBody.backgroundImage}`);
 
   await page.goto(scopeUrl, { waitUntil: 'networkidle' });
@@ -86,9 +86,10 @@ try {
   await mobilePage.locator('#mobile-menu-toggle').click();
   const mobileToggle = mobilePage.locator('[data-theme-toggle][data-theme-variant="row"]');
   await mobileToggle.waitFor({ state: 'visible' });
-  assert(await mobileToggle.getAttribute('aria-label') === 'Switch to light theme', 'Mobile theme control does not match the desktop theme semantics.');
+  // First visit defaults to light even under dark OS preference.
+  assert(await mobileToggle.getAttribute('aria-label') === 'Switch to dark theme', 'Mobile theme control does not match default light theme semantics.');
   await mobileToggle.click();
-  assert(await mobilePage.evaluate(() => document.documentElement.dataset.theme) === 'light', 'Mobile theme control did not switch to light.');
+  assert(await mobilePage.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'Mobile theme control did not switch to dark.');
   const overflow = await mobilePage.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert(overflow <= 1, `Theme controls introduced horizontal mobile overflow: ${overflow}px`);
   await mobileContext.close();

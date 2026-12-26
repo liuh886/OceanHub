@@ -4,7 +4,7 @@ import { intakeIssues } from '../_shared/import-privacy.mjs';
 import { toImportRows, cleanLayer, cleanFeatures } from '../_shared/data-validation.mjs';
 
 type Item = Record<string, any>;
-const allowedOrigins = new Set(['https://liuh886.github.io','http://localhost:4321','http://127.0.0.1:4321','http://localhost:4329','http://127.0.0.1:4329']);
+const allowedOrigins = new Set(['https://liuh886.github.io','https://oceanhub.zhihaol.eu.org','http://localhost:4321','http://127.0.0.1:4321','http://localhost:4329','http://127.0.0.1:4329']);
 const url = Deno.env.get('SUPABASE_URL')!;
 const secrets = Deno.env.get('SUPABASE_SECRET_KEYS');
 const secret = (secrets ? JSON.parse(secrets).default : null) || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');

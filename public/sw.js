@@ -1,5 +1,5 @@
-/* OceanHub PWA Service Worker - v1.4.0 */
-const VERSION = 'v1.4.0';
+/* OceanHub PWA Service Worker - v1.5.0 */
+const VERSION = 'v1.5.0';
 const PRECACHE = `oceanhub-precache-${VERSION}`;
 const RUNTIME = `oceanhub-runtime-${VERSION}`;
 const CONTENT = 'oceanhub-content-v2';
@@ -62,6 +62,7 @@ function isPrivateRequest(input, scopeUrl = new URL(self.registration.scope)) {
   if (relativePath === '/manage' || relativePath.startsWith('/manage/')) return true;
   if (relativePath === '/review' || relativePath.startsWith('/review/')) return true;
   if (relativePath === '/itt' || relativePath.startsWith('/itt/')) return true;
+  if (relativePath === '/kb' || relativePath.startsWith('/kb/')) return true;
 
   if (
     requested.origin === scopeUrl.origin &&

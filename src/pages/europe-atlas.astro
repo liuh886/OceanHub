@@ -47,10 +47,12 @@ const maps = [
   <section class="py-16 md:py-24">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="mb-12 max-w-4xl reveal">
-        <div class="oh-status-badge mb-4" data-tone="market">
-          <Icon name="layers" size={14} /> EUROPE ATLAS · 可叠加图层
+        <div class="oh-masthead">
+          <p class="oh-eyebrow mb-3 flex items-center gap-2">
+            <Icon name="layers" size={14} /> EUROPE ATLAS · 可叠加图层
+          </p>
+          <h1 class="oh-title text-[var(--oh-ink-primary)]">三张欧洲专题地图，<br class="hidden sm:block" />一套可复用的图层方法</h1>
         </div>
-        <h1 class="oh-title text-[var(--oh-ink-primary)]">三张欧洲专题地图，<br class="hidden sm:block" />一套可复用的图层方法</h1>
         <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)] md:text-base">
           每张图都由一份声明式 <code class="font-mono text-sm text-[var(--oh-accent-vessel)]">map.spec.json</code> 驱动：本地栅格、多边形、线、分类符号点与引线标注按顺序叠加，
           每个专题图层可独立开关；标题卡内可一键切换 <strong class="font-semibold text-[var(--oh-ink-primary)]">中 / EN</strong>；网页与 1920×1080 报告 PNG 来自同一份构建结果，离线运行、不请求外部瓦片。

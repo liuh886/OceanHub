@@ -30,11 +30,11 @@ try {
       .map((link) => ({ text: (link.textContent ?? '').trim(), href: link.getAttribute('href') ?? '' }));
     return { visibleNavLinks, footerLinks };
   });
-  assert.deepEqual(navState.visibleNavLinks, ['机会地图', 'Atlas 专题图', '能力与方案']);
-  for (const target of ['europe-atlas/', 'jips/', 'partners/', 'about/', 'scope/']) {
-    assert(navState.footerLinks.some((link) => link.href.endsWith(`/${target}`)), `footer missing legacy route ${target}`);
+  assert.deepEqual(navState.visibleNavLinks, ['机会地图', 'Atlas 专题图', '能力与方案', '知识库']);
+  for (const target of ['europe-atlas/', 'jips/', 'partners/', 'about/', 'scope/', 'kb/']) {
+    assert(navState.footerLinks.some((link) => link.href.endsWith(`/${target}`)), `footer missing route ${target}`);
   }
-  console.log('PASS primary navigation has three entries and footer retains legacy routes');
+  console.log('PASS primary navigation has four entries (incl. gated KB) and footer retains legacy routes');
   const rootResponse = await page.request.get(base.href);
   assert.equal(rootResponse.status(), 200);
   assert.match(await rootResponse.text(), /id="opportunity-map"/, 'root should render the map-centric home component');
@@ -84,8 +84,9 @@ try {
   const workerText = await worker.text();
   assert.match(workerText, /isPrivateRequest/);
   assert.match(workerText, /dataMode === 'supabase'/);
+  assert.match(workerText, /relativePath === '\/kb'/);
   assert.match(workerText, /Private OceanHub pages and data cannot be saved offline/);
-  console.log('PASS service worker declares private-path cache bypass');
+  console.log('PASS service worker declares private-path cache bypass (incl. /kb/)');
   assert.deepEqual(errors, [], `convergence shell page errors: ${errors.join(' | ')}`);
   console.log('PASS OceanHub convergence shell contract');
 } finally {

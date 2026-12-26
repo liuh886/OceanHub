@@ -24,6 +24,7 @@ const ROUTES = [
   'market/',
   'market/?sample=1',
   'itt/',
+  'kb/',
   'atlas/',
   'europe-atlas/',
   'atlas/europe-tz-shallow-water/',
@@ -52,8 +53,8 @@ const REVEAL_ROUTES = new Set([
   'focus-areas/'
 ]);
 const EXPECTED = {
-  light: { canvas: 'rgb(246, 249, 251)', themeColor: '#F6F9FB' },
-  dark: { canvas: 'rgb(11, 20, 30)', themeColor: '#0B141E' }
+  light: { canvas: 'rgb(244, 241, 234)', themeColor: '#F4F1EA' },
+  dark: { canvas: 'rgb(6, 16, 27)', themeColor: '#06101B' }
 };
 
 const failures = [];
