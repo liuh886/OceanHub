@@ -113,7 +113,7 @@ try {
   assert(await page.evaluate(() => window.__mockOceanHubAccount.opened) === 1, 'Review sign-in did not open the shared account shell.');
   await page.evaluate(() => window.__mockOceanHubAccount.setSession({ access_token: 'test-review-token', user: { id: 'admin-user', email: 'liuh886@gmail.com' } }));
 
-  await page.getByText('liuh886@gmail.com · owner', { exact: true }).waitFor();
+  await page.getByText('liuh886@gmail.com · Owner · 最高权限', { exact: true }).waitFor();
   await page.getByText('Reference project A — integrated storage characterization', { exact: true }).waitFor();
   const instrumentation = page.locator('[data-review-assertion$=":slb:instrumentation-control"]');
   assert((await instrumentation.locator('p').filter({ hasText: /^Supported$/ }).count()) === 1, 'Existing reviewed assertion did not render its supported state precisely once.');

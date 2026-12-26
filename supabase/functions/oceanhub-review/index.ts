@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.111.0';
+import { buildWorkspaceAccess } from '../_shared/access-model.mjs';
 
 const allowedOrigins = new Set([
   'https://liuh886.github.io',
@@ -42,21 +43,32 @@ const admin = createClient(supabaseUrl, secretKey, {
 async function authenticate(request: Request) {
   const header = request.headers.get('authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-  if (!token) return null;
+  if (!token) return { status: 401 as const, error: 'Active OceanHub reviewer authentication required.' };
   const { data, error } = await admin.auth.getUser(token);
-  if (error || !data.user) return null;
+  if (error || !data.user || data.user.is_anonymous) {
+    return { status: 401 as const, error: 'Active OceanHub reviewer authentication required.' };
+  }
   const [shared, local] = await Promise.all([
     admin.from('membership_admins').select('role,active')
       .eq('user_id', data.user.id).eq('active', true).maybeSingle(),
-    admin.from('om_memberships').select('role,status')
-      .eq('user_id', data.user.id).eq('status', 'active').eq('role', 'admin').maybeSingle()
+    admin.from('om_memberships').select('role,status,scopes')
+      .eq('user_id', data.user.id).maybeSingle()
   ]);
-  if (shared.error || local.error) return null;
-  if (shared.data && ['owner', 'operator'].includes(shared.data.role)) {
-    return { user: data.user, role: shared.data.role };
+  if (shared.error || local.error) {
+    return { status: 500 as const, error: 'Could not verify reviewer authorization.' };
   }
-  if (local.data) return { user: data.user, role: 'admin' };
-  return null;
+  const access = buildWorkspaceAccess(shared.data, local.data);
+  if (!access.scopes.supplier_review) {
+    return { status: 403 as const, error: 'Supplier review authorization (supplier_review) is required.' };
+  }
+  return {
+    status: 200 as const,
+    user: data.user,
+    role: access.workspaceRole || 'viewer',
+    globalRole: access.globalRole,
+    isOwner: access.isOwner,
+    scopes: access.scopes
+  };
 }
 
 Deno.serve(async (request) => {
@@ -66,7 +78,7 @@ Deno.serve(async (request) => {
   if (origin && !allowedOrigins.has(origin)) return jsonResponse(origin, 403, { error: 'Origin not allowed.' });
 
   const reviewer = await authenticate(request);
-  if (!reviewer) return jsonResponse(origin, 401, { error: 'Active OceanHub reviewer authentication required.' });
+  if (reviewer.status !== 200) return jsonResponse(origin, reviewer.status, { error: reviewer.error });
 
   let body: Record<string, unknown>;
   try {
@@ -84,7 +96,17 @@ Deno.serve(async (request) => {
       console.error('review queue failed', error);
       return jsonResponse(origin, 500, { error: 'Could not load review queue.' });
     }
-    return jsonResponse(origin, 200, { reviewer: { email: reviewer.user.email, role: reviewer.role }, responses: responses ?? [] });
+    return jsonResponse(origin, 200, {
+      reviewer: {
+        id: reviewer.user.id,
+        email: reviewer.user.email,
+        role: reviewer.role,
+        globalRole: reviewer.globalRole,
+        isOwner: reviewer.isOwner,
+        scopes: reviewer.scopes
+      },
+      responses: responses ?? []
+    });
   }
 
   if (action === 'start_review') {

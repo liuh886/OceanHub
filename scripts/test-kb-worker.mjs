@@ -251,7 +251,7 @@ describe('oceanhub-kb worker auth and session cookie enforcement', () => {
     assert.deepEqual((await verifySessionToken(token, SECRET, 200))?.role, 'viewer');
   });
 
-  it('accepts global owner/operator admins', async () => {
+  it('accepts global owner/operator admins and preserves owner role', async () => {
     const env = makeEnv();
     const res = await handleKbRequest(
       new Request(`${ORIGIN}/kb/session`, {
@@ -262,12 +262,46 @@ describe('oceanhub-kb worker auth and session cookie enforcement', () => {
       {
         fetchFn: mockWhoami({
           status: 200,
-          body: { user: { id: 'u-owner' }, membership: null, isGlobalAdmin: true, globalRole: 'owner' }
+          body: {
+            user: { id: 'u-owner' },
+            membership: { role: 'admin', status: 'active' },
+            workspaceRole: 'owner',
+            isOwner: true,
+            isGlobalAdmin: true,
+            globalRole: 'owner',
+            scopes: { kb: true, map_internal: true, member_manage: true }
+          }
         })
       }
     );
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.equal(body.role, 'admin');
+    assert.equal(body.role, 'owner');
+    assert.equal(body.workspaceRole, 'owner');
+    assert.equal(body.isOwner, true);
+  });
+
+  it('denies active members whose kb scope is explicitly disabled', async () => {
+    const env = makeEnv();
+    const res = await handleKbRequest(
+      new Request(`${ORIGIN}/kb/session`, {
+        method: 'POST',
+        headers: { Origin: ORIGIN, Authorization: 'Bearer no-kb-jwt' }
+      }),
+      env,
+      {
+        fetchFn: mockWhoami({
+          status: 200,
+          body: {
+            user: { id: 'u-no-kb' },
+            membership: { role: 'analyst', status: 'active' },
+            workspaceRole: 'analyst',
+            isGlobalAdmin: false,
+            scopes: { map_internal: true, intel_layers: true, kb: false }
+          }
+        })
+      }
+    );
+    assert.equal(res.status, 403);
   });
 });

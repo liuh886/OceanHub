@@ -1,12 +1,18 @@
 import { getOceanHubAccessToken } from '../account';
 import { oceanhubBackend } from '../oceanhubBackend';
+import type { OceanHubScopes, OceanHubWorkspaceRole } from '../accessLabels';
 
 export interface OceanHubAccess {
   user: { id: string; email?: string };
-  membership: { role: 'admin' | 'analyst' | 'viewer'; status: string } | null;
+  membership: { role: 'admin' | 'analyst' | 'viewer'; status: string; scopes?: Partial<OceanHubScopes> } | null;
+  workspaceRole?: OceanHubWorkspaceRole | null;
+  globalRole?: 'owner' | 'operator' | 'viewer' | null;
+  isOwner?: boolean;
   isGlobalAdmin: boolean;
+  scopes?: OceanHubScopes;
   canEdit: boolean;
   canReview: boolean;
+  canManageMembers?: boolean;
 }
 
 export async function callOceanHubData<T = Record<string, unknown>>(action: string, payload: Record<string, unknown> = {}): Promise<T> {

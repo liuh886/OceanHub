@@ -22,6 +22,7 @@ import Layout from '../../layouts/Layout.astro';
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button id="kb-login" type="button" class="oh-btn">登录 / 账户</button>
+        <a id="kb-admin-link" href="https://liuh886.github.io/admin/" target="_blank" rel="noopener noreferrer" class="oh-btn" hidden>权限后台 ↗</a>
         <button id="kb-refresh" type="button" class="oh-btn" hidden>刷新</button>
         <a id="kb-open-sandbox" href="/kb/reader/sandbox-3d.html" data-astro-reload class="oh-btn" hidden>3D 沙盘</a>
         <a id="kb-open-reader" href="/kb/reader/" data-astro-reload class="oh-btn oh-btn-primary" hidden>进入手册</a>
@@ -143,6 +144,12 @@ import Layout from '../../layouts/Layout.astro';
   .kb-role-tag {
     border-color: var(--oh-accent-market);
     color: var(--oh-accent-market);
+  }
+  .kb-role-tag.is-owner {
+    border-color: var(--oh-accent-warn);
+    background: color-mix(in srgb, var(--oh-accent-warn) 14%, transparent);
+    color: var(--oh-accent-warn);
+    font-weight: 600;
   }
   .kb-kpis {
     display: flex;

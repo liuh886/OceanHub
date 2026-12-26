@@ -50,6 +50,7 @@ const payload = {
 
 <script>
   import { getOceanHubAccessToken, getOceanHubClient, openOceanHubAccount, subscribeOceanHubAccount } from '../lib/account';
+  import { formatWorkspaceRoleZh } from '../lib/accessLabels';
   interface Assertion {
     id: string;
     capability_id: string;
@@ -75,7 +76,7 @@ const payload = {
     oceanhub_eoi_requests: Eoi | null;
     oceanhub_capability_assertions: Assertion[];
   }
-  interface QueueResult { reviewer?: { email?: string; role?: string }; responses?: SupplierResponse[]; error?: string }
+  interface QueueResult { reviewer?: { email?: string; role?: string; globalRole?: string | null; isOwner?: boolean }; responses?: SupplierResponse[]; error?: string }
   interface Config { supabaseUrl: string; publishableKey: string; reviewUrl: string }
 
   const config = JSON.parse(document.getElementById('review-config')?.textContent ?? '{}') as Config;
@@ -107,7 +108,12 @@ const payload = {
       body: JSON.stringify(body)
     });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Review API request failed.');
+    if (!response.ok) {
+      if (response.status === 403) {
+        throw new Error(result.error || '当前账号未开通供应商评审队列（supplier_review）模块权限。');
+      }
+      throw new Error(result.error || 'Review API request failed.');
+    }
     return result;
   }
 
@@ -172,7 +178,14 @@ const payload = {
     try {
       const result = await reviewApi({ action: 'queue' }) as QueueResult;
       if (generation !== queueGeneration) return;
-      if (identity) identity.textContent = `${result.reviewer?.email || 'Reviewer'} · ${result.reviewer?.role || 'admin'}`;
+      if (identity) {
+        const roleLabel = formatWorkspaceRoleZh(
+          result.reviewer?.role,
+          result.reviewer?.globalRole,
+          result.reviewer?.isOwner
+        );
+        identity.textContent = `${result.reviewer?.email || 'Reviewer'} · ${roleLabel}`;
+      }
       renderQueue(result.responses || []);
       if (queueStatus) queueStatus.textContent = `${result.responses?.length || 0} supplier response packet(s) in the review workspace.`;
       login?.classList.add('hidden');

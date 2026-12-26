@@ -19,14 +19,23 @@ import {
 } from '../src/lib/account.ts';
 
 const PRIMARY_KB_ORIGIN = 'https://oceanhub.zhihaol.eu.org';
+const ADMIN_CONSOLE_URL = 'https://liuh886.github.io/admin/';
 
 const STATUS_LABELS = {
   checking: '正在校验统一账号与内部授权…',
   signed_out: '请使用统一 Hao Apps 账号登录。本知识库仅向 OceanHub 内部授权成员开放。',
-  unauthorized: '当前账号无权访问知识库（需 OceanHub 内部成员授权：viewer / analyst / admin）。',
+  unauthorized: '当前账号无权访问知识库（需开通 kb 模块权限或 OceanHub 内部授权）。请联系 Owner 在统一后台配置。',
   unavailable: '知识库服务暂不可用，请稍后重试。',
   wrong_host: `知识库受服务端鉴权与私有存储保护，仅在 ${PRIMARY_KB_ORIGIN}/kb/ 提供访问。`
 };
+
+function formatKbRoleLabel(role, isOwner) {
+  if (isOwner || role === 'owner') return 'Owner · 最高权限';
+  if (role === 'admin') return 'Admin · 管理员';
+  if (role === 'analyst') return 'Analyst · 分析编辑';
+  if (role === 'viewer') return 'Viewer · 只读成员';
+  return `内部授权 · ${String(role || 'member')}`;
+}
 
 function byId(id) {
   return document.getElementById(id);
@@ -60,6 +69,7 @@ export function initKbPortal() {
     loginPrimary: byId('kb-login-primary'),
     hostLink: byId('kb-host-link'),
     loginBtn: byId('kb-login'),
+    adminLink: byId('kb-admin-link'),
     refreshBtn: byId('kb-refresh'),
     openReaderBtn: byId('kb-open-reader'),
     openSandboxBtn: byId('kb-open-sandbox'),
@@ -102,6 +112,7 @@ export function initKbPortal() {
     state.manifest = null;
     state.activeTab = 'ALL';
     if (els.cardWrap) els.cardWrap.hidden = true;
+    if (els.adminLink) els.adminLink.hidden = true;
     if (els.openReaderBtn) els.openReaderBtn.hidden = true;
     if (els.openSandboxBtn) els.openSandboxBtn.hidden = true;
     if (els.refreshBtn) els.refreshBtn.hidden = true;
@@ -113,7 +124,10 @@ export function initKbPortal() {
     if (els.subtitle) els.subtitle.textContent = '';
     if (els.summary) els.summary.textContent = '';
     if (els.version) els.version.textContent = '';
-    if (els.roleBadge) els.roleBadge.textContent = '';
+    if (els.roleBadge) {
+      els.roleBadge.textContent = '';
+      els.roleBadge.classList.remove('is-owner');
+    }
     if (els.notice) els.notice.textContent = '';
     if (els.drawer) els.drawer.hidden = true;
     if (els.drawerToggle) els.drawerToggle.setAttribute('aria-expanded', 'false');
@@ -174,15 +188,24 @@ export function initKbPortal() {
     }
   }
 
-  function renderManifest(manifest, role) {
+  function renderManifest(manifest, sessionData) {
     if (!manifest || !Array.isArray(manifest.chapters)) {
       showState('unavailable', STATUS_LABELS.unavailable, { showRefresh: true });
       return;
     }
     state.manifest = manifest;
+    const workspaceRole = sessionData?.workspaceRole || sessionData?.role || 'member';
+    const isOwner = sessionData?.isOwner === true || workspaceRole === 'owner';
 
     if (els.version) els.version.textContent = String(manifest.version || manifest.updated_at || '');
-    if (els.roleBadge) els.roleBadge.textContent = `内部授权 · ${String(role || 'member')}`;
+    if (els.roleBadge) {
+      els.roleBadge.textContent = formatKbRoleLabel(workspaceRole, isOwner);
+      els.roleBadge.classList.toggle('is-owner', isOwner);
+    }
+    if (els.adminLink) {
+      els.adminLink.href = ADMIN_CONSOLE_URL;
+      els.adminLink.hidden = !(isOwner || sessionData?.scopes?.member_manage === true);
+    }
     if (els.title) els.title.textContent = String(manifest.title_zh || '海洋工程勘察知识库');
     if (els.subtitle) els.subtitle.textContent = String(manifest.title_en || '');
     if (els.summary) els.summary.textContent = String(manifest.summary_zh || '');
@@ -355,7 +378,7 @@ export function initKbPortal() {
       }
       const manifest = await manifestRes.json();
       if (generation !== state.generation) return;
-      renderManifest(manifest, sessionData?.role);
+      renderManifest(manifest, sessionData);
     } catch (err) {
       if (err?.name === 'AbortError') return;
       if (generation !== state.generation) return;

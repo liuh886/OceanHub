@@ -186,5 +186,47 @@ select pg_temp.check_true((select visibility='partner' from public.om_opportunit
 select pg_temp.check_true((select visibility='partner' from public.om_market_intel where intel_id='00000000-0000-4000-8000-000000000221'),'partner intelligence unchanged');
 select pg_temp.check_true((select visibility='partner' from public.om_map_features where feature_id='00000000-0000-4000-8000-000000000321'),'partner child feature unchanged');
 
-select 'OceanHub role, RLS, attachment, import, review and audit checks passed' as result;
+-- Unified workspace role ('owner') and module-level scope isolation checks.
+insert into auth.users(id,email,aud,role,created_at,updated_at)
+values
+ ('00000000-0000-4000-8000-000000000107','oceanhub-rls-107@example.invalid','authenticated','authenticated',now(),now()),
+ ('00000000-0000-4000-8000-000000000108','oceanhub-rls-108@example.invalid','authenticated','authenticated',now(),now());
+insert into public.membership_admins(user_id,role,active)
+values('00000000-0000-4000-8000-000000000107','operator',true);
+insert into public.om_memberships(user_id,role,status,scopes)
+values('00000000-0000-4000-8000-000000000108','viewer','active','{"map_internal":false,"intel_layers":false,"kb":true}'::jsonb);
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000105',true);
+set local role authenticated;
+select pg_temp.check_true(om_private.effective_workspace_role()='owner' and om_private.is_owner() and om_private.has_scope('member_manage'),'global owner exposes owner workspace role and all scopes');
+reset role;
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000107',true);
+set local role authenticated;
+select pg_temp.check_true(om_private.effective_workspace_role()='admin' and not om_private.is_owner() and om_private.has_scope('member_manage'),'global operator maps to admin with member_manage');
+reset role;
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000108',true);
+set local role authenticated;
+select pg_temp.check_true(om_private.has_scope('kb') and not om_private.has_scope('map_internal') and not om_private.has_scope('intel_layers'),'kb-only scope flags resolved');
+select pg_temp.check_true((select count(*)=1 from public.om_map_index where public_ref like 'OH-OPP-2026-990%'),'kb-only member cannot read internal ITT rows');
+select pg_temp.check_true((select count(*)=1 from public.om_map_features where layer_id like 'qa-%'),'kb-only member cannot read internal map layers');
+reset role;
+
+set local role service_role;
+do $$ begin
+ begin perform public.om_set_member('00000000-0000-4000-8000-000000000107','00000000-0000-4000-8000-000000000105','viewer','suspended','Operator tries to suspend owner');
+ raise exception 'Operator modified owner unexpectedly'; exception when insufficient_privilege then null; end;
+ begin perform public.om_set_member('00000000-0000-4000-8000-000000000105','00000000-0000-4000-8000-000000000108','viewer','active','Escalate member_manage','x@example.invalid','{"member_manage":true}'::jsonb);
+ raise exception 'member_manage override unexpectedly allowed'; exception when invalid_parameter_value then null; end;
+end $$;
+-- Granting workspace_edit to a viewer via scopes works end-to-end; revoking drops it.
+select public.om_set_member('00000000-0000-4000-8000-000000000105','00000000-0000-4000-8000-000000000108','viewer','active','Allow workspace edit',null,'{"map_internal":false,"intel_layers":false,"kb":true,"workspace_edit":true}'::jsonb);
+reset role;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000108',true);
+set local role authenticated;
+select pg_temp.check_true(om_private.can_edit() and om_private.has_scope('workspace_edit'),'scope override grants workspace_edit');
+reset role;
+
+select 'OceanHub role, RLS, scopes, owner protection, attachment, import, review and audit checks passed' as result;
 rollback;

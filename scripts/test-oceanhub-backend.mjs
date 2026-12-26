@@ -4,6 +4,7 @@ import ts from 'typescript';
 import {intakeIssues} from '../supabase/functions/_shared/import-privacy.mjs';
 import {validateBundle,stableUuid} from '../supabase/functions/_shared/opportunity-validator.mjs';
 import {toImportRows,cleanLayer,cleanFeatures} from '../supabase/functions/_shared/data-validation.mjs';
+import {buildWorkspaceAccess,resolveScopes,sanitizeScopeOverrides,SCOPE_CATALOG} from '../supabase/functions/_shared/access-model.mjs';
 import {validateBundle as sourceValidate} from './import-opportunity-map.mjs';
 const importer=readFileSync(new URL('./import-opportunity-map.mjs',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const generated=readFileSync(new URL('../supabase/functions/_shared/opportunity-validator.mjs',import.meta.url),'utf8').replace(/\r\n/g,'\n');
@@ -43,7 +44,7 @@ const fakeAdmin={auth:{admin:{getUserById:async id=>{verifiedTargets.push(id);re
 },rpc(name,args){if(!allowRpc)throw new Error('Unauthorized request reached mutation RPC');rpcCalls.push({name,args});return Promise.resolve({data:name==='om_import_delta'?{ok:true,snapshot:'a'.repeat(64)}:args,error:null});}};
 let handler;
 const code=ts.transpileModule(source.replace(/^import .*;\r?$/gm,''),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
-new Function('createClient','validateBundle','toImportRows','cleanLayer','cleanFeatures','intakeIssues','Deno',code)(()=>fakeAdmin,validateBundle,toImportRows,cleanLayer,cleanFeatures,intakeIssues,{env:{get:key=>key==='SUPABASE_URL'?'https://example.supabase.co':key==='SUPABASE_SERVICE_ROLE_KEY'?'server-test-key':undefined},serve:fn=>{handler=fn;}});
+new Function('createClient','validateBundle','toImportRows','cleanLayer','cleanFeatures','intakeIssues','buildWorkspaceAccess','resolveScopes','sanitizeScopeOverrides','SCOPE_CATALOG','Deno',code)(()=>fakeAdmin,validateBundle,toImportRows,cleanLayer,cleanFeatures,intakeIssues,buildWorkspaceAccess,resolveScopes,sanitizeScopeOverrides,SCOPE_CATALOG,{env:{get:key=>key==='SUPABASE_URL'?'https://example.supabase.co':key==='SUPABASE_SERVICE_ROLE_KEY'?'server-test-key':undefined},serve:fn=>{handler=fn;}});
 async function request(action,roles={},token='valid-token',origin='https://liuh886.github.io'){
  current={global:roles.global||null,member:roles.member||null};
  const r=await handler(new Request('https://example.supabase.co/functions/v1/oceanhub-data',{method:'POST',headers:{Origin:origin,...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...roles.body})}));
@@ -57,7 +58,9 @@ assert.equal((await request('whoami',{},'')).status,401);count++;
 assert.equal((await request('whoami',{},'invalid')).status,401);count++;
 assert.equal((await request('whoami',{},'valid-token','https://example.invalid')).status,403);count++;
 const ordinary=await request('whoami');assert.equal(ordinary.body.canEdit,false);assert.equal(ordinary.body.canReview,false);count++;
-const owner=await request('whoami',{global:{role:'owner',active:true}});assert.equal(owner.body.canReview,true);assert.equal(owner.body.membership.role,'admin');count++;
+const owner=await request('whoami',{global:{role:'owner',active:true}});assert.equal(owner.body.canReview,true);assert.equal(owner.body.membership.role,'admin');assert.equal(owner.body.workspaceRole,'owner');assert.equal(owner.body.isOwner,true);assert.equal(owner.body.canManageMembers,true);assert.equal(owner.body.scopes.kb,true);count++;
+const kbOnly=await request('whoami',{member:{role:'viewer',status:'active',scopes:{map_internal:false,intel_layers:false,kb:true}}});assert.equal(kbOnly.body.scopes.kb,true);assert.equal(kbOnly.body.scopes.map_internal,false);assert.equal(kbOnly.body.canEdit,false);count++;
+const badScope=await request('set_member',{global:{role:'owner',active:true},body:{userId:'00000000-0000-4000-8000-000000000008',role:'viewer',status:'active',scopes:{member_manage:true}}});assert.equal(badScope.status,400);count++;
 const options=await handler(new Request('https://example.supabase.co/functions/v1/oceanhub-data',{method:'OPTIONS',headers:{Origin:'https://liuh886.github.io'}}));assert.equal(options.status,204);assert.equal(await options.text(),'');count++;
 allowRpc=true;
 const targetId='00000000-0000-4000-8000-000000000008';

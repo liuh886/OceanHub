@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.111.0';
 import { validateBundle } from '../_shared/opportunity-validator.mjs';
 import { intakeIssues } from '../_shared/import-privacy.mjs';
 import { toImportRows, cleanLayer, cleanFeatures } from '../_shared/data-validation.mjs';
+import { buildWorkspaceAccess, resolveScopes, sanitizeScopeOverrides, SCOPE_CATALOG } from '../_shared/access-model.mjs';
 
 type Item = Record<string, any>;
 const allowedOrigins = new Set(['https://liuh886.github.io','https://oceanhub.zhihaol.eu.org','http://localhost:4321','http://127.0.0.1:4321','http://localhost:4329','http://127.0.0.1:4329']);
@@ -29,14 +30,11 @@ async function actorFor(request:Request){
  const user=data.user!;
  const [global,member]=await Promise.all([
   admin.from('membership_admins').select('role,active').eq('user_id',user.id).eq('active',true).maybeSingle(),
-  admin.from('om_memberships').select('role,status').eq('user_id',user.id).maybeSingle()
+  admin.from('om_memberships').select('role,status,scopes').eq('user_id',user.id).maybeSingle()
  ]);
  dbError(global.error);dbError(member.error);
- const globalRole=global.data?.role || null;
- const role=['owner','operator'].includes(globalRole)?'admin':member.data?.status==='active'?member.data.role:null;
- return {user,token,client:userClient(token),globalRole,
-  membership:role?{role,status:'active'}:member.data,
-  isGlobalAdmin:!!globalRole,canEdit:['admin','analyst'].includes(role),canReview:role==='admin'};
+ const access=buildWorkspaceAccess(global.data,member.data);
+ return {user,token,client:userClient(token),...access};
 }
 function parentFilter(body:Item){
  const opportunityId=body.opportunityId,layerId=body.layerId;
@@ -64,26 +62,36 @@ Deno.serve(async(request:Request)=>{
   let body:Item;try{body=JSON.parse(raw);}catch{throw new HttpError(400,'Invalid JSON body.');}
   check(body && typeof body==='object'&&!Array.isArray(body),'JSON object required.');
   const action=body.action;
-  if(action==='whoami')return response(origin,200,{user:{id:actor.user.id,email:actor.user.email},membership:actor.membership,isGlobalAdmin:actor.isGlobalAdmin,globalRole:actor.globalRole,canEdit:actor.canEdit,canReview:actor.canReview});
+  if(action==='whoami')return response(origin,200,{user:{id:actor.user.id,email:actor.user.email},membership:actor.membership,workspaceRole:actor.workspaceRole,globalRole:actor.globalRole,isOwner:actor.isOwner,isGlobalAdmin:actor.isGlobalAdmin,scopes:actor.scopes,canEdit:actor.canEdit,canReview:actor.canReview,canManageMembers:actor.canManageMembers});
   if(action==='members'){
    check(actor.isGlobalAdmin,'Global administrator access required.',403);
    const [{data,error},globals]=await Promise.all([
-    admin.from('om_memberships').select('user_id,email,role,status,created_at,last_seen_at').order('created_at').limit(1000),
+    admin.from('om_memberships').select('user_id,email,role,status,scopes,created_at,last_seen_at').order('created_at').limit(1000),
     admin.from('membership_admins').select('user_id,role,active').eq('active',true)
    ]);dbError(error);dbError(globals.error);
-   const members=[...(data||[])];
-   for(const g of globals.data||[]){
-    if(!['owner','operator'].includes(g.role))continue;
-    const existing=members.find((m:any)=>m.user_id===g.user_id);
-    if(existing){Object.assign(existing,{role:'admin',status:'active',global_role:g.role});continue;}
-    const {data:user}=await admin.auth.admin.getUserById(g.user_id);
-    members.push({user_id:g.user_id,email:user.user?.email||'',role:'admin',status:'active',global_role:g.role} as any);
+   const globalByUser=new Map((globals.data||[]).filter((g:any)=>['owner','operator'].includes(g.role)).map((g:any)=>[g.user_id,g.role]));
+   const members=(data||[]).map((m:any)=>{
+    const gRole=globalByUser.get(m.user_id)||null;
+    const rawScopes=m.scopes&&typeof m.scopes==='object'&&!Array.isArray(m.scopes)?m.scopes:{};
+    const isOwner=gRole==='owner';
+    const effectiveRole=isOwner?'owner':gRole==='operator'?'admin':m.role;
+    const effectiveScopes=resolveScopes(m.status==='active'?m.role:null,gRole,rawScopes);
+    return {...m,scopes:rawScopes,global_role:gRole,workspace_role:effectiveRole,is_owner:isOwner,protected:isOwner,effective_scopes:effectiveScopes};
+   });
+   for(const [uid,gRole] of globalByUser.entries()){
+    if(members.some((m:any)=>m.user_id===uid))continue;
+    const {data:user}=await admin.auth.admin.getUserById(uid);
+    const isOwner=gRole==='owner';
+    members.push({user_id:uid,email:user.user?.email||'',role:'admin',status:'active',scopes:{},global_role:gRole,workspace_role:isOwner?'owner':'admin',is_owner:isOwner,protected:isOwner,effective_scopes:resolveScopes('admin',gRole,{})} as any);
    }
-   return response(origin,200,{members,globalAdmin:true,canManage:['owner','operator'].includes(actor.globalRole)});
+   members.sort((a:any,b:any)=>(b.is_owner?1:0)-(a.is_owner?1:0)||String(a.created_at||'').localeCompare(String(b.created_at||'')));
+   return response(origin,200,{members,globalAdmin:true,actorRole:actor.workspaceRole,canManage:actor.canManageMembers,scopeCatalog:SCOPE_CATALOG});
   }
   if(action==='set_member'){
-   check(['owner','operator'].includes(actor.globalRole),'Global owner or operator required.',403);
+   check(actor.canManageMembers,'Global owner or operator required.',403);
    check(['admin','analyst','viewer'].includes(body.role)&&['active','suspended'].includes(body.status),'Invalid membership role or status.');
+   const cleanScopes=sanitizeScopeOverrides(body.scopes);
+   check(cleanScopes.ok,cleanScopes.error||'Invalid scopes.',400);
    let target=body.userId;
    if(!target){
     const email=String(body.email||'').trim().toLowerCase();check(email.includes('@')&&email.length<=320,'User ID or email required.');
@@ -94,9 +102,18 @@ Deno.serve(async(request:Request)=>{
     }
    }
    check(typeof target==='string'&&uuid.test(target),'Registered user not found.',404);
-   const {data:targetUser,error:targetError}=await admin.auth.admin.getUserById(target);
+   const [{data:targetUser,error:targetError},{data:targetGlobal,error:targetGlobalError}]=await Promise.all([
+    admin.auth.admin.getUserById(target),
+    admin.from('membership_admins').select('role,active').eq('user_id',target).eq('active',true).maybeSingle()
+   ]);
+   dbError(targetGlobalError);
    check(!targetError && targetUser.user,'Registered user not found.',404);
-   const {data,error}=await admin.rpc('om_set_member',{p_actor:actor.user.id,p_target:target,p_role:body.role,p_status:body.status,p_reason:String(body.reason||'').slice(0,500),p_email:targetUser.user!.email||null});dbError(error);
+   if(targetGlobal?.role==='owner' && !actor.isOwner){
+    throw new HttpError(403,'Global owner membership cannot be modified by an operator.');
+   }
+   const rpcArgs:Record<string,unknown>={p_actor:actor.user.id,p_target:target,p_role:body.role,p_status:body.status,p_reason:String(body.reason||'').slice(0,500),p_email:targetUser.user!.email||null};
+   if(cleanScopes.value!==null)rpcArgs.p_scopes=cleanScopes.value;
+   const {data,error}=await admin.rpc('om_set_member',rpcArgs);dbError(error);
    return response(origin,200,{membership:data});
   }
   if(action==='queue'){

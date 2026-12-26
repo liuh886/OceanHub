@@ -38,6 +38,7 @@ export interface KbEnv {
 export interface SessionPayload {
   sub: string;
   role: string;
+  isOwner?: boolean;
   exp: number;
   iat: number;
 }
@@ -46,7 +47,7 @@ export const COOKIE_NAME = '__Secure-ohkb';
 export const SESSION_TTL_SECONDS = 15 * 60;
 const DEFAULT_PREFIX = 'geotech/current';
 const DEFAULT_ORIGINS = new Set(['https://oceanhub.zhihaol.eu.org']);
-const ALLOWED_MEMBER_ROLES = new Set(['admin', 'analyst', 'viewer']);
+const ALLOWED_MEMBER_ROLES = new Set(['owner', 'admin', 'analyst', 'viewer']);
 const ALLOWED_GLOBAL_ROLES = new Set(['owner', 'operator']);
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -265,6 +266,8 @@ function contentTypeFor(relPath: string, fallback?: string): string {
 interface VerifiedMember {
   userId: string;
   role: string;
+  isOwner: boolean;
+  scopes: Record<string, boolean> | null;
 }
 
 async function verifyOceanHubMember(
@@ -304,26 +307,45 @@ async function verifyOceanHubMember(
   const data = (await whoamiRes.json().catch(() => null)) as {
     user?: { id?: string };
     membership?: { role?: string; status?: string } | null;
+    workspaceRole?: string | null;
+    isOwner?: boolean;
     isGlobalAdmin?: boolean;
     globalRole?: string | null;
+    scopes?: Record<string, boolean> | null;
   } | null;
 
   const userId = typeof data?.user?.id === 'string' ? data.user.id : '';
   if (!userId) return { ok: false, status: 401, error: 'Valid OceanHub sign-in required.' };
 
   const isActiveGlobalAdmin = data?.isGlobalAdmin === true && ALLOWED_GLOBAL_ROLES.has(String(data.globalRole || ''));
+  const isOwner = data?.isOwner === true || data?.globalRole === 'owner' || data?.workspaceRole === 'owner';
   const isActiveMember =
     data?.membership?.status === 'active' && ALLOWED_MEMBER_ROLES.has(String(data.membership.role || ''));
 
-  if (!isActiveGlobalAdmin && !isActiveMember) {
-    return { ok: false, status: 403, error: 'Internal OceanHub member authorization is required.' };
+  const hasScopeMap = Boolean(data?.scopes && typeof data.scopes === 'object' && !Array.isArray(data.scopes));
+  const kbScopeAllowed = hasScopeMap ? data!.scopes!.kb === true : (isActiveGlobalAdmin || isActiveMember);
+
+  if (!kbScopeAllowed) {
+    return { ok: false, status: 403, error: 'Knowledge base module access (kb) is required.' };
   }
+
+  const workspaceRole = isOwner
+    ? 'owner'
+    : isActiveGlobalAdmin
+      ? 'admin'
+      : ALLOWED_MEMBER_ROLES.has(String(data?.workspaceRole || ''))
+        ? String(data!.workspaceRole)
+        : isActiveMember
+          ? String(data!.membership!.role)
+          : 'viewer';
 
   return {
     ok: true,
     member: {
       userId,
-      role: isActiveGlobalAdmin ? 'admin' : String(data!.membership!.role)
+      role: workspaceRole,
+      isOwner,
+      scopes: hasScopeMap ? data!.scopes! : null
     }
   };
 }
@@ -363,7 +385,13 @@ export async function handleKbRequest(
     if (request.method === 'GET') {
       const session = await readSession(request, env, nowSec);
       if (!session) return jsonResponse(401, { authenticated: false });
-      return jsonResponse(200, { authenticated: true, role: session.role, expiresAt: session.exp });
+      return jsonResponse(200, {
+        authenticated: true,
+        role: session.role,
+        workspaceRole: session.role,
+        isOwner: session.isOwner === true || session.role === 'owner',
+        expiresAt: session.exp
+      });
     }
 
     if (request.method === 'POST') {
@@ -388,17 +416,31 @@ export async function handleKbRequest(
 
       const exp = nowSec + SESSION_TTL_SECONDS;
       const token = await signSessionToken(
-        { sub: verified.member.userId, role: verified.member.role, iat: nowSec, exp },
+        {
+          sub: verified.member.userId,
+          role: verified.member.role,
+          isOwner: verified.member.isOwner,
+          iat: nowSec,
+          exp
+        },
         env.KB_SESSION_SECRET
       );
       logEvent('kb_session_issued', {
         status: 200,
         role: verified.member.role,
+        is_owner: verified.member.isOwner,
         uid_hash: await shortHash(verified.member.userId)
       });
       return jsonResponse(
         200,
-        { ok: true, role: verified.member.role, expiresAt: exp },
+        {
+          ok: true,
+          role: verified.member.role,
+          workspaceRole: verified.member.role,
+          isOwner: verified.member.isOwner,
+          scopes: verified.member.scopes,
+          expiresAt: exp
+        },
         { 'Set-Cookie': buildCookie(token, SESSION_TTL_SECONDS, isHttps) }
       );
     }

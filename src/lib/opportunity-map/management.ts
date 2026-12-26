@@ -1,6 +1,7 @@
 import { getOceanHubAccountState, openOceanHubAccount, subscribeOceanHubAccount } from '../account';
 import { oceanhubBackend } from '../oceanhubBackend';
 import { callOceanHubData, type OceanHubAccess } from './dataApi';
+import { ADMIN_CONSOLE_URL, formatWorkspaceRoleZh, listActiveScopeLabelsZh } from '../accessLabels';
 import { intakeIssues } from '../../../supabase/functions/_shared/import-privacy.mjs';
 
 type QueueRow = Record<string, unknown>;
@@ -110,10 +111,33 @@ export async function initOceanHubManagement(): Promise<void> {
       const result = await callOceanHubData<OceanHubAccess>('whoami');
       if (current !== epoch) return;
       access = result;
-      node('manage-identity').textContent = `${result.user.email || '已登录'} · ${result.membership?.role || (result.canReview ? 'admin' : result.isGlobalAdmin ? '共享后台只读角色' : '未获内部授权')}`;
+      const roleLabel = formatWorkspaceRoleZh(
+        result.workspaceRole ?? (result.canReview ? 'admin' : result.membership?.role),
+        result.globalRole,
+        result.isOwner
+      );
+      const activeModules = listActiveScopeLabelsZh(result.scopes);
+      const identityEl = node('manage-identity');
+      identityEl.replaceChildren();
+      identityEl.append(`${result.user.email || '已登录'} · ${roleLabel}`);
+      if (activeModules.length) {
+        const modSpan = document.createElement('span');
+        modSpan.className = 'ml-2 text-xs text-[var(--oh-ink-muted)]';
+        modSpan.textContent = `[${activeModules.join(' / ')}]`;
+        identityEl.append(modSpan);
+      }
+      if (result.canManageMembers || result.isOwner) {
+        const adminLink = document.createElement('a');
+        adminLink.href = ADMIN_CONSOLE_URL;
+        adminLink.target = '_blank';
+        adminLink.rel = 'noopener noreferrer';
+        adminLink.className = 'ml-3 text-xs font-medium text-[var(--oh-accent-market)] underline';
+        adminLink.textContent = '后台权限管理 ↗';
+        identityEl.append(adminLink);
+      }
       node('manage-editor').hidden = !result.canEdit;
       status(result.canEdit ? '资料导入后保持内部待审核，发布需管理员审核。'
-        : '此账号没有编辑权限。请联系管理员授权；已授权的浏览成员可在实时地图查看资料。');
+        : '此账号没有数据工作台编辑权限（workspace_edit）。请联系 Owner 授权；已授权的浏览成员可在实时地图查看资料。');
       if (result.canEdit) await loadQueue(current);
     } catch (error) {
       if (current !== epoch) return;
