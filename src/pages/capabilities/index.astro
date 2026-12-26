@@ -1,26 +1,37 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
+import VerticalSensingStack from '../../components/capabilities/VerticalSensingStack.astro';
+import SolutionPillars from '../../components/capabilities/SolutionPillars.astro';
+import DeliveryOfferings from '../../components/capabilities/DeliveryOfferings.astro';
+import LifecycleMatrix from '../../components/capabilities/LifecycleMatrix.astro';
+import DeliverablesProof from '../../components/capabilities/DeliverablesProof.astro';
 import { capabilities } from '../../data/capabilities';
 import { convergenceCapabilityTopics } from '../../data/convergenceTopics';
 import { resolveEngineeringReferences } from '../../data/engineeringReferences';
 import { proposedJips } from '../../data/proposedJips';
 import { referenceCases } from '../../data/referenceCases';
+import {
+  deliverableProofs,
+  deliveryOfferings,
+  lifecycleStages,
+  solutionPillars
+} from '../../data/solutionsShowcase';
 import type { CapabilityFamily } from '../../lib/capability';
 
 const base = import.meta.env.BASE_URL;
 const url = (path = '') => `${base}${path.replace(/^\/+/, '')}`;
 
 const familyLabels: Record<CapabilityFamily, string> = {
-  'ccs-subsurface': 'CCS & subsurface',
-  'marine-survey': 'Marine survey',
-  'geotechnics-foundations': 'Geotechnics & foundations',
-  'metocean-environment': 'Metocean & environment',
-  'marine-construction': 'Marine construction',
-  'subsea-electrical': 'Subsea & electrical',
-  'inspection-integrity': 'Inspection & integrity',
-  'digital-integration': 'Digital & systems integration',
-  decommissioning: 'Decommissioning'
+  'ccs-subsurface': 'CCUS 与地下封存',
+  'marine-survey': '海洋调查与测绘',
+  'geotechnics-foundations': '岩土与基础工程',
+  'metocean-environment': '气象海况与环境',
+  'marine-construction': '海上施工与安装',
+  'subsea-electrical': '海缆与海底电气',
+  'inspection-integrity': '检测与完整性',
+  'digital-integration': '数字与系统集成',
+  decommissioning: '退役与闭库'
 };
 
 const familyOrder = Object.keys(familyLabels) as CapabilityFamily[];
@@ -104,65 +115,102 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
 );
 ---
 
-<Layout title="Capability Library | OceanHub" description="Canonical offshore delivery capabilities linked to evidence requirements, engineering references, project precedents and proposed JIPs.">
-  <a href="#capability-directory" class="capability-skip-link">Skip to capability directory</a>
+<Layout
+  title="能力与解决方案 | OceanHub"
+  description="从海洋数据到工程决策：覆盖 CCUS 封存、海上风电、海工资产完整性与极浅水过渡带的一体化解决方案与 51 项规范能力体系。"
+  lang="zh-CN"
+>
+  <a href="#capability-directory" class="capability-skip-link">跳至能力目录</a>
 
-  <section class="border-b border-[var(--oh-border-subtle)] py-20 md:py-28">
+  <!-- Hero: Fugro × TGS Executive Positioning + Original Cutaway SVG -->
+  <section class="border-b border-[var(--oh-border-subtle)] py-16 md:py-22">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
-      <div class="oh-masthead max-w-4xl">
-        <p class="oh-eyebrow">CAPABILITY REGISTRY</p>
-        <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]">Delivery capabilities, not vendor labels.</h1>
-        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--oh-ink-secondary)]">OceanHub uses one canonical capability vocabulary across evidence plans and proposed JIPs. Methods stay attached to engineering work; capabilities describe reusable delivery competence that a partner can actually provide.</p>
-      </div>
+      <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+        <div class="lg:col-span-7">
+          <div class="oh-masthead">
+            <p class="oh-eyebrow">解决方案与工程能力</p>
+            <h1 class="oh-title mt-2 text-[var(--oh-ink-primary)]">从海洋数据到工程决策</h1>
+            <p class="mt-4 max-w-2xl text-sm leading-relaxed text-[var(--oh-ink-secondary)] sm:text-base">
+              面向海上新能源、CCUS 封存、海底管缆与极浅水过渡带，统筹地球物理、原位岩土、海洋环境与长期光纤感知，以统一工程地层模型贯穿全生命周期。
+            </p>
+          </div>
 
-      <form id="capability-search-form" class="conv-search-panel mt-8 max-w-4xl" role="search" aria-label="Search capabilities">
-        <label for="capability-search" class="conv-search-label">Ask a project question, or search a capability</label>
-        <p id="capability-search-hint" class="conv-search-hint">Filters capability name, ID, summary, method examples and provider types.</p>
-        <div class="conv-search-row">
-          <input
-            id="capability-search"
-            name="q"
-            type="search"
-            class="conv-input"
-            placeholder="e.g. How do I monitor a subsea pipeline?"
-            autocomplete="off"
-            aria-describedby="capability-search-hint capability-search-status"
-          />
-          <button type="button" id="capability-search-clear" class="oh-btn oh-btn-secondary" hidden>Clear search</button>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a href="#solution-pillars" class="oh-btn oh-btn-primary text-xs">探索四大场景方案</a>
+            <a href="#what-we-offer" class="oh-btn oh-btn-secondary text-xs">查看五条技术交付线</a>
+            <a href={url('atlas/')} class="oh-btn oh-btn-ghost text-xs">打开 Atlas 专题图 ↗</a>
+          </div>
+
+          <form id="capability-search-form" class="conv-search-panel mt-7" role="search" aria-label="检索能力与方案">
+            <label for="capability-search" class="conv-search-label">按工程问题或技术方法检索</label>
+            <p id="capability-search-hint" class="conv-search-hint">支持检索中英文方法名、应用场景、适用设备与交付类型。</p>
+            <div class="conv-search-row">
+              <input
+                id="capability-search"
+                name="q"
+                type="search"
+                class="conv-input"
+                placeholder="搜索浅层气、CPT、海缆路由或光纤监测"
+                autocomplete="off"
+                aria-describedby="capability-search-hint capability-search-status"
+              />
+              <button type="button" id="capability-search-clear" class="oh-btn oh-btn-secondary" hidden>清除</button>
+            </div>
+            <p id="capability-search-status" class="conv-search-status" role="status" aria-live="polite"></p>
+          </form>
+
+          <dl class="mt-5 grid grid-cols-3 gap-x-4 gap-y-3 border-t border-[var(--oh-border-subtle)] pt-4 sm:grid-cols-6">
+            <div><dt class="text-[11px] text-[var(--oh-ink-muted)]">业务场景</dt><dd class="font-mono text-base font-semibold text-[var(--oh-ink-primary)]">4</dd></div>
+            <div><dt class="text-[11px] text-[var(--oh-ink-muted)]">技术交付线</dt><dd class="font-mono text-base font-semibold text-[var(--oh-ink-primary)]">5</dd></div>
+            <div><dt class="text-[11px] text-[var(--oh-ink-muted)]">项目阶段</dt><dd class="font-mono text-base font-semibold text-[var(--oh-ink-primary)]">6</dd></div>
+            <div><dt class="text-[11px] text-[var(--oh-ink-muted)]">规范能力</dt><dd class="font-mono text-base font-semibold text-[var(--oh-ink-primary)]">{capabilities.length}</dd></div>
+            <div><dt class="text-[11px] text-[var(--oh-ink-muted)]">参考案例</dt><dd class="font-mono text-base font-semibold text-[var(--oh-ink-primary)]">{referenceCases.length}</dd></div>
+            <div><dt class="text-[11px] text-[var(--oh-ink-muted)]">拟议 JIP</dt><dd class="font-mono text-base font-semibold text-[var(--oh-ink-primary)]">{proposedJips.length}</dd></div>
+          </dl>
         </div>
-        <p id="capability-search-status" class="conv-search-status" role="status" aria-live="polite"></p>
-      </form>
 
-      <div id="capability-empty" class="conv-empty mt-6 max-w-4xl" hidden>
-        <h2 class="oh-section-title text-[var(--oh-ink-primary)]">No capabilities match that question.</h2>
-        <p class="mt-2 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">Try a broader or different term, or clear the search to browse every capability by family.</p>
-        <button type="button" class="oh-btn oh-btn-primary mt-4" data-clear-capability-search>Clear search and show all capabilities</button>
+        <div class="lg:col-span-5">
+          <VerticalSensingStack />
+        </div>
       </div>
     </div>
   </section>
 
+  <!-- 1. Four Strategic Solution Pillars -->
+  <SolutionPillars pillars={solutionPillars} baseUrl={base} />
+
+  <!-- 2. Five Technical Delivery Lines (What We Offer) -->
+  <DeliveryOfferings offerings={deliveryOfferings} />
+
+  <!-- 3. Six-Stage Project Lifecycle Matrix -->
+  <LifecycleMatrix stages={lifecycleStages} />
+
+  <!-- 4. Six Engineering Deliverable Archetypes (Original SVGs) -->
+  <DeliverablesProof deliverables={deliverableProofs} />
+
+  <!-- 5. Core Topics (contract: 3 items with id="topic-*") -->
   <section class="border-b border-[var(--oh-border-subtle)] py-16 md:py-20" aria-labelledby="core-topics-heading">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="max-w-3xl">
-        <p class="conv-kicker">Core topics</p>
-        <h2 id="core-topics-heading" class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">Start from a core problem</h2>
-        <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">Three entry points grouped from existing canonical capabilities and their evidence mappings.</p>
+        <p class="conv-kicker">核心工程专题</p>
+        <h2 id="core-topics-heading" class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">从三类高频工程命题切入</h2>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">按实际项目最常遇到的跨专业问题，快速聚合关联能力、参考案例与拟议 JIP。</p>
       </div>
       <div class="conv-topic-grid mt-8">
         {topicViews.map((topic) => (
           <article id={`topic-${topic.id}`} class="oh-panel conv-topic-card scroll-mt-28">
-            <p class="conv-kicker">Core topic {String(topic.index).padStart(2, '0')}</p>
+            <p class="conv-kicker">专题 {String(topic.index).padStart(2, '0')}</p>
             <h3 class="oh-card-title mt-2 text-[var(--oh-ink-primary)]">
               <a href={`#${topic.capabilityIds[0]}`} class="conv-topic-title">
-                {topic.title} <span aria-hidden="true">→</span>
+                {topic.titleZh} <span aria-hidden="true">→</span>
               </a>
             </h3>
-            <p class="mt-1 font-mono text-xs text-[var(--oh-ink-muted)]">{topic.titleZh}</p>
+            <p class="mt-1 text-xs text-[var(--oh-ink-muted)]">{topic.title}</p>
             <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{topic.question}</p>
             <p class="mt-4 text-xs leading-relaxed text-[var(--oh-ink-muted)]">
-              {topic.capabilities.length} {topic.capabilities.length === 1 ? 'capability' : 'capabilities'} · {topic.caseCount} {topic.caseCount === 1 ? 'reference case' : 'reference cases'}{topic.jipCount > 0 ? ` · ${topic.jipCount} proposed ${topic.jipCount === 1 ? 'JIP' : 'JIPs'}` : ''}
+              {topic.capabilities.length} 项能力 · {topic.caseCount} 个参考案例{topic.jipCount > 0 ? ` · ${topic.jipCount} 项拟议 JIP` : ''}
             </p>
-            <ul class="conv-chip-list mt-4" aria-label={`Linked capabilities for ${topic.title}`}>
+            <ul class="conv-chip-list mt-4" aria-label={`${topic.titleZh} 关联能力`}>
               {topic.capabilities.map((capability) => (
                 <li>
                   <a href={`#${capability.id}`} class="conv-chip">{capability.label}</a>
@@ -175,25 +223,25 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
     </div>
   </section>
 
+  <!-- 6. Deep-Dive Topic Articles -->
   <section id="capability-topics" class="border-b border-[var(--oh-border-subtle)] py-16 md:py-20" aria-labelledby="capability-topics-heading">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="max-w-3xl">
-        <p class="conv-kicker">Topics · 专题文章</p>
+        <p class="conv-kicker">深度方法解读</p>
         <h2 id="capability-topics-heading" class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">专题文章</h2>
         <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
-          从问题出发，依次查看输入条件、实施方法、交付物、验收方式、不适用情况与关联案例。
+          从输入条件、实施方法、交付物、验收方式到不适用边界与参考案例。
         </p>
       </div>
       <div class="conv-topic-grid mt-8">
         {capabilityTopicEntries.map((topic) => (
           <article id={`capability-topic-${topic.data.slug}`} class="oh-panel conv-topic-card scroll-mt-28">
-            <p class="conv-kicker">Capability topic</p>
-            <h3 class="oh-card-title mt-2 text-[var(--oh-ink-primary)]">
+            <h3 class="oh-card-title text-[var(--oh-ink-primary)]">
               <a href={url(`capabilities/topics/${topic.data.slug}/`)} class="conv-topic-title">
                 {topic.data.titleZh} <span aria-hidden="true">→</span>
               </a>
             </h3>
-            <p class="mt-1 font-mono text-xs text-[var(--oh-ink-muted)]">{topic.data.title}</p>
+            <p class="mt-1 text-xs text-[var(--oh-ink-muted)]">{topic.data.title}</p>
             <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{topic.data.problem}</p>
             <p class="mt-auto pt-4 text-xs leading-relaxed text-[var(--oh-ink-muted)]">
               {topic.data.relatedCapabilityIds.length} 项关联能力 · {topic.data.relatedCaseIds.length} 个关联案例
@@ -204,15 +252,25 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
     </div>
   </section>
 
+  <!-- 7. Canonical 51-Capability Directory -->
   <section id="capability-directory" class="border-b border-[var(--oh-border-subtle)] py-16 md:py-20" aria-labelledby="capability-directory-heading" tabindex="-1">
     <div class="mx-auto max-w-7xl px-6 sm:px-8">
       <div class="max-w-2xl">
-        <p class="conv-kicker">Capability directory</p>
-        <h2 id="capability-directory-heading" class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">Browse by family</h2>
+        <p class="conv-kicker">能力目录</p>
+        <h2 id="capability-directory-heading" class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">按专业域浏览全部 {capabilities.length} 项能力</h2>
         <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
-          {capabilities.length} canonical capabilities · {referenceCases.length} reference cases · {proposedJips.length} proposed JIPs · {familyOrder.length} capability families
+          关联 {referenceCases.length} 个参考案例与 {proposedJips.length} 项拟议 JIP，共 {familyOrder.length} 个专业域。
         </p>
       </div>
+
+      <div id="capability-active-filters" class="mt-6 flex flex-wrap items-center gap-2" hidden></div>
+
+      <div id="capability-empty" class="conv-empty mt-6 max-w-4xl" hidden>
+        <h2 class="oh-section-title text-[var(--oh-ink-primary)]">未找到匹配的能力条目</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">请尝试更宽泛的关键词，或清除筛选条件浏览全部能力。</p>
+        <button type="button" class="oh-btn oh-btn-primary mt-4" data-clear-capability-search>清除筛选并显示全部</button>
+      </div>
+
       <nav class="mt-8" aria-label="Capability families">
         <ul class="conv-family-grid">
           {familyCounts.map((item) => (
@@ -235,45 +293,51 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
         return (
           <section aria-labelledby={`family-${family}`} data-capability-family-section={family}>
             <header class="mb-7 border-b border-[var(--oh-border-subtle)] pb-5">
-              <p class="conv-kicker">Capability family</p>
+              <p class="conv-kicker">专业域</p>
               <h2 id={`family-${family}`} class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">{familyLabels[family]}</h2>
             </header>
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {items.map((capability) => (
-                <article id={capability.id} data-capability={capability.id} data-case-count={capability.caseCount} data-jip-count={capability.jipCount} data-search={capability.searchText} class="oh-panel flex h-full scroll-mt-28 flex-col p-5 sm:p-7">
+                <article
+                  id={capability.id}
+                  data-capability={capability.id}
+                  data-case-count={capability.caseCount}
+                  data-jip-count={capability.jipCount}
+                  data-lifecycle-stages={capability.lifecycleStages.join(',')}
+                  data-search={capability.searchText}
+                  class="oh-panel flex h-full scroll-mt-28 flex-col p-5 sm:p-7"
+                >
                   <div class="flex-1 pb-6">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p class="font-mono text-xs text-[var(--oh-accent-vessel)]">{capability.id}</p>
-                        <h3 class="oh-card-title mt-2 text-[var(--oh-ink-primary)]">{capability.label}</h3>
+                        <h3 class="oh-card-title text-[var(--oh-ink-primary)]">{capability.label}</h3>
                       </div>
                       <div class="flex shrink-0 gap-2 text-xs text-[var(--oh-ink-secondary)]">
-                        <span class="oh-badge whitespace-nowrap rounded-[4px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-2.5 py-1">{capability.caseCount} {capability.caseCount === 1 ? 'case' : 'cases'}</span>
-                        <span class="oh-badge whitespace-nowrap rounded-[4px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-2.5 py-1">{capability.jipCount} {capability.jipCount === 1 ? 'JIP' : 'JIPs'}</span>
+                        <span class="oh-badge whitespace-nowrap rounded-[4px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-2.5 py-1">{capability.caseCount} 案例</span>
+                        <span class="oh-badge whitespace-nowrap rounded-[4px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)] px-2.5 py-1">{capability.jipCount} JIP</span>
                       </div>
                     </div>
-                    <p class="mt-4 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{capability.summary}</p>
+                    <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">{capability.summary}</p>
 
-                    <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <div>
-                        <p class="text-xs font-medium text-[var(--oh-ink-muted)]">Method examples</p>
+                        <p class="text-xs font-medium text-[var(--oh-ink-muted)]">典型方法</p>
                         <ul class="mt-2 space-y-1 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{capability.methodExamples.map((method) => <li>• {method}</li>)}</ul>
                       </div>
                       <div>
-                        <p class="text-xs font-medium text-[var(--oh-ink-muted)]">Provider types</p>
+                        <p class="text-xs font-medium text-[var(--oh-ink-muted)]">交付主体类型</p>
                         <ul class="mt-2 space-y-1 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{capability.providerTypes.map((provider) => <li>• {provider}</li>)}</ul>
                       </div>
                     </div>
 
-                    <div class="mt-6 border-t border-[var(--oh-border-subtle)] pt-5">
-                      <p class="text-xs font-medium text-[var(--oh-ink-muted)]">Evidence footprint</p>
-                      <p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{capability.evidenceCount} evidence workstream{capability.evidenceCount === 1 ? '' : 's'} · lifecycle: {capability.lifecycleStages.join(' · ')}</p>
-                      {capability.references.length > 0 && <p class="mt-2 text-xs leading-relaxed text-[var(--oh-ink-muted)]">References: {capability.references.slice(0, 5).map((reference) => reference.code).join(' · ')}{capability.references.length > 5 ? ' · …' : ''}</p>}
+                    <div class="mt-5 border-t border-[var(--oh-border-subtle)] pt-4">
+                      <p class="text-xs leading-relaxed text-[var(--oh-ink-muted)]">适用阶段：{capability.lifecycleStages.join(' · ')}</p>
+                      {capability.references.length > 0 && <p class="mt-1.5 text-xs leading-relaxed text-[var(--oh-ink-muted)]">参考标准：{capability.references.slice(0, 5).map((reference) => reference.code).join(' · ')}{capability.references.length > 5 ? ' · …' : ''}</p>}
                     </div>
                   </div>
 
-                  <div class="mt-auto border-t border-[var(--oh-border-subtle)] pt-5">
-                    <button type="button" data-open-collaboration="partner" data-capability-id={capability.id} class="oh-btn oh-btn-secondary">Present this capability →</button>
+                  <div class="mt-auto flex items-center justify-between gap-3 border-t border-[var(--oh-border-subtle)] pt-4">
+                    <button type="button" data-open-collaboration="partner" data-capability-id={capability.id} class="oh-btn oh-btn-secondary text-xs">提交此项能力 →</button>
                   </div>
                 </article>
               ))}
@@ -290,9 +354,38 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
     const searchStatus = document.getElementById('capability-search-status');
     const searchClear = document.getElementById('capability-search-clear');
     const emptyState = document.getElementById('capability-empty');
+    const activeFiltersBar = document.getElementById('capability-active-filters');
     const clearButtons = document.querySelectorAll<HTMLButtonElement>('[data-clear-capability-search]');
     const capabilityCards = Array.from(document.querySelectorAll<HTMLElement>('[data-capability]'));
     const familySections = Array.from(document.querySelectorAll<HTMLElement>('[data-capability-family-section]'));
+    const directorySection = document.getElementById('capability-directory');
+
+    // Pillar & lifecycle cross-filters
+    const pillarButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-pillar]'));
+    const pillarCards = Array.from(document.querySelectorAll<HTMLElement>('[data-pillar-card]'));
+    const pillarReset = document.getElementById('pillar-filter-reset') as HTMLButtonElement | null;
+    const stageButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-stage]'));
+    const stageReset = document.getElementById('lifecycle-filter-reset') as HTMLButtonElement | null;
+
+    // Technical delivery track tabs
+    const offeringTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-offering-tab]'));
+    const offeringPanels = Array.from(document.querySelectorAll<HTMLElement>('[data-offering-panel]'));
+
+    const state: {
+      pillarId: string | null;
+      pillarLabel: string;
+      pillarCaps: Set<string> | null;
+      stageId: string | null;
+      stageLabel: string;
+      matchStages: string[] | null;
+    } = {
+      pillarId: null,
+      pillarLabel: '',
+      pillarCaps: null,
+      stageId: null,
+      stageLabel: '',
+      matchStages: null
+    };
 
     const stopWords = new Set([
       'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'can', 'do', 'does', 'for', 'from',
@@ -319,6 +412,62 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
       return meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
     }
 
+    function renderActiveFilters() {
+      if (!activeFiltersBar) return;
+      activeFiltersBar.replaceChildren();
+      const chips: Array<{ label: string; onClear: () => void }> = [];
+      if (state.pillarId) {
+        chips.push({
+          label: `场景：${state.pillarLabel}`,
+          onClear: () => {
+            state.pillarId = null;
+            state.pillarLabel = '';
+            state.pillarCaps = null;
+            syncToggleUI();
+            filterCapabilities();
+          }
+        });
+      }
+      if (state.stageId) {
+        chips.push({
+          label: `阶段：${state.stageLabel}`,
+          onClear: () => {
+            state.stageId = null;
+            state.stageLabel = '';
+            state.matchStages = null;
+            syncToggleUI();
+            filterCapabilities();
+          }
+        });
+      }
+      if (!chips.length) {
+        activeFiltersBar.hidden = true;
+        return;
+      }
+      activeFiltersBar.hidden = false;
+      for (const chip of chips) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'conv-chip cursor-pointer';
+        btn.textContent = `${chip.label} ×`;
+        btn.addEventListener('click', chip.onClear);
+        activeFiltersBar.append(btn);
+      }
+    }
+
+    function syncToggleUI() {
+      pillarCards.forEach((card) => {
+        card.classList.toggle('is-active', card.dataset.pillarCard === state.pillarId);
+      });
+      if (pillarReset) pillarReset.hidden = !state.pillarId;
+      stageButtons.forEach((btn) => {
+        const active = btn.dataset.filterStage === state.stageId;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      if (stageReset) stageReset.hidden = !state.stageId;
+    }
+
     function filterCapabilities() {
       if (!searchInput) return;
       const query = searchInput.value.trim();
@@ -327,7 +476,11 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
 
       for (const card of capabilityCards) {
         const haystack = normalize(card.dataset.search ?? '');
-        const matches = tokens.length === 0 || tokens.some((token) => tokenMatches(haystack, token));
+        const textMatch = tokens.length === 0 || tokens.some((token) => tokenMatches(haystack, token));
+        const pillarMatch = !state.pillarCaps || state.pillarCaps.has(card.id);
+        const cardStages = (card.dataset.lifecycleStages ?? '').split(',').filter(Boolean);
+        const stageMatch = !state.matchStages || state.matchStages.some((s) => cardStages.includes(s));
+        const matches = textMatch && pillarMatch && stageMatch;
         card.hidden = !matches;
         if (matches) visibleCount += 1;
       }
@@ -338,36 +491,125 @@ const capabilityTopicEntries = (await getCollection('capability-topics')).sort((
         section.hidden = !hasVisibleCapability;
       }
 
+      renderActiveFilters();
       if (emptyState) emptyState.hidden = visibleCount !== 0;
-      if (searchClear) searchClear.hidden = query.length === 0;
+      if (searchClear) searchClear.hidden = query.length === 0 && !state.pillarId && !state.stageId;
       if (searchStatus) {
-        if (!query) {
-          searchStatus.textContent = `Showing all ${capabilityCards.length} capabilities.`;
+        const hasFilters = Boolean(query || state.pillarId || state.stageId);
+        if (!hasFilters) {
+          searchStatus.textContent = `当前显示全部 ${capabilityCards.length} 项规范能力。`;
         } else if (visibleCount === 0) {
-          searchStatus.textContent = `No capabilities found for “${query}”. Use the clear button to show all capabilities.`;
+          searchStatus.textContent = `未找到匹配结果，点击「清除」查看全部能力。`;
         } else {
-          searchStatus.textContent = `Showing ${visibleCount} of ${capabilityCards.length} capabilities for “${query}”.`;
+          searchStatus.textContent = `已筛选出 ${visibleCount} / ${capabilityCards.length} 项能力${query ? `（关键词：“${query}”）` : ''}。`;
         }
       }
     }
 
-    function clearCapabilitySearch() {
-      if (!searchInput) return;
-      searchInput.value = '';
+    function clearAllFilters() {
+      if (searchInput) searchInput.value = '';
+      state.pillarId = null;
+      state.pillarLabel = '';
+      state.pillarCaps = null;
+      state.stageId = null;
+      state.stageLabel = '';
+      state.matchStages = null;
+      syncToggleUI();
       filterCapabilities();
-      searchInput.focus();
+      searchInput?.focus();
     }
+
+    // Wire Delivery Offering tabs (with keyboard arrow support)
+    function activateOffering(id: string) {
+      offeringTabs.forEach((tab) => {
+        const active = tab.dataset.offeringTab === id;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', String(active));
+      });
+      offeringPanels.forEach((panel) => {
+        panel.hidden = panel.dataset.offeringPanel !== id;
+      });
+    }
+    offeringTabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        if (tab.dataset.offeringTab) activateOffering(tab.dataset.offeringTab);
+      });
+      tab.addEventListener('keydown', (event) => {
+        let next = idx;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = (idx + 1) % offeringTabs.length;
+        else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = (idx - 1 + offeringTabs.length) % offeringTabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = offeringTabs.length - 1;
+        else return;
+        event.preventDefault();
+        const target = offeringTabs[next];
+        target?.focus();
+        if (target?.dataset.offeringTab) activateOffering(target.dataset.offeringTab);
+      });
+    });
+
+    // Wire Pillar filter buttons
+    pillarButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.filterPillar || null;
+        if (state.pillarId === id) {
+          state.pillarId = null;
+          state.pillarLabel = '';
+          state.pillarCaps = null;
+        } else {
+          state.pillarId = id;
+          state.pillarLabel = btn.dataset.pillarLabel || '';
+          state.pillarCaps = new Set((btn.dataset.pillarCaps || '').split(',').filter(Boolean));
+        }
+        syncToggleUI();
+        filterCapabilities();
+        if (state.pillarId) directorySection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    pillarReset?.addEventListener('click', () => {
+      state.pillarId = null;
+      state.pillarLabel = '';
+      state.pillarCaps = null;
+      syncToggleUI();
+      filterCapabilities();
+    });
+
+    // Wire Lifecycle stage filter buttons
+    stageButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.filterStage || null;
+        if (state.stageId === id) {
+          state.stageId = null;
+          state.stageLabel = '';
+          state.matchStages = null;
+        } else {
+          state.stageId = id;
+          state.stageLabel = btn.dataset.stageLabel || '';
+          state.matchStages = (btn.dataset.matchStages || '').split(',').filter(Boolean);
+        }
+        syncToggleUI();
+        filterCapabilities();
+        if (state.stageId) directorySection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    stageReset?.addEventListener('click', () => {
+      state.stageId = null;
+      state.stageLabel = '';
+      state.matchStages = null;
+      syncToggleUI();
+      filterCapabilities();
+    });
 
     searchForm?.addEventListener('submit', (event) => event.preventDefault());
     searchInput?.addEventListener('input', filterCapabilities);
     searchInput?.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && searchInput.value) {
         event.preventDefault();
-        clearCapabilitySearch();
+        clearAllFilters();
       }
     });
-    searchClear?.addEventListener('click', clearCapabilitySearch);
-    clearButtons.forEach((button) => button.addEventListener('click', clearCapabilitySearch));
+    searchClear?.addEventListener('click', clearAllFilters);
+    clearButtons.forEach((button) => button.addEventListener('click', clearAllFilters));
     filterCapabilities();
   </script>
 </Layout>

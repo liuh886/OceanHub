@@ -129,7 +129,7 @@ try {
   await page.getByRole('button', { name: 'Close collaboration form' }).click();
 
   await page.goto(route('capabilities/#underwater-acoustics'), { waitUntil: 'networkidle' });
-  await page.locator('#underwater-acoustics').getByRole('button', { name: 'Present this capability' }).click();
+  await page.locator('#underwater-acoustics').getByRole('button', { name: '提交此项能力' }).click();
   await page.getByRole('heading', { name: 'Present capability evidence' }).waitFor();
   const acousticCapability = page.locator('.capability-interest[value="underwater-acoustics"]');
   assert(await acousticCapability.isChecked(), 'Capability-specific CTA did not preselect the canonical capability.');

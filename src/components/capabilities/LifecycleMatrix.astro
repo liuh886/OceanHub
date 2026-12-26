@@ -1,0 +1,67 @@
+---
+import type { LifecycleStageItem } from '../../data/solutionsShowcase';
+
+interface Props {
+  stages: LifecycleStageItem[];
+}
+const { stages } = Astro.props;
+---
+
+<section id="project-lifecycle" class="border-b border-[var(--oh-border-subtle)] py-16 md:py-22" aria-labelledby="lifecycle-heading">
+  <div class="mx-auto max-w-7xl px-6 sm:px-8">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-3xl">
+        <p class="conv-kicker">全生命周期决策链</p>
+        <h2 id="lifecycle-heading" class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">从选址筛查到闭库移交的阶段化证据</h2>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
+          选择任一阶段即可过滤下方能力目录，查看该决策节点所需的调查重点、交付成果与标准依据。
+        </p>
+      </div>
+      <button type="button" id="lifecycle-filter-reset" class="oh-btn oh-btn-ghost text-xs" hidden>
+        重置阶段筛选 ×
+      </button>
+    </div>
+
+    <div class="mt-8 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-6" role="list" aria-label="海洋项目全生命周期六阶段">
+      {stages.map((stage) => (
+        <button
+          type="button"
+          class="lifecycle-step oh-panel flex h-full flex-col p-4 text-left"
+          data-filter-stage={stage.id}
+          data-stage-label={stage.labelZh}
+          data-match-stages={stage.matchStages.join(',')}
+          aria-pressed="false"
+        >
+          <span class="font-mono text-[11px] font-semibold text-[var(--oh-accent-market)]">{stage.code}</span>
+          <strong class="mt-1.5 text-[15px] font-semibold text-[var(--oh-ink-primary)]">{stage.labelZh}</strong>
+          <span class="mt-1 text-xs font-medium text-[var(--oh-accent-vessel)]">{stage.gateZh}</span>
+          <span class="mt-2.5 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">{stage.focusZh}</span>
+          <ul class="mt-3 space-y-1 border-t border-[var(--oh-border-subtle)] pt-3 text-[11px] leading-relaxed text-[var(--oh-ink-secondary)]">
+            {stage.outputsZh.map((out) => (
+              <li>· {out}</li>
+            ))}
+          </ul>
+          <span class="mt-auto border-t border-[var(--oh-border-subtle)] pt-2.5 text-[10.5px] leading-snug text-[var(--oh-ink-muted)]">
+            {stage.standardRef}
+          </span>
+        </button>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .lifecycle-step {
+    cursor: pointer;
+    transition: border-color var(--oh-motion), background var(--oh-motion), transform var(--oh-motion);
+  }
+  .lifecycle-step:hover {
+    border-color: var(--oh-accent-market);
+    transform: translateY(-2px);
+  }
+  .lifecycle-step.is-active {
+    border-color: var(--oh-accent-market);
+    background: color-mix(in srgb, var(--oh-accent-market) 9%, var(--oh-bg-surface));
+    box-shadow: inset 0 3px 0 var(--oh-accent-market);
+  }
+</style>

@@ -1,0 +1,99 @@
+---
+import type { SolutionPillar } from '../../data/solutionsShowcase';
+
+interface Props {
+  pillars: SolutionPillar[];
+  baseUrl: string;
+}
+const { pillars, baseUrl } = Astro.props;
+const url = (p = '') => `${baseUrl}${p.replace(/^\/+/, '')}`;
+---
+
+<section id="solution-pillars" class="border-b border-[var(--oh-border-subtle)] py-16 md:py-22" aria-labelledby="pillars-heading">
+  <div class="mx-auto max-w-7xl px-6 sm:px-8">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-3xl">
+        <p class="conv-kicker">核心业务场景</p>
+        <h2 id="pillars-heading" class="oh-section-title mt-2 text-[var(--oh-ink-primary)]">围绕工程风险与决策目标组织方案</h2>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
+          从地下封存安全、风电基础选型到管缆在役运维与近岸断带衔接，以统一数据底座贯穿项目全周期。
+        </p>
+      </div>
+      <button type="button" id="pillar-filter-reset" class="oh-btn oh-btn-ghost text-xs" hidden>
+        重置场景筛选 ×
+      </button>
+    </div>
+
+    <div class="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
+      {pillars.map((pillar) => (
+        <article
+          class="pillar-card oh-panel flex h-full flex-col p-6 sm:p-8"
+          data-pillar-card={pillar.id}
+        >
+          <div class="flex items-start justify-between gap-4 border-b border-[var(--oh-border-subtle)] pb-4">
+            <div>
+              <span class="font-mono text-xs tracking-[0.1em] text-[var(--oh-accent-market)]">{pillar.index}</span>
+              <h3 class="mt-1 font-serif text-xl font-semibold tracking-[-0.01em] text-[var(--oh-ink-primary)] sm:text-[23px]">
+                {pillar.titleZh}
+              </h3>
+              <p class="mt-1 text-xs font-medium text-[var(--oh-accent-vessel)]">{pillar.subtitleZh}</p>
+            </div>
+            <span class="shrink-0 text-right font-mono text-[11px] text-[var(--oh-ink-muted)]">
+              {pillar.capabilityIds.length} 项能力
+            </span>
+          </div>
+
+          <div class="mt-4 space-y-2.5 text-sm leading-relaxed text-[var(--oh-ink-secondary)]">
+            <p>
+              <strong class="font-semibold text-[var(--oh-ink-primary)]">核心挑战：</strong>{pillar.challengeZh}
+            </p>
+            <p>
+              <strong class="font-semibold text-[var(--oh-ink-primary)]">解题路径：</strong>{pillar.approachZh}
+            </p>
+          </div>
+
+          <ul class="mt-4 space-y-1.5 border-t border-[var(--oh-border-subtle)] pt-4 text-xs leading-relaxed text-[var(--oh-ink-secondary)]">
+            {pillar.outcomesZh.map((outcome) => (
+              <li class="flex items-start gap-2">
+                <span aria-hidden="true" class="mt-[5px] inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--oh-accent-market)]"></span>
+                <span>{outcome}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div class="mt-auto pt-5">
+            <p class="mb-4 text-xs text-[var(--oh-ink-muted)]">{pillar.envelopeZh}</p>
+            <div class="flex flex-wrap items-center gap-4 border-t border-[var(--oh-border-subtle)] pt-4">
+              <button
+                type="button"
+                class="oh-btn oh-btn-secondary text-xs"
+                data-filter-pillar={pillar.id}
+                data-pillar-label={pillar.titleZh}
+                data-pillar-caps={pillar.capabilityIds.join(',')}
+              >
+                筛选对应能力 ↓
+              </button>
+              <a href={url(pillar.deepLink.href)} class="text-xs font-medium text-[var(--oh-accent-market)] hover:underline">
+                {pillar.deepLink.labelZh} →
+              </a>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .pillar-card {
+    transition: border-color var(--oh-motion), transform var(--oh-motion), box-shadow var(--oh-motion);
+  }
+  .pillar-card:hover {
+    border-color: var(--oh-accent-market);
+    transform: translateY(-2px);
+  }
+  .pillar-card.is-active {
+    border-color: var(--oh-accent-market);
+    box-shadow: 0 0 0 1px var(--oh-accent-market), var(--oh-shadow);
+  }
+</style>

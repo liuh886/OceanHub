@@ -24,7 +24,7 @@ const page = await browser.newPage();
 
 try {
   await page.goto(capabilitiesUrl, { waitUntil: 'networkidle' });
-  await page.getByRole('heading', { name: 'Delivery capabilities, not vendor labels.' }).waitFor();
+  await page.getByRole('heading', { name: '从海洋数据到工程决策' }).waitFor();
 
   const capabilityCount = await page.locator('[data-capability]').count();
   assert(capabilityCount >= 45, `Expected a broad canonical capability registry, found ${capabilityCount}.`);

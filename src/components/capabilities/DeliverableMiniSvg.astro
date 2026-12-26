@@ -1,0 +1,186 @@
+---
+/**
+ * Publication-grade technical schematic renderings for 6 core offshore
+ * engineering deliverable types. Strictly generic procedural vector graphics
+ * using OceanHub's semantic `--oh-*` tokens.
+ */
+interface Props {
+  kind: 'bathymetry-3d' | 'obstacle-sss' | 'sub-bottom-sbp' | 'hr-seismic' | 'cpt-profile' | 'dfos-monitoring';
+}
+const { kind } = Astro.props;
+---
+
+<svg viewBox="0 0 300 112" class="block h-[112px] w-full rounded-[6px] border border-[var(--oh-border-subtle)] bg-[var(--oh-bg-elevated)]" aria-hidden="true">
+  {kind === 'bathymetry-3d' && (
+    <g>
+      <defs>
+        <linearGradient id="dm-bathy-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="var(--oh-accent-market)" stop-opacity="0.10" />
+          <stop offset="55%" stop-color="var(--oh-accent-market)" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="var(--oh-accent-vessel)" stop-opacity="0.42" />
+        </linearGradient>
+      </defs>
+      <rect width="300" height="112" fill="url(#dm-bathy-grad)" />
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+        <path
+          d={`M -6 ${12 + i * 11} C 64 ${4 + i * 12}, 118 ${24 + i * 10}, 182 ${10 + i * 11} S 264 ${26 + i * 10}, 308 ${14 + i * 11}`}
+          fill="none"
+          stroke="var(--oh-accent-market)"
+          stroke-width={i % 3 === 0 ? '1.35' : '0.65'}
+          opacity={i % 3 === 0 ? '0.82' : '0.45'}
+        />
+      ))}
+      <ellipse cx="186" cy="54" rx="40" ry="20" fill="var(--oh-accent-vessel)" opacity="0.12" stroke="var(--oh-accent-vessel)" stroke-width="1" />
+      <ellipse cx="186" cy="54" rx="22" ry="11" fill="none" stroke="var(--oh-accent-vessel)" stroke-width="1" stroke-dasharray="3 2" />
+      <line x1="22" y1="96" x2="94" y2="96" stroke="var(--oh-ink-primary)" stroke-width="1.2" opacity="0.7" />
+      <text x="22" y="92" font-size="8" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-primary)" opacity="0.8">0   50   100m</text>
+      <!-- Depth color ramp legend -->
+      <rect x="242" y="16" width="44" height="6" rx="1" fill="url(#dm-bathy-grad)" stroke="var(--oh-border-strong)" stroke-width="0.6" />
+      <text x="242" y="31" font-size="7.5" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-muted)">-12m</text>
+      <text x="269" y="31" font-size="7.5" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-muted)">-38m</text>
+    </g>
+  )}
+
+  {kind === 'obstacle-sss' && (
+    <g>
+      <rect x="0" y="0" width="149" height="112" fill="var(--oh-accent-warn)" opacity="0.16" />
+      <rect x="151" y="0" width="149" height="112" fill="var(--oh-accent-warn)" opacity="0.14" />
+      {/* Acoustic nadir band */}
+      <rect x="142" y="0" width="16" height="112" fill="var(--oh-bg-elevated)" opacity="0.8" />
+      <line x1="150" y1="0" x2="150" y2="112" stroke="var(--oh-accent-market)" stroke-width="1.4" />
+      {/* Subtle sand ripples */}
+      {[12, 26, 40, 54, 68, 82, 96].map((y) => (
+        <g opacity="0.22" stroke="var(--oh-accent-warn)" stroke-width="0.8">
+          <line x1="8" y1={y} x2="136" y2={y + 3} />
+          <line x1="164" y1={y + 2} x2="292" y2={y - 1} />
+        </g>
+      ))}
+      {/* Target 1 + acoustic shadow (port) */}
+      <path d="M 88 43 L 40 54 L 46 61 L 92 49 Z" fill="var(--oh-ink-primary)" opacity="0.24" />
+      <ellipse cx="90" cy="45" rx="13" ry="4" fill="var(--oh-ink-primary)" opacity="0.82" />
+      <rect x="73" y="36" width="34" height="18" rx="3" fill="none" stroke="var(--oh-accent-warn)" stroke-width="1.1" stroke-dasharray="3 2" />
+      {/* Target 2 + shadow (starboard) */}
+      <path d="M 218 68 L 266 76 L 262 84 L 214 75 Z" fill="var(--oh-ink-primary)" opacity="0.22" />
+      <rect x="198" y="66" width="22" height="5.5" rx="2" fill="var(--oh-ink-primary)" opacity="0.78" />
+      <circle cx="209" cy="69" r="16" fill="none" stroke="var(--oh-accent-warn)" stroke-width="1.1" stroke-dasharray="3 2" />
+      <text x="10" y="103" font-size="7.5" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-muted)">PORT 75m</text>
+      <text x="246" y="103" font-size="7.5" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-muted)">STBD 75m</text>
+    </g>
+  )}
+
+  {kind === 'sub-bottom-sbp' && (
+    <g>
+      {/* Water column */}
+      <rect x="0" y="0" width="300" height="32" fill="var(--oh-accent-market)" opacity="0.14" />
+      {/* Sedimentary strata fills */}
+      <path d="M 0 32 Q 70 26 146 36 T 300 30 L 300 54 Q 210 60 140 50 T 0 52 Z" fill="var(--oh-accent-warn)" opacity="0.18" />
+      <path d="M 0 52 Q 80 46 152 56 T 300 50 L 300 78 Q 220 86 148 72 T 0 76 Z" fill="var(--oh-accent-market)" opacity="0.12" />
+      <path d="M 0 76 Q 90 68 168 80 T 300 74 L 300 112 L 0 112 Z" fill="var(--oh-ink-primary)" opacity="0.08" />
+      {/* Reflector horizons */}
+      <path d="M 0 32 Q 70 26 146 36 T 300 30" fill="none" stroke="var(--oh-ink-primary)" stroke-width="1.8" />
+      <path d="M 0 52 Q 80 46 152 56 T 300 50" fill="none" stroke="var(--oh-accent-warn)" stroke-width="1.2" />
+      <path d="M 0 76 Q 90 68 168 80 T 300 74" fill="none" stroke="var(--oh-accent-market)" stroke-width="1.2" />
+      {/* Gas blanking zone */}
+      <rect x="176" y="45" width="34" height="59" rx="4" fill="var(--oh-ink-primary)" opacity="0.12" stroke="var(--oh-accent-warn)" stroke-width="0.9" stroke-dasharray="3 2" />
+      <text x="193" y="96" font-size="7.5" text-anchor="middle" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-primary)" opacity="0.88">GAS</text>
+      <g font-size="7.5" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-secondary)">
+        <text x="7" y="21">0m</text>
+        <text x="7" y="61">-15m</text>
+        <text x="7" y="92">-35m</text>
+      </g>
+    </g>
+  )}
+
+  {kind === 'hr-seismic' && (
+    <g>
+      <rect width="300" height="112" fill="var(--oh-ink-primary)" opacity="0.03" />
+      {/* Variable-density faint horizontal bands */}
+      {[18, 30, 44, 58, 72, 86, 98].map((y, idx) => (
+        <path
+          d={`M 0 ${y} Q 75 ${y - 6 + (idx % 2 ? 4 : -2)} 150 ${y + 2} T 300 ${y - 4 + (idx % 3 ? 5 : 0)}`}
+          fill="none"
+          stroke="var(--oh-ink-primary)"
+          stroke-width={idx === 2 ? '1.3' : '0.6'}
+          opacity={idx === 2 ? '0.52' : '0.24'}
+        />
+      ))}
+      {/* Wiggle traces */}
+      {[26, 48, 70, 92, 114, 136, 158, 180, 202, 224, 246, 268].map((x, idx) => (
+        <path
+          d={`M ${x} 8 Q ${x + (idx % 2 ? 6 : -5)} 24 ${x} 38 T ${x + (idx % 3 ? -5 : 6)} 68 T ${x + (idx % 2 ? 4 : -4)} 92 T ${x} 106`}
+          fill="none"
+          stroke="var(--oh-ink-primary)"
+          stroke-width="0.7"
+          opacity="0.34"
+        />
+      ))}
+      {/* Interpreted horizons & fault */}
+      <path d="M 0 38 Q 100 18 200 42 T 300 32" fill="none" stroke="var(--oh-accent-market)" stroke-width="1.9" />
+      <path d="M 0 68 Q 110 50 205 74 T 300 62" fill="none" stroke="var(--oh-accent-warn)" stroke-width="1.5" />
+      <line x1="142" y1="12" x2="162" y2="104" stroke="var(--oh-accent-warn)" stroke-width="1.3" stroke-dasharray="4 3" />
+    </g>
+  )}
+
+  {kind === 'cpt-profile' && (
+    <g>
+      {/* 4-track CPTu log frame */}
+      {[
+        { x: 32, w: 58, label: 'qc (MPa)', color: 'var(--oh-accent-market)', pts: '34,22 50,30 44,40 67,48 53,58 80,68 68,82 84,96' },
+        { x: 100, w: 55, label: 'fs (kPa)', color: 'var(--oh-accent-warn)', pts: '102,22 122,32 112,44 137,54 118,68 145,82 129,96' },
+        { x: 165, w: 55, label: 'u2 (MPa)', color: 'var(--oh-accent-vessel)', pts: '190,22 196,34 179,46 200,60 175,72 208,84 192,96' }
+      ].map((t) => (
+        <g>
+          <rect x={t.x} y="18" width={t.w} height="82" fill="var(--oh-bg-surface)" stroke="var(--oh-border-strong)" stroke-width="0.6" />
+          <line x1={t.x + t.w / 2} y1="18" x2={t.x + t.w / 2} y2="100" stroke="var(--oh-border-subtle)" stroke-width="0.6" stroke-dasharray="2 2" />
+          <polyline points={t.pts} fill="none" stroke={t.color} stroke-width="1.6" />
+          <text x={t.x + t.w / 2} y="12" text-anchor="middle" font-size="7.5" font-weight="600" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-primary)">{t.label}</text>
+        </g>
+      ))}
+      {/* Soil Behavior Type column */}
+      <text x="258" y="12" text-anchor="middle" font-size="7.5" font-weight="600" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-primary)">SBT</text>
+      <rect x="230" y="18" width="56" height="22" fill="var(--oh-accent-market)" opacity="0.28" stroke="var(--oh-border-strong)" stroke-width="0.6" />
+      <rect x="230" y="40" width="56" height="28" fill="var(--oh-accent-warn)" opacity="0.30" stroke="var(--oh-border-strong)" stroke-width="0.6" />
+      <rect x="230" y="68" width="56" height="32" fill="var(--oh-accent-vessel)" opacity="0.28" stroke="var(--oh-border-strong)" stroke-width="0.6" />
+      <g font-size="7" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-primary)" text-anchor="middle">
+        <text x="258" y="32">Clay</text>
+        <text x="258" y="57">Silt</text>
+        <text x="258" y="87">Sand</text>
+      </g>
+      <g font-size="7" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-secondary)" text-anchor="end">
+        <text x="27" y="25">0m</text>
+        <text x="27" y="61">25m</text>
+        <text x="27" y="98">50m</text>
+      </g>
+    </g>
+  )}
+
+  {kind === 'dfos-monitoring' && (
+    <g>
+      <rect x="22" y="16" width="264" height="76" fill="var(--oh-accent-market)" opacity="0.08" stroke="var(--oh-border-strong)" stroke-width="0.6" />
+      {/* Subtle spatio-temporal waterfall bands */}
+      {[28, 42, 56, 70].map((y) => (
+        <line x1="22" y1={y} x2="286" y2={y} stroke="var(--oh-border-subtle)" stroke-width="0.6" />
+      ))}
+      {[66, 118, 170, 222].map((x) => (
+        <line x1={x} y1="16" x2={x} y2="92" stroke="var(--oh-border-subtle)" stroke-width="0.6" />
+      ))}
+      {/* Continuous optical strain/acoustic response */}
+      <path d="M 22 54 L 68 54 L 74 44 L 80 62 L 88 54 L 146 54 L 154 24 L 161 84 L 169 30 L 176 70 L 184 48 L 190 54 L 240 54 L 247 46 L 254 62 L 260 54 L 286 54" fill="none" stroke="var(--oh-accent-market)" stroke-width="1.8" />
+      {/* Localized anomaly band */}
+      <rect x="148" y="18" width="34" height="72" fill="var(--oh-accent-warn)" opacity="0.16" stroke="var(--oh-accent-warn)" stroke-width="1" stroke-dasharray="3 2" />
+      <text x="165" y="12" text-anchor="middle" font-size="7.5" font-weight="600" font-family="var(--oh-font-mono), monospace" class="dm-alert-label">KP 14.2 异常响应</text>
+      <text x="22" y="104" font-size="7.5" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-muted)">0 km</text>
+      <text x="142" y="104" font-size="7.5" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-muted)">15 km</text>
+      <text x="256" y="104" font-size="7.5" font-family="var(--oh-font-mono), monospace" fill="var(--oh-ink-muted)">30 km</text>
+    </g>
+  )}
+</svg>
+
+<style>
+  .dm-alert-label {
+    fill: #8f5600;
+  }
+  :global(html[data-theme='dark']) .dm-alert-label {
+    fill: var(--oh-accent-warn);
+  }
+</style>
